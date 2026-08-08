@@ -196,7 +196,7 @@ class _TopicDetailScreenState extends ConsumerState<TopicDetailScreen> with Sing
             children: [
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: () {},
+                  onPressed: () => context.push('/more/flashcards/review'),
                   icon: const Icon(Icons.style, color: AppColors.primary, size: 20),
                   label: const Text('Review', style: TextStyle(color: AppColors.primary)),
                   style: OutlinedButton.styleFrom(
@@ -209,7 +209,7 @@ class _TopicDetailScreenState extends ConsumerState<TopicDetailScreen> with Sing
               const SizedBox(width: 12),
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: () {},
+                  onPressed: () => context.push('/more/flashcards/create'),
                   icon: const Icon(Icons.add, color: AppColors.primary, size: 20),
                   label: const Text('Add Card', style: TextStyle(color: AppColors.primary)),
                   style: OutlinedButton.styleFrom(

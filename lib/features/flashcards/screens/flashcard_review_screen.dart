@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../data/models/flashcard.dart';
 import '../../../data/repositories/flashcard_repository.dart';
 import '../providers/flashcards_provider.dart';
+import '../../../app/theme/app_colors.dart';
 
 class FlashcardReviewScreen extends ConsumerStatefulWidget {
   const FlashcardReviewScreen({super.key});
@@ -22,10 +23,24 @@ class _FlashcardReviewScreenState extends ConsumerState<FlashcardReviewScreen> {
     final dueCardsAsync = ref.watch(dueFlashcardsProvider);
 
     return Scaffold(
+      backgroundColor: Colors.grey.shade50,
       appBar: AppBar(
-        title: const Text('Review Session'),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        centerTitle: true,
+        title: dueCardsAsync.when(
+          data: (cards) {
+            if (cards.isEmpty || _currentIndex >= cards.length) {
+              return const Text('Review Session', style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold, fontSize: 16));
+            }
+            return Text('Card ${_currentIndex + 1} / ${cards.length}', 
+              style: const TextStyle(color: Colors.black87, fontWeight: FontWeight.bold, fontSize: 16));
+          },
+          loading: () => const Text('Review Session', style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold, fontSize: 16)),
+          error: (_, stack) => const Text('Review Session', style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold, fontSize: 16)),
+        ),
         leading: IconButton(
-          icon: const Icon(Icons.close),
+          icon: const Icon(Icons.close_rounded, color: Colors.black87, size: 24),
           onPressed: () => context.pop(),
         ),
       ),
@@ -34,7 +49,6 @@ class _FlashcardReviewScreenState extends ConsumerState<FlashcardReviewScreen> {
           if (cards.isEmpty || _currentIndex >= cards.length) {
             return _buildCompleteState();
           }
-
           final card = cards[_currentIndex];
           return _buildReviewCard(card);
         },
@@ -49,16 +63,34 @@ class _FlashcardReviewScreenState extends ConsumerState<FlashcardReviewScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Text('🎉', style: TextStyle(fontSize: 64)),
-          const SizedBox(height: 16),
-          Text(
-            "You're all caught up!",
-            style: Theme.of(context).textTheme.headlineMedium,
+          Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: Colors.green.shade50,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(Icons.check_circle_rounded, color: Colors.green.shade400, size: 64),
           ),
-          const SizedBox(height: 32),
+          const SizedBox(height: 24),
+          const Text(
+            "You're all caught up!",
+            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.black87),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            "No more cards to review right now.",
+            style: TextStyle(fontSize: 16, color: Colors.grey.shade600),
+          ),
+          const SizedBox(height: 48),
           ElevatedButton(
             onPressed: () => context.pop(),
-            child: const Text('Done'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              padding: const EdgeInsets.symmetric(horizontal: 48, vertical: 16),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              elevation: 0,
+            ),
+            child: const Text('Done', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
           ),
         ],
       ),
@@ -67,67 +99,79 @@ class _FlashcardReviewScreenState extends ConsumerState<FlashcardReviewScreen> {
 
   Widget _buildReviewCard(Flashcard card) {
     return Padding(
-      padding: const EdgeInsets.all(24.0),
+      padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(
-            child: Card(
-              elevation: 4,
-              child: Padding(
-                padding: const EdgeInsets.all(32.0),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(32.0),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(32),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.05),
+                    blurRadius: 20,
+                    offset: const Offset(0, 10),
+                  ),
+                ],
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    card.front,
+                    style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w600, color: Colors.black87, height: 1.4),
+                    textAlign: TextAlign.center,
+                  ),
+                  if (_showAnswer) ...[
+                    const SizedBox(height: 32),
+                    Divider(color: Colors.grey.shade200, thickness: 2),
+                    const SizedBox(height: 32),
                     Text(
-                      card.front,
-                      style: Theme.of(context).textTheme.headlineSmall,
+                      card.back,
+                      style: TextStyle(fontSize: 20, color: AppColors.primary, height: 1.4, fontWeight: FontWeight.w500),
                       textAlign: TextAlign.center,
                     ),
-                    if (_showAnswer) ...[
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 24.0),
-                        child: Divider(),
-                      ),
-                      Text(
-                        card.back,
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              color: Theme.of(context).colorScheme.primary,
-                            ),
-                        textAlign: TextAlign.center,
-                      ),
-                    ],
                   ],
-                ),
+                ],
               ),
             ),
           ),
-          const SizedBox(height: 32),
+          const SizedBox(height: 48),
+          
           if (!_showAnswer)
-            ElevatedButton(
-              onPressed: () {
-                setState(() {
-                  _showAnswer = true;
-                });
-              },
-              style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.all(16.0),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: () {
+                  setState(() {
+                    _showAnswer = true;
+                  });
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  padding: const EdgeInsets.symmetric(vertical: 20.0),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                  elevation: 0,
+                ),
+                child: const Text('Show Answer', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
               ),
-              child: const Text('Show Answer'),
             )
           else
             Row(
               children: [
-                _buildRatingButton('Again', FlashcardRating.again, Colors.red),
-                const SizedBox(width: 8),
-                _buildRatingButton('Hard', FlashcardRating.hard, Colors.orange),
-                const SizedBox(width: 8),
-                _buildRatingButton('Good', FlashcardRating.good, Colors.green),
-                const SizedBox(width: 8),
-                _buildRatingButton('Easy', FlashcardRating.easy, Colors.blue),
+                _buildRatingButton('Again', FlashcardRating.again, Colors.red.shade400),
+                const SizedBox(width: 12),
+                _buildRatingButton('Hard', FlashcardRating.hard, Colors.orange.shade400),
+                const SizedBox(width: 12),
+                _buildRatingButton('Good', FlashcardRating.good, Colors.green.shade400),
+                const SizedBox(width: 12),
+                _buildRatingButton('Easy', FlashcardRating.easy, Colors.blue.shade400),
               ],
             ),
-          const SizedBox(height: 32),
+          const SizedBox(height: 24),
         ],
       ),
     );
@@ -135,8 +179,8 @@ class _FlashcardReviewScreenState extends ConsumerState<FlashcardReviewScreen> {
 
   Widget _buildRatingButton(String label, FlashcardRating rating, Color color) {
     return Expanded(
-      child: OutlinedButton(
-        onPressed: () async {
+      child: GestureDetector(
+        onTap: () async {
           final cards = ref.read(dueFlashcardsProvider).value;
           if (cards != null && _currentIndex < cards.length) {
             final card = cards[_currentIndex];
@@ -147,12 +191,20 @@ class _FlashcardReviewScreenState extends ConsumerState<FlashcardReviewScreen> {
             });
           }
         },
-        style: OutlinedButton.styleFrom(
-          foregroundColor: color,
-          side: BorderSide(color: color),
-          padding: const EdgeInsets.symmetric(vertical: 16.0),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: color.withValues(alpha: 0.3)),
+          ),
+          child: Center(
+            child: Text(
+              label,
+              style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 14),
+            ),
+          ),
         ),
-        child: Text(label),
       ),
     );
   }

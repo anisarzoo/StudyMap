@@ -2,6 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:studymap/app/theme/app_colors.dart';
 
+class LoweredCenterDockedFabLocation extends FloatingActionButtonLocation {
+  const LoweredCenterDockedFabLocation();
+
+  @override
+  Offset getOffset(ScaffoldPrelayoutGeometry scaffoldGeometry) {
+    final double fabX = (scaffoldGeometry.scaffoldSize.width - scaffoldGeometry.floatingActionButtonSize.width) / 2.0;
+    final double fabY = scaffoldGeometry.contentBottom - (scaffoldGeometry.floatingActionButtonSize.height / 2.0) + 12.0;
+    return Offset(fabX, fabY);
+  }
+}
+
 class BottomNavShell extends StatelessWidget {
   final StatefulNavigationShell navigationShell;
 
@@ -31,7 +42,7 @@ class BottomNavShell extends StatelessWidget {
         onPressed: () => _goBranch(2),
         child: const Icon(Icons.timer, size: 28),
       ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+      floatingActionButtonLocation: const LoweredCenterDockedFabLocation(),
       bottomNavigationBar: BottomAppBar(
         shape: const CircularNotchedRectangle(),
         notchMargin: 8.0,

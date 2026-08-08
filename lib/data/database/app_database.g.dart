@@ -2220,6 +2220,16 @@ class $StudySessionsTable extends StudySessions
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _targetDurationSecondsMeta =
+      const VerificationMeta('targetDurationSeconds');
+  @override
+  late final GeneratedColumn<int> targetDurationSeconds = GeneratedColumn<int>(
+    'target_duration_seconds',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2233,6 +2243,7 @@ class $StudySessionsTable extends StudySessions
     endedAt,
     totalPausedDurationSeconds,
     createdAt,
+    targetDurationSeconds,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2331,6 +2342,15 @@ class $StudySessionsTable extends StudySessions
     } else if (isInserting) {
       context.missing(_createdAtMeta);
     }
+    if (data.containsKey('target_duration_seconds')) {
+      context.handle(
+        _targetDurationSecondsMeta,
+        targetDurationSeconds.isAcceptableOrUnknown(
+          data['target_duration_seconds']!,
+          _targetDurationSecondsMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -2384,6 +2404,10 @@ class $StudySessionsTable extends StudySessions
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
       )!,
+      targetDurationSeconds: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}target_duration_seconds'],
+      ),
     );
   }
 
@@ -2405,6 +2429,7 @@ class StudySession extends DataClass implements Insertable<StudySession> {
   final DateTime? endedAt;
   final int totalPausedDurationSeconds;
   final DateTime createdAt;
+  final int? targetDurationSeconds;
   const StudySession({
     required this.id,
     required this.subjectId,
@@ -2417,6 +2442,7 @@ class StudySession extends DataClass implements Insertable<StudySession> {
     this.endedAt,
     required this.totalPausedDurationSeconds,
     required this.createdAt,
+    this.targetDurationSeconds,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2438,6 +2464,9 @@ class StudySession extends DataClass implements Insertable<StudySession> {
       totalPausedDurationSeconds,
     );
     map['created_at'] = Variable<DateTime>(createdAt);
+    if (!nullToAbsent || targetDurationSeconds != null) {
+      map['target_duration_seconds'] = Variable<int>(targetDurationSeconds);
+    }
     return map;
   }
 
@@ -2458,6 +2487,9 @@ class StudySession extends DataClass implements Insertable<StudySession> {
           : Value(endedAt),
       totalPausedDurationSeconds: Value(totalPausedDurationSeconds),
       createdAt: Value(createdAt),
+      targetDurationSeconds: targetDurationSeconds == null && nullToAbsent
+          ? const Value.absent()
+          : Value(targetDurationSeconds),
     );
   }
 
@@ -2480,6 +2512,9 @@ class StudySession extends DataClass implements Insertable<StudySession> {
         json['totalPausedDurationSeconds'],
       ),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      targetDurationSeconds: serializer.fromJson<int?>(
+        json['targetDurationSeconds'],
+      ),
     );
   }
   @override
@@ -2499,6 +2534,7 @@ class StudySession extends DataClass implements Insertable<StudySession> {
         totalPausedDurationSeconds,
       ),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'targetDurationSeconds': serializer.toJson<int?>(targetDurationSeconds),
     };
   }
 
@@ -2514,6 +2550,7 @@ class StudySession extends DataClass implements Insertable<StudySession> {
     Value<DateTime?> endedAt = const Value.absent(),
     int? totalPausedDurationSeconds,
     DateTime? createdAt,
+    Value<int?> targetDurationSeconds = const Value.absent(),
   }) => StudySession(
     id: id ?? this.id,
     subjectId: subjectId ?? this.subjectId,
@@ -2527,6 +2564,9 @@ class StudySession extends DataClass implements Insertable<StudySession> {
     totalPausedDurationSeconds:
         totalPausedDurationSeconds ?? this.totalPausedDurationSeconds,
     createdAt: createdAt ?? this.createdAt,
+    targetDurationSeconds: targetDurationSeconds.present
+        ? targetDurationSeconds.value
+        : this.targetDurationSeconds,
   );
   StudySession copyWithCompanion(StudySessionsCompanion data) {
     return StudySession(
@@ -2545,6 +2585,9 @@ class StudySession extends DataClass implements Insertable<StudySession> {
           ? data.totalPausedDurationSeconds.value
           : this.totalPausedDurationSeconds,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      targetDurationSeconds: data.targetDurationSeconds.present
+          ? data.targetDurationSeconds.value
+          : this.targetDurationSeconds,
     );
   }
 
@@ -2561,7 +2604,8 @@ class StudySession extends DataClass implements Insertable<StudySession> {
           ..write('pausedAt: $pausedAt, ')
           ..write('endedAt: $endedAt, ')
           ..write('totalPausedDurationSeconds: $totalPausedDurationSeconds, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('targetDurationSeconds: $targetDurationSeconds')
           ..write(')'))
         .toString();
   }
@@ -2579,6 +2623,7 @@ class StudySession extends DataClass implements Insertable<StudySession> {
     endedAt,
     totalPausedDurationSeconds,
     createdAt,
+    targetDurationSeconds,
   );
   @override
   bool operator ==(Object other) =>
@@ -2594,7 +2639,8 @@ class StudySession extends DataClass implements Insertable<StudySession> {
           other.pausedAt == this.pausedAt &&
           other.endedAt == this.endedAt &&
           other.totalPausedDurationSeconds == this.totalPausedDurationSeconds &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.targetDurationSeconds == this.targetDurationSeconds);
 }
 
 class StudySessionsCompanion extends UpdateCompanion<StudySession> {
@@ -2609,6 +2655,7 @@ class StudySessionsCompanion extends UpdateCompanion<StudySession> {
   final Value<DateTime?> endedAt;
   final Value<int> totalPausedDurationSeconds;
   final Value<DateTime> createdAt;
+  final Value<int?> targetDurationSeconds;
   final Value<int> rowid;
   const StudySessionsCompanion({
     this.id = const Value.absent(),
@@ -2622,6 +2669,7 @@ class StudySessionsCompanion extends UpdateCompanion<StudySession> {
     this.endedAt = const Value.absent(),
     this.totalPausedDurationSeconds = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.targetDurationSeconds = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   StudySessionsCompanion.insert({
@@ -2636,6 +2684,7 @@ class StudySessionsCompanion extends UpdateCompanion<StudySession> {
     this.endedAt = const Value.absent(),
     this.totalPausedDurationSeconds = const Value.absent(),
     required DateTime createdAt,
+    this.targetDurationSeconds = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        subjectId = Value(subjectId),
@@ -2657,6 +2706,7 @@ class StudySessionsCompanion extends UpdateCompanion<StudySession> {
     Expression<DateTime>? endedAt,
     Expression<int>? totalPausedDurationSeconds,
     Expression<DateTime>? createdAt,
+    Expression<int>? targetDurationSeconds,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2672,6 +2722,8 @@ class StudySessionsCompanion extends UpdateCompanion<StudySession> {
       if (totalPausedDurationSeconds != null)
         'total_paused_duration_seconds': totalPausedDurationSeconds,
       if (createdAt != null) 'created_at': createdAt,
+      if (targetDurationSeconds != null)
+        'target_duration_seconds': targetDurationSeconds,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2688,6 +2740,7 @@ class StudySessionsCompanion extends UpdateCompanion<StudySession> {
     Value<DateTime?>? endedAt,
     Value<int>? totalPausedDurationSeconds,
     Value<DateTime>? createdAt,
+    Value<int?>? targetDurationSeconds,
     Value<int>? rowid,
   }) {
     return StudySessionsCompanion(
@@ -2703,6 +2756,8 @@ class StudySessionsCompanion extends UpdateCompanion<StudySession> {
       totalPausedDurationSeconds:
           totalPausedDurationSeconds ?? this.totalPausedDurationSeconds,
       createdAt: createdAt ?? this.createdAt,
+      targetDurationSeconds:
+          targetDurationSeconds ?? this.targetDurationSeconds,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2745,6 +2800,11 @@ class StudySessionsCompanion extends UpdateCompanion<StudySession> {
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (targetDurationSeconds.present) {
+      map['target_duration_seconds'] = Variable<int>(
+        targetDurationSeconds.value,
+      );
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2765,6 +2825,7 @@ class StudySessionsCompanion extends UpdateCompanion<StudySession> {
           ..write('endedAt: $endedAt, ')
           ..write('totalPausedDurationSeconds: $totalPausedDurationSeconds, ')
           ..write('createdAt: $createdAt, ')
+          ..write('targetDurationSeconds: $targetDurationSeconds, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -6487,6 +6548,7 @@ typedef $$StudySessionsTableCreateCompanionBuilder =
       Value<DateTime?> endedAt,
       Value<int> totalPausedDurationSeconds,
       required DateTime createdAt,
+      Value<int?> targetDurationSeconds,
       Value<int> rowid,
     });
 typedef $$StudySessionsTableUpdateCompanionBuilder =
@@ -6502,6 +6564,7 @@ typedef $$StudySessionsTableUpdateCompanionBuilder =
       Value<DateTime?> endedAt,
       Value<int> totalPausedDurationSeconds,
       Value<DateTime> createdAt,
+      Value<int?> targetDurationSeconds,
       Value<int> rowid,
     });
 
@@ -6611,6 +6674,11 @@ class $$StudySessionsTableFilterComposer
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get targetDurationSeconds => $composableBuilder(
+    column: $table.targetDurationSeconds,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6733,6 +6801,11 @@ class $$StudySessionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get targetDurationSeconds => $composableBuilder(
+    column: $table.targetDurationSeconds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$SubjectsTableOrderingComposer get subjectId {
     final $$SubjectsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -6839,6 +6912,11 @@ class $$StudySessionsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<int> get targetDurationSeconds => $composableBuilder(
+    column: $table.targetDurationSeconds,
+    builder: (column) => column,
+  );
 
   $$SubjectsTableAnnotationComposer get subjectId {
     final $$SubjectsTableAnnotationComposer composer = $composerBuilder(
@@ -6949,6 +7027,7 @@ class $$StudySessionsTableTableManager
                 Value<DateTime?> endedAt = const Value.absent(),
                 Value<int> totalPausedDurationSeconds = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<int?> targetDurationSeconds = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => StudySessionsCompanion(
                 id: id,
@@ -6962,6 +7041,7 @@ class $$StudySessionsTableTableManager
                 endedAt: endedAt,
                 totalPausedDurationSeconds: totalPausedDurationSeconds,
                 createdAt: createdAt,
+                targetDurationSeconds: targetDurationSeconds,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -6977,6 +7057,7 @@ class $$StudySessionsTableTableManager
                 Value<DateTime?> endedAt = const Value.absent(),
                 Value<int> totalPausedDurationSeconds = const Value.absent(),
                 required DateTime createdAt,
+                Value<int?> targetDurationSeconds = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => StudySessionsCompanion.insert(
                 id: id,
@@ -6990,6 +7071,7 @@ class $$StudySessionsTableTableManager
                 endedAt: endedAt,
                 totalPausedDurationSeconds: totalPausedDurationSeconds,
                 createdAt: createdAt,
+                targetDurationSeconds: targetDurationSeconds,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

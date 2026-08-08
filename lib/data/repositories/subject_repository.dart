@@ -11,6 +11,10 @@ final subjectRepositoryProvider = Provider<SubjectRepository>((ref) {
   return SubjectRepository(db);
 });
 
+final subjectFutureProvider = FutureProvider.family<domain.Subject?, String>((ref, id) {
+  return ref.watch(subjectRepositoryProvider).watchSubject(id).first;
+});
+
 class SubjectRepository {
   final AppDatabase _db;
   final _uuid = const Uuid();

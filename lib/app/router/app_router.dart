@@ -14,6 +14,7 @@ import '../../features/settings/screens/settings_screen.dart';
 import '../../features/flashcards/screens/flashcards_screen.dart';
 import '../../features/flashcards/screens/flashcard_review_screen.dart';
 import '../../features/flashcards/screens/create_flashcard_screen.dart';
+import '../../features/analytics/screens/analytics_screen.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
 final _homeNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'home');
@@ -110,6 +111,10 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                         builder: (context, state) => const CreateFlashcardScreen(),
                       ),
                     ],
+                  ),
+                  GoRoute(
+                    path: 'analytics',
+                    builder: (context, state) => const AnalyticsScreen(),
                   ),
                 ],
               ),

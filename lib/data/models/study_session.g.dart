@@ -24,8 +24,9 @@ _StudySession _$StudySessionFromJson(Map<String, dynamic> json) =>
       endedAt: json['endedAt'] == null
           ? null
           : DateTime.parse(json['endedAt'] as String),
-      totalPausedDurationSeconds:
-          (json['totalPausedDurationSeconds'] as num?)?.toInt() ?? 0,
+      totalPausedDurationSeconds: (json['totalPausedDurationSeconds'] as num)
+          .toInt(),
+      targetDurationSeconds: (json['targetDurationSeconds'] as num?)?.toInt(),
       createdAt: DateTime.parse(json['createdAt'] as String),
     );
 
@@ -41,6 +42,7 @@ Map<String, dynamic> _$StudySessionToJson(_StudySession instance) =>
       'pausedAt': instance.pausedAt?.toIso8601String(),
       'endedAt': instance.endedAt?.toIso8601String(),
       'totalPausedDurationSeconds': instance.totalPausedDurationSeconds,
+      'targetDurationSeconds': instance.targetDurationSeconds,
       'createdAt': instance.createdAt.toIso8601String(),
     };
 

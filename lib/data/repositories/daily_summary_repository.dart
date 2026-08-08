@@ -38,6 +38,24 @@ class DailySummaryRepository {
               ));
   }
 
+  Stream<List<domain.DailyStudySummary>> watchWeeklySummaries() {
+    final now = DateTime.now();
+    final sevenDaysAgo = now.subtract(const Duration(days: 6));
+    final startOfSevenDaysAgo = DateTime(sevenDaysAgo.year, sevenDaysAgo.month, sevenDaysAgo.day);
+
+    return (_db.select(_db.dailyStudySummaries)
+          ..where((t) => t.date.isBiggerOrEqualValue(startOfSevenDaysAgo))
+          ..orderBy([(t) => drift.OrderingTerm(expression: t.date)]))
+        .watch()
+        .map((rows) => rows.map((row) => domain.DailyStudySummary(
+              id: row.id,
+              date: row.date,
+              totalStudySeconds: row.totalStudySeconds,
+              sessionsCompleted: row.sessionsCompleted,
+              flashcardsReviewed: row.flashcardsReviewed,
+            )).toList());
+  }
+
   Future<void> addStudyTime(DateTime date, int seconds) async {
     final startOfDay = DateTime(date.year, date.month, date.day);
     

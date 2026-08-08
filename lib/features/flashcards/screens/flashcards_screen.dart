@@ -63,7 +63,6 @@ class FlashcardsScreen extends ConsumerWidget {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () {
-          // TODO: Open Create Flashcard Dialog
           context.go('/more/flashcards/create');
         },
         icon: const Icon(Icons.add),

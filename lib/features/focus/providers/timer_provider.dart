@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../data/models/study_session.dart';
 import '../../../data/repositories/study_session_repository.dart';
 import '../../../core/enums/study_session_status.dart';
+import '../../../core/services/notification_service.dart';
 
 class TimerState {
   final StudySession? currentSession;
@@ -60,12 +61,27 @@ class TimerNotifier extends StateNotifier<TimerState> {
     _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       _recalculateElapsed();
+      
+      final session = state.currentSession;
+      if (session != null && session.targetDurationSeconds != null) {
+        final remaining = session.targetDurationSeconds! - state.elapsedSeconds;
+        if (remaining <= 0) {
+          stop();
+        }
+      }
     });
   }
 
   Future<void> startSession(StudySession session) async {
     _timer?.cancel();
     state = TimerState(currentSession: session, elapsedSeconds: 0);
+    if (session.targetDurationSeconds != null) {
+      await NotificationService().scheduleTimerCompletion(
+        session.targetDurationSeconds!, 
+        'Focus Session Complete', 
+        'Great job! You completed your focus session.',
+      );
+    }
     _startTicking();
   }
 
@@ -74,6 +90,8 @@ class TimerNotifier extends StateNotifier<TimerState> {
     if (session == null || session.status != StudySessionStatus.active) return;
 
     _timer?.cancel();
+    await NotificationService().cancelTimerCompletion();
+    
     final updated = session.copyWith(
       status: StudySessionStatus.paused,
       pausedAt: DateTime.now(),
@@ -101,6 +119,18 @@ class TimerNotifier extends StateNotifier<TimerState> {
     
     await _repository.updateSession(updated);
     state = state.copyWith(currentSession: updated);
+    
+    if (updated.targetDurationSeconds != null) {
+      final remaining = updated.targetDurationSeconds! - state.elapsedSeconds;
+      if (remaining > 0) {
+        await NotificationService().scheduleTimerCompletion(
+          remaining, 
+          'Focus Session Complete', 
+          'Great job! You completed your focus session.',
+        );
+      }
+    }
+    
     _startTicking();
   }
 
@@ -109,6 +139,7 @@ class TimerNotifier extends StateNotifier<TimerState> {
     if (session == null) return;
     
     _timer?.cancel();
+    await NotificationService().cancelTimerCompletion();
     
     // Calculate final elapsed time for the record
     _recalculateElapsed();
@@ -125,6 +156,7 @@ class TimerNotifier extends StateNotifier<TimerState> {
     if (session == null) return;
     
     _timer?.cancel();
+    await NotificationService().cancelTimerCompletion();
     
     final updated = session.copyWith(
       status: StudySessionStatus.cancelled,
@@ -138,6 +170,7 @@ class TimerNotifier extends StateNotifier<TimerState> {
   @override
   void dispose() {
     _timer?.cancel();
+    NotificationService().cancelTimerCompletion();
     super.dispose();
   }
 }

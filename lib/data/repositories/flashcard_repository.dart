@@ -62,6 +62,19 @@ class FlashcardRepository {
         .map(_mapRowsToDomain);
   }
 
+  Stream<int> watchDueFlashcardsCount() {
+    final now = DateTime.now();
+    final countExp = _db.flashcards.id.count();
+    final query = _db.selectOnly(_db.flashcards)
+      ..addColumns([countExp])
+      ..where(_db.flashcards.dueAt.isSmallerOrEqualValue(now));
+      
+    return query.watch().map((rows) {
+      if (rows.isEmpty) return 0;
+      return rows.first.read(countExp) ?? 0;
+    });
+  }
+
   Stream<List<domain.Flashcard>> watchFlashcardsByStatus(FlashcardStatus status) {
     return (_db.select(_db.flashcards)..where((t) => t.status.equals(status.index)))
         .watch()

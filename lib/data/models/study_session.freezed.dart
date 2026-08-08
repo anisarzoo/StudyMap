@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$StudySession {
 
- String get id; String get subjectId; String get sectionId; String get topicId; StudyActivityType get activityType; StudySessionStatus get status; DateTime get startedAt; DateTime? get pausedAt; DateTime? get endedAt; int get totalPausedDurationSeconds; DateTime get createdAt;
+ String get id; String get subjectId; String get sectionId; String get topicId; StudyActivityType get activityType; StudySessionStatus get status; DateTime get startedAt; DateTime? get pausedAt; DateTime? get endedAt; int get totalPausedDurationSeconds; int? get targetDurationSeconds; DateTime get createdAt;
 /// Create a copy of StudySession
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -29,16 +29,16 @@ $StudySessionCopyWith<StudySession> get copyWith => _$StudySessionCopyWithImpl<S
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is StudySession&&(identical(other.id, id) || other.id == id)&&(identical(other.subjectId, subjectId) || other.subjectId == subjectId)&&(identical(other.sectionId, sectionId) || other.sectionId == sectionId)&&(identical(other.topicId, topicId) || other.topicId == topicId)&&(identical(other.activityType, activityType) || other.activityType == activityType)&&(identical(other.status, status) || other.status == status)&&(identical(other.startedAt, startedAt) || other.startedAt == startedAt)&&(identical(other.pausedAt, pausedAt) || other.pausedAt == pausedAt)&&(identical(other.endedAt, endedAt) || other.endedAt == endedAt)&&(identical(other.totalPausedDurationSeconds, totalPausedDurationSeconds) || other.totalPausedDurationSeconds == totalPausedDurationSeconds)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is StudySession&&(identical(other.id, id) || other.id == id)&&(identical(other.subjectId, subjectId) || other.subjectId == subjectId)&&(identical(other.sectionId, sectionId) || other.sectionId == sectionId)&&(identical(other.topicId, topicId) || other.topicId == topicId)&&(identical(other.activityType, activityType) || other.activityType == activityType)&&(identical(other.status, status) || other.status == status)&&(identical(other.startedAt, startedAt) || other.startedAt == startedAt)&&(identical(other.pausedAt, pausedAt) || other.pausedAt == pausedAt)&&(identical(other.endedAt, endedAt) || other.endedAt == endedAt)&&(identical(other.totalPausedDurationSeconds, totalPausedDurationSeconds) || other.totalPausedDurationSeconds == totalPausedDurationSeconds)&&(identical(other.targetDurationSeconds, targetDurationSeconds) || other.targetDurationSeconds == targetDurationSeconds)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,subjectId,sectionId,topicId,activityType,status,startedAt,pausedAt,endedAt,totalPausedDurationSeconds,createdAt);
+int get hashCode => Object.hash(runtimeType,id,subjectId,sectionId,topicId,activityType,status,startedAt,pausedAt,endedAt,totalPausedDurationSeconds,targetDurationSeconds,createdAt);
 
 @override
 String toString() {
-  return 'StudySession(id: $id, subjectId: $subjectId, sectionId: $sectionId, topicId: $topicId, activityType: $activityType, status: $status, startedAt: $startedAt, pausedAt: $pausedAt, endedAt: $endedAt, totalPausedDurationSeconds: $totalPausedDurationSeconds, createdAt: $createdAt)';
+  return 'StudySession(id: $id, subjectId: $subjectId, sectionId: $sectionId, topicId: $topicId, activityType: $activityType, status: $status, startedAt: $startedAt, pausedAt: $pausedAt, endedAt: $endedAt, totalPausedDurationSeconds: $totalPausedDurationSeconds, targetDurationSeconds: $targetDurationSeconds, createdAt: $createdAt)';
 }
 
 
@@ -49,7 +49,7 @@ abstract mixin class $StudySessionCopyWith<$Res>  {
   factory $StudySessionCopyWith(StudySession value, $Res Function(StudySession) _then) = _$StudySessionCopyWithImpl;
 @useResult
 $Res call({
- String id, String subjectId, String sectionId, String topicId, StudyActivityType activityType, StudySessionStatus status, DateTime startedAt, DateTime? pausedAt, DateTime? endedAt, int totalPausedDurationSeconds, DateTime createdAt
+ String id, String subjectId, String sectionId, String topicId, StudyActivityType activityType, StudySessionStatus status, DateTime startedAt, DateTime? pausedAt, DateTime? endedAt, int totalPausedDurationSeconds, int? targetDurationSeconds, DateTime createdAt
 });
 
 
@@ -66,7 +66,7 @@ class _$StudySessionCopyWithImpl<$Res>
 
 /// Create a copy of StudySession
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? subjectId = null,Object? sectionId = null,Object? topicId = null,Object? activityType = null,Object? status = null,Object? startedAt = null,Object? pausedAt = freezed,Object? endedAt = freezed,Object? totalPausedDurationSeconds = null,Object? createdAt = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? subjectId = null,Object? sectionId = null,Object? topicId = null,Object? activityType = null,Object? status = null,Object? startedAt = null,Object? pausedAt = freezed,Object? endedAt = freezed,Object? totalPausedDurationSeconds = null,Object? targetDurationSeconds = freezed,Object? createdAt = null,}) {
   return _then(StudySession(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,subjectId: null == subjectId ? _self.subjectId : subjectId // ignore: cast_nullable_to_non_nullable
@@ -78,7 +78,8 @@ as StudySessionStatus,startedAt: null == startedAt ? _self.startedAt : startedAt
 as DateTime,pausedAt: freezed == pausedAt ? _self.pausedAt : pausedAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,endedAt: freezed == endedAt ? _self.endedAt : endedAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,totalPausedDurationSeconds: null == totalPausedDurationSeconds ? _self.totalPausedDurationSeconds : totalPausedDurationSeconds // ignore: cast_nullable_to_non_nullable
-as int,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as int,targetDurationSeconds: freezed == targetDurationSeconds ? _self.targetDurationSeconds : targetDurationSeconds // ignore: cast_nullable_to_non_nullable
+as int?,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime,
   ));
 }
@@ -164,10 +165,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String subjectId,  String sectionId,  String topicId,  StudyActivityType activityType,  StudySessionStatus status,  DateTime startedAt,  DateTime? pausedAt,  DateTime? endedAt,  int totalPausedDurationSeconds,  DateTime createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String subjectId,  String sectionId,  String topicId,  StudyActivityType activityType,  StudySessionStatus status,  DateTime startedAt,  DateTime? pausedAt,  DateTime? endedAt,  int totalPausedDurationSeconds,  int? targetDurationSeconds,  DateTime createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _StudySession() when $default != null:
-return $default(_that.id,_that.subjectId,_that.sectionId,_that.topicId,_that.activityType,_that.status,_that.startedAt,_that.pausedAt,_that.endedAt,_that.totalPausedDurationSeconds,_that.createdAt);case _:
+return $default(_that.id,_that.subjectId,_that.sectionId,_that.topicId,_that.activityType,_that.status,_that.startedAt,_that.pausedAt,_that.endedAt,_that.totalPausedDurationSeconds,_that.targetDurationSeconds,_that.createdAt);case _:
   return orElse();
 
 }
@@ -185,10 +186,10 @@ return $default(_that.id,_that.subjectId,_that.sectionId,_that.topicId,_that.act
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String subjectId,  String sectionId,  String topicId,  StudyActivityType activityType,  StudySessionStatus status,  DateTime startedAt,  DateTime? pausedAt,  DateTime? endedAt,  int totalPausedDurationSeconds,  DateTime createdAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String subjectId,  String sectionId,  String topicId,  StudyActivityType activityType,  StudySessionStatus status,  DateTime startedAt,  DateTime? pausedAt,  DateTime? endedAt,  int totalPausedDurationSeconds,  int? targetDurationSeconds,  DateTime createdAt)  $default,) {final _that = this;
 switch (_that) {
 case _StudySession():
-return $default(_that.id,_that.subjectId,_that.sectionId,_that.topicId,_that.activityType,_that.status,_that.startedAt,_that.pausedAt,_that.endedAt,_that.totalPausedDurationSeconds,_that.createdAt);case _:
+return $default(_that.id,_that.subjectId,_that.sectionId,_that.topicId,_that.activityType,_that.status,_that.startedAt,_that.pausedAt,_that.endedAt,_that.totalPausedDurationSeconds,_that.targetDurationSeconds,_that.createdAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -205,10 +206,10 @@ return $default(_that.id,_that.subjectId,_that.sectionId,_that.topicId,_that.act
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String subjectId,  String sectionId,  String topicId,  StudyActivityType activityType,  StudySessionStatus status,  DateTime startedAt,  DateTime? pausedAt,  DateTime? endedAt,  int totalPausedDurationSeconds,  DateTime createdAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String subjectId,  String sectionId,  String topicId,  StudyActivityType activityType,  StudySessionStatus status,  DateTime startedAt,  DateTime? pausedAt,  DateTime? endedAt,  int totalPausedDurationSeconds,  int? targetDurationSeconds,  DateTime createdAt)?  $default,) {final _that = this;
 switch (_that) {
 case _StudySession() when $default != null:
-return $default(_that.id,_that.subjectId,_that.sectionId,_that.topicId,_that.activityType,_that.status,_that.startedAt,_that.pausedAt,_that.endedAt,_that.totalPausedDurationSeconds,_that.createdAt);case _:
+return $default(_that.id,_that.subjectId,_that.sectionId,_that.topicId,_that.activityType,_that.status,_that.startedAt,_that.pausedAt,_that.endedAt,_that.totalPausedDurationSeconds,_that.targetDurationSeconds,_that.createdAt);case _:
   return null;
 
 }
@@ -220,7 +221,7 @@ return $default(_that.id,_that.subjectId,_that.sectionId,_that.topicId,_that.act
 @JsonSerializable()
 
 class _StudySession implements StudySession {
-  const _StudySession({required this.id, required this.subjectId, required this.sectionId, required this.topicId, required this.activityType, required this.status, required this.startedAt, this.pausedAt, this.endedAt, this.totalPausedDurationSeconds = 0, required this.createdAt});
+  const _StudySession({required this.id, required this.subjectId, required this.sectionId, required this.topicId, required this.activityType, required this.status, required this.startedAt, this.pausedAt, this.endedAt, required this.totalPausedDurationSeconds, this.targetDurationSeconds, required this.createdAt});
   factory _StudySession.fromJson(Map<String, dynamic> json) => _$StudySessionFromJson(json);
 
 @override final  String id;
@@ -232,7 +233,8 @@ class _StudySession implements StudySession {
 @override final  DateTime startedAt;
 @override final  DateTime? pausedAt;
 @override final  DateTime? endedAt;
-@override@JsonKey() final  int totalPausedDurationSeconds;
+@override final  int totalPausedDurationSeconds;
+@override final  int? targetDurationSeconds;
 @override final  DateTime createdAt;
 
 /// Create a copy of StudySession
@@ -248,16 +250,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _StudySession&&(identical(other.id, id) || other.id == id)&&(identical(other.subjectId, subjectId) || other.subjectId == subjectId)&&(identical(other.sectionId, sectionId) || other.sectionId == sectionId)&&(identical(other.topicId, topicId) || other.topicId == topicId)&&(identical(other.activityType, activityType) || other.activityType == activityType)&&(identical(other.status, status) || other.status == status)&&(identical(other.startedAt, startedAt) || other.startedAt == startedAt)&&(identical(other.pausedAt, pausedAt) || other.pausedAt == pausedAt)&&(identical(other.endedAt, endedAt) || other.endedAt == endedAt)&&(identical(other.totalPausedDurationSeconds, totalPausedDurationSeconds) || other.totalPausedDurationSeconds == totalPausedDurationSeconds)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _StudySession&&(identical(other.id, id) || other.id == id)&&(identical(other.subjectId, subjectId) || other.subjectId == subjectId)&&(identical(other.sectionId, sectionId) || other.sectionId == sectionId)&&(identical(other.topicId, topicId) || other.topicId == topicId)&&(identical(other.activityType, activityType) || other.activityType == activityType)&&(identical(other.status, status) || other.status == status)&&(identical(other.startedAt, startedAt) || other.startedAt == startedAt)&&(identical(other.pausedAt, pausedAt) || other.pausedAt == pausedAt)&&(identical(other.endedAt, endedAt) || other.endedAt == endedAt)&&(identical(other.totalPausedDurationSeconds, totalPausedDurationSeconds) || other.totalPausedDurationSeconds == totalPausedDurationSeconds)&&(identical(other.targetDurationSeconds, targetDurationSeconds) || other.targetDurationSeconds == targetDurationSeconds)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,subjectId,sectionId,topicId,activityType,status,startedAt,pausedAt,endedAt,totalPausedDurationSeconds,createdAt);
+int get hashCode => Object.hash(runtimeType,id,subjectId,sectionId,topicId,activityType,status,startedAt,pausedAt,endedAt,totalPausedDurationSeconds,targetDurationSeconds,createdAt);
 
 @override
 String toString() {
-  return 'StudySession(id: $id, subjectId: $subjectId, sectionId: $sectionId, topicId: $topicId, activityType: $activityType, status: $status, startedAt: $startedAt, pausedAt: $pausedAt, endedAt: $endedAt, totalPausedDurationSeconds: $totalPausedDurationSeconds, createdAt: $createdAt)';
+  return 'StudySession(id: $id, subjectId: $subjectId, sectionId: $sectionId, topicId: $topicId, activityType: $activityType, status: $status, startedAt: $startedAt, pausedAt: $pausedAt, endedAt: $endedAt, totalPausedDurationSeconds: $totalPausedDurationSeconds, targetDurationSeconds: $targetDurationSeconds, createdAt: $createdAt)';
 }
 
 
@@ -268,7 +270,7 @@ abstract mixin class _$StudySessionCopyWith<$Res> implements $StudySessionCopyWi
   factory _$StudySessionCopyWith(_StudySession value, $Res Function(_StudySession) _then) = __$StudySessionCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String subjectId, String sectionId, String topicId, StudyActivityType activityType, StudySessionStatus status, DateTime startedAt, DateTime? pausedAt, DateTime? endedAt, int totalPausedDurationSeconds, DateTime createdAt
+ String id, String subjectId, String sectionId, String topicId, StudyActivityType activityType, StudySessionStatus status, DateTime startedAt, DateTime? pausedAt, DateTime? endedAt, int totalPausedDurationSeconds, int? targetDurationSeconds, DateTime createdAt
 });
 
 
@@ -285,7 +287,7 @@ class __$StudySessionCopyWithImpl<$Res>
 
 /// Create a copy of StudySession
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? subjectId = null,Object? sectionId = null,Object? topicId = null,Object? activityType = null,Object? status = null,Object? startedAt = null,Object? pausedAt = freezed,Object? endedAt = freezed,Object? totalPausedDurationSeconds = null,Object? createdAt = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? subjectId = null,Object? sectionId = null,Object? topicId = null,Object? activityType = null,Object? status = null,Object? startedAt = null,Object? pausedAt = freezed,Object? endedAt = freezed,Object? totalPausedDurationSeconds = null,Object? targetDurationSeconds = freezed,Object? createdAt = null,}) {
   return _then(_StudySession(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,subjectId: null == subjectId ? _self.subjectId : subjectId // ignore: cast_nullable_to_non_nullable
@@ -297,7 +299,8 @@ as StudySessionStatus,startedAt: null == startedAt ? _self.startedAt : startedAt
 as DateTime,pausedAt: freezed == pausedAt ? _self.pausedAt : pausedAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,endedAt: freezed == endedAt ? _self.endedAt : endedAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,totalPausedDurationSeconds: null == totalPausedDurationSeconds ? _self.totalPausedDurationSeconds : totalPausedDurationSeconds // ignore: cast_nullable_to_non_nullable
-as int,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as int,targetDurationSeconds: freezed == targetDurationSeconds ? _self.targetDurationSeconds : targetDurationSeconds // ignore: cast_nullable_to_non_nullable
+as int?,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime,
   ));
 }

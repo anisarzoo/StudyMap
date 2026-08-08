@@ -11,6 +11,10 @@ final sectionRepositoryProvider = Provider<SectionRepository>((ref) {
   return SectionRepository(db);
 });
 
+final sectionFutureProvider = FutureProvider.family<domain.Section?, String>((ref, id) {
+  return ref.watch(sectionRepositoryProvider).getSection(id);
+});
+
 class SectionRepository {
   final AppDatabase _db;
   final _uuid = const Uuid();

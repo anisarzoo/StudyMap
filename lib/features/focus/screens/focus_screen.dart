@@ -8,6 +8,7 @@ class FocusScreen extends ConsumerWidget {
   const FocusScreen({super.key});
 
   String _formatTime(int seconds) {
+    if (seconds < 0) seconds = 0;
     final m = (seconds / 60).floor().toString().padLeft(2, '0');
     final s = (seconds % 60).toString().padLeft(2, '0');
     return '$m:$s';
@@ -52,12 +53,20 @@ class FocusScreen extends ConsumerWidget {
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(color: Colors.grey),
               ),
             const SizedBox(height: 32),
-            Text(
-              _formatTime(timerState.elapsedSeconds),
-              style: Theme.of(context).textTheme.displayLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
+            Builder(
+              builder: (context) {
+                int displaySeconds = timerState.elapsedSeconds;
+                if (timerState.hasSession && timerState.currentSession!.targetDurationSeconds != null) {
+                  displaySeconds = timerState.currentSession!.targetDurationSeconds! - displaySeconds;
+                }
+                return Text(
+                  _formatTime(displaySeconds),
+                  style: Theme.of(context).textTheme.displayLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                );
+              }
             ),
             const SizedBox(height: 64),
             Row(

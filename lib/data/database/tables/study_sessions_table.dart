@@ -15,6 +15,7 @@ class StudySessions extends Table {
   DateTimeColumn get endedAt => dateTime().nullable()();
   IntColumn get totalPausedDurationSeconds => integer().withDefault(const Constant(0))();
   DateTimeColumn get createdAt => dateTime()();
+  IntColumn get targetDurationSeconds => integer().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};

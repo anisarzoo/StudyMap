@@ -44,6 +44,7 @@ class StudySessionRepository {
       activityType: activityType,
       status: StudySessionStatus.active,
       startedAt: now,
+      totalPausedDurationSeconds: 0,
       createdAt: now,
     );
 
@@ -70,6 +71,33 @@ class StudySessionRepository {
 
     if (row == null) return null;
 
+    return _mapRowToDomain(row);
+  }
+
+  Future<domain.StudySession?> getMostRecentSession() async {
+    final row = await (_db.select(_db.studySessions)
+          ..orderBy([(t) => drift.OrderingTerm(expression: t.createdAt, mode: drift.OrderingMode.desc)])
+          ..limit(1))
+        .getSingleOrNull();
+        
+    if (row == null) return null;
+    return _mapRowToDomain(row);
+  }
+
+  Future<List<domain.StudySession>> getCompletedSessionsForDate(DateTime date) async {
+    final startOfDay = DateTime(date.year, date.month, date.day);
+    final endOfDay = startOfDay.add(const Duration(days: 1));
+
+    final rows = await (_db.select(_db.studySessions)
+          ..where((t) => t.status.equals(StudySessionStatus.completed.index))
+          ..where((t) => t.endedAt.isBiggerOrEqualValue(startOfDay) & t.endedAt.isSmallerThanValue(endOfDay))
+          ..orderBy([(t) => drift.OrderingTerm(expression: t.endedAt, mode: drift.OrderingMode.desc)]))
+        .get();
+
+    return rows.map(_mapRowToDomain).toList();
+  }
+
+  domain.StudySession _mapRowToDomain(dynamic row) {
     return domain.StudySession(
       id: row.id,
       subjectId: row.subjectId,
@@ -82,6 +110,7 @@ class StudySessionRepository {
       endedAt: row.endedAt,
       totalPausedDurationSeconds: row.totalPausedDurationSeconds,
       createdAt: row.createdAt,
+      targetDurationSeconds: row.targetDurationSeconds,
     );
   }
 
@@ -98,6 +127,7 @@ class StudySessionRepository {
           pausedAt: drift.Value(session.pausedAt),
           endedAt: drift.Value(session.endedAt),
           totalPausedDurationSeconds: drift.Value(session.totalPausedDurationSeconds),
+          targetDurationSeconds: drift.Value(session.targetDurationSeconds),
         ));
   }
 
@@ -119,17 +149,30 @@ class StudySessionRepository {
           createdAt: updated.createdAt,
           pausedAt: drift.Value(updated.pausedAt),
           totalPausedDurationSeconds: drift.Value(updated.totalPausedDurationSeconds),
+          targetDurationSeconds: drift.Value(updated.targetDurationSeconds),
         ));
         
     // 1. Add study time to analytics
     final durationSeconds = updated.endedAt!.difference(updated.startedAt).inSeconds;
     await _summaryRepo.addStudyTime(updated.endedAt!, durationSeconds);
     
-    // 2. Schedule a review for this topic
-    final nextReview = _reviewService.calculateNextReviewDate(updated.endedAt!, ReviewStage.oneDay);
-    await _reviewRepo.createOrUpdateSchedule(
-      topicId: updated.topicId, 
-      nextReviewDate: nextReview,
-    );
+    // 2. Schedule or advance review
+    if (updated.activityType == StudyActivityType.revision) {
+      final schedule = await _reviewRepo.getScheduleForTopic(updated.topicId);
+      if (schedule != null) {
+        final nextStage = _reviewService.getNextStage(schedule.currentStage);
+        final nextDate = _reviewService.calculateNextReviewDate(updated.endedAt!, nextStage);
+        await _reviewRepo.advanceSchedule(schedule.id, schedule.currentStage, nextStage, nextDate);
+      } else {
+        final nextReview = _reviewService.calculateNextReviewDate(updated.endedAt!, ReviewStage.oneDay);
+        await _reviewRepo.createOrUpdateSchedule(topicId: updated.topicId, nextReviewDate: nextReview);
+      }
+    } else {
+      final nextReview = _reviewService.calculateNextReviewDate(updated.endedAt!, ReviewStage.oneDay);
+      await _reviewRepo.createOrUpdateSchedule(
+        topicId: updated.topicId, 
+        nextReviewDate: nextReview,
+      );
+    }
   }
 }

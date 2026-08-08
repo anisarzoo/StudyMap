@@ -25,6 +25,13 @@ class MoreScreen extends StatelessWidget {
             },
           ),
           ListTile(
+            leading: const Icon(Icons.bar_chart),
+            title: const Text('Analytics'),
+            onTap: () {
+              context.go('/more/analytics');
+            },
+          ),
+          ListTile(
             leading: const Icon(Icons.settings),
             title: const Text('Settings'),
             onTap: () {

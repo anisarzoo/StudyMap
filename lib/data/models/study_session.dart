@@ -17,7 +17,8 @@ abstract class StudySession with _$StudySession {
     required DateTime startedAt,
     DateTime? pausedAt,
     DateTime? endedAt,
-    @Default(0) int totalPausedDurationSeconds,
+    required int totalPausedDurationSeconds,
+    int? targetDurationSeconds,
     required DateTime createdAt,
   }) = _StudySession;
 

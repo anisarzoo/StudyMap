@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:studymap/app/theme/app_colors.dart';
 import '../providers/timer_provider.dart';
 import '../../../data/repositories/topic_repository.dart';
-import 'package:go_router/go_router.dart';
 
 class FocusScreen extends ConsumerWidget {
   const FocusScreen({super.key});
@@ -18,89 +19,250 @@ class FocusScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final timerState = ref.watch(timerProvider);
     final timerNotifier = ref.read(timerProvider.notifier);
+    
+    int displaySeconds = timerState.elapsedSeconds;
+    double progress = 0.0;
+    
+    if (timerState.hasSession && timerState.currentSession!.targetDurationSeconds != null) {
+      final target = timerState.currentSession!.targetDurationSeconds!;
+      displaySeconds = target - timerState.elapsedSeconds;
+      if (displaySeconds < 0) displaySeconds = 0;
+      progress = timerState.elapsedSeconds / target;
+      if (progress > 1.0) progress = 1.0;
+    }
 
     return Scaffold(
+      backgroundColor: AppColors.primary,
       appBar: AppBar(
-        title: const Text('Focus'),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        centerTitle: true,
+        iconTheme: const IconThemeData(color: Colors.white),
+        title: const Text(
+          'Focus Session',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 18),
+        ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.music_note, color: Colors.white),
+            onPressed: () {},
+          ),
+        ],
       ),
-      body: Center(
+      body: SafeArea(
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
           children: [
+            const SizedBox(height: 24),
+            
+            // Topic Info
             if (timerState.hasSession)
               Consumer(
                 builder: (context, ref, child) {
                   final topicId = timerState.currentSession!.topicId;
                   final topicAsync = ref.watch(topicFutureProvider(topicId));
                   return topicAsync.when(
-                    data: (topic) => Text(
-                      topic?.name ?? 'Unknown Topic',
-                      style: Theme.of(context).textTheme.headlineSmall,
-                    ),
-                    loading: () => const CircularProgressIndicator(),
-                    error: (_, stack) => const Text('Error loading topic'),
+                    data: (topic) {
+                      return Column(
+                        children: [
+                          const Text(
+                            'Physics', // Note: Placeholder, would need subject provider in real usage
+                            style: TextStyle(color: Colors.white70, fontSize: 14),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            topic?.name ?? 'Unknown Topic',
+                            style: const TextStyle(
+                              color: Colors.white, 
+                              fontSize: 28, 
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.2),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              timerState.currentSession!.activityType.name,
+                              style: const TextStyle(color: Colors.white, fontSize: 13),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                    loading: () => const Center(child: CircularProgressIndicator(color: Colors.white)),
+                    error: (_, stack) => const Text('Error loading topic', style: TextStyle(color: Colors.white)),
                   );
                 },
               )
             else
-              Text(
-                'No Active Session',
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-            if (timerState.hasSession)
-              Text(
-                timerState.currentSession!.activityType.name.toUpperCase(),
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(color: Colors.grey),
-              ),
-            const SizedBox(height: 32),
-            Builder(
-              builder: (context) {
-                int displaySeconds = timerState.elapsedSeconds;
-                if (timerState.hasSession && timerState.currentSession!.targetDurationSeconds != null) {
-                  displaySeconds = timerState.currentSession!.targetDurationSeconds! - displaySeconds;
-                }
-                return Text(
-                  _formatTime(displaySeconds),
-                  style: Theme.of(context).textTheme.displayLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                );
-              }
-            ),
-            const SizedBox(height: 64),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+              const Text('No Active Session', style: TextStyle(color: Colors.white, fontSize: 24)),
+              
+            const Spacer(),
+            
+            // Timer Circle
+            Stack(
+              alignment: Alignment.center,
               children: [
-                if (!timerState.isRunning)
-                  ElevatedButton(
-                    onPressed: timerState.hasSession ? () => timerNotifier.resume() : null,
-                    child: const Text('Resume'),
-                  )
-                else
-                  ElevatedButton(
-                    onPressed: () => timerNotifier.pause(),
-                    child: const Text('Pause'),
+                SizedBox(
+                  width: 260,
+                  height: 260,
+                  child: CircularProgressIndicator(
+                    value: timerState.hasSession && timerState.currentSession!.targetDurationSeconds != null ? progress : null,
+                    strokeWidth: 14,
+                    backgroundColor: Colors.white.withValues(alpha: 0.15),
+                    valueColor: AlwaysStoppedAnimation<Color>(Colors.amber.shade400),
                   ),
-                const SizedBox(width: 16),
-                OutlinedButton(
-                  onPressed: timerState.elapsedSeconds > 0
-                      ? () {
-                          timerNotifier.stop();
-                          context.go('/home');
-                        }
-                      : null,
-                  child: const Text('Finish'),
                 ),
-                const SizedBox(width: 16),
-                TextButton(
-                  onPressed: () {
-                    timerNotifier.cancel();
-                    context.go('/home');
-                  },
-                  child: const Text('Cancel', style: TextStyle(color: Colors.red)),
-                )
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      _formatTime(displaySeconds),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 64,
+                        fontWeight: FontWeight.w700,
+                        fontFeatures: [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Focus Time',
+                      style: TextStyle(color: Colors.white70, fontSize: 16),
+                    ),
+                  ],
+                ),
               ],
+            ),
+            
+            const SizedBox(height: 56),
+            
+            // Play/Pause Button
+            ElevatedButton.icon(
+              onPressed: () {
+                if (timerState.isRunning) {
+                  timerNotifier.pause();
+                } else if (timerState.hasSession) {
+                  timerNotifier.resume();
+                }
+              },
+              icon: Icon(
+                timerState.isRunning ? Icons.pause : Icons.play_arrow,
+                color: AppColors.primary,
+                size: 20,
+              ),
+              label: Text(
+                timerState.isRunning ? 'Pause' : 'Resume',
+                style: const TextStyle(
+                  color: AppColors.primary,
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(30),
+                ),
+              ),
+            ),
+            
+            const Spacer(),
+            
+            // Session Info
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 48.0),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Column(
+                    children: [
+                      Text('Session', style: TextStyle(color: Colors.white70, fontSize: 12)),
+                      SizedBox(height: 4),
+                      Text('1/3', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                    ],
+                  ),
+                  Column(
+                    children: [
+                      Text('Today', style: TextStyle(color: Colors.white70, fontSize: 12)),
+                      SizedBox(height: 4),
+                      Text('1h 20m', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            
+            const SizedBox(height: 24),
+            const Divider(color: Colors.white24, height: 1),
+            
+            // Bottom Actions
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16.0),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  _BottomAction(
+                    icon: Icons.check_box_outlined,
+                    label: 'Finish',
+                    onTap: () {
+                      if (timerState.hasSession) {
+                        timerNotifier.stop();
+                      }
+                      context.go('/home');
+                    },
+                  ),
+                  _BottomAction(
+                    icon: Icons.edit_document,
+                    label: 'Notes',
+                    onTap: () {},
+                  ),
+                  _BottomAction(
+                    icon: Icons.style_outlined,
+                    label: 'Flashcards',
+                    onTap: () {},
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BottomAction extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  const _BottomAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      splashColor: Colors.white24,
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: const EdgeInsets.all(8.0),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, color: Colors.white, size: 28),
+            const SizedBox(height: 8),
+            Text(
+              label,
+              style: const TextStyle(color: Colors.white, fontSize: 12),
             ),
           ],
         ),

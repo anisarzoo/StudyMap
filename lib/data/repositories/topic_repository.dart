@@ -1,0 +1,83 @@
+import 'package:drift/drift.dart' as drift;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
+
+import '../database/app_database.dart';
+import '../models/topic.dart' as domain;
+import '../../core/enums/topic_status.dart';
+import '../database/database_provider.dart';
+
+final topicRepositoryProvider = Provider<TopicRepository>((ref) {
+  final db = ref.watch(databaseProvider);
+  return TopicRepository(db);
+});
+
+final topicFutureProvider = FutureProvider.family<domain.Topic?, String>((ref, id) {
+  return ref.watch(topicRepositoryProvider).getTopic(id);
+});
+
+class TopicRepository {
+  final AppDatabase _db;
+  final _uuid = const Uuid();
+
+  TopicRepository(this._db);
+
+  Stream<List<domain.Topic>> watchTopicsForSection(String sectionId) {
+    return (_db.select(_db.topics)
+          ..where((tbl) => tbl.sectionId.equals(sectionId))
+          ..orderBy([(t) => drift.OrderingTerm(expression: t.sortOrder)]))
+        .watch()
+        .map((rows) => rows.map((row) => domain.Topic(
+              id: row.id,
+              sectionId: row.sectionId,
+              name: row.name,
+              status: TopicStatus.values[row.status],
+              sortOrder: row.sortOrder,
+              createdAt: row.createdAt,
+              updatedAt: row.updatedAt,
+            )).toList());
+  }
+
+  Future<domain.Topic> createTopic({
+    required String sectionId,
+    required String name,
+    required int sortOrder,
+  }) async {
+    final now = DateTime.now();
+    final topic = domain.Topic(
+      id: _uuid.v4(),
+      sectionId: sectionId,
+      name: name,
+      status: TopicStatus.notStarted,
+      sortOrder: sortOrder,
+      createdAt: now,
+      updatedAt: now,
+    );
+
+    await _db.into(_db.topics).insert(TopicsCompanion.insert(
+          id: topic.id,
+          sectionId: topic.sectionId,
+          name: topic.name,
+          status: topic.status.index,
+          sortOrder: topic.sortOrder,
+          createdAt: topic.createdAt,
+          updatedAt: topic.updatedAt,
+        ));
+
+    return topic;
+  }
+
+  Future<domain.Topic?> getTopic(String id) async {
+    final row = await (_db.select(_db.topics)..where((t) => t.id.equals(id))).getSingleOrNull();
+    if (row == null) return null;
+    return domain.Topic(
+      id: row.id,
+      sectionId: row.sectionId,
+      name: row.name,
+      status: TopicStatus.values[row.status],
+      sortOrder: row.sortOrder,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+    );
+  }
+}

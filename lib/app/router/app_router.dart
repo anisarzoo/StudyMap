@@ -1,0 +1,122 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../shared/widgets/bottom_nav_shell.dart';
+import '../../features/subjects/screens/subjects_screen.dart';
+import '../../features/subjects/screens/subject_detail_screen.dart';
+import '../../features/topics/screens/topic_detail_screen.dart';
+import '../../features/focus/screens/focus_screen.dart';
+import '../../features/reviews/screens/reviews_screen.dart';
+import '../../features/home/screens/home_screen.dart';
+import '../../features/settings/screens/more_screen.dart';
+import '../../features/settings/screens/settings_screen.dart';
+import '../../features/flashcards/screens/flashcards_screen.dart';
+import '../../features/flashcards/screens/flashcard_review_screen.dart';
+import '../../features/flashcards/screens/create_flashcard_screen.dart';
+
+final _rootNavigatorKey = GlobalKey<NavigatorState>();
+final _homeNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'home');
+final _subjectsNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'subjects');
+final _focusNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'focus');
+final _reviewsNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'reviews');
+final _moreNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'more');
+
+final goRouterProvider = Provider<GoRouter>((ref) {
+  return GoRouter(
+    navigatorKey: _rootNavigatorKey,
+    initialLocation: '/home',
+    routes: [
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) {
+          return BottomNavShell(navigationShell: navigationShell);
+        },
+        branches: [
+          StatefulShellBranch(
+            navigatorKey: _homeNavigatorKey,
+            routes: [
+              GoRoute(
+                path: '/home',
+                builder: (context, state) => const HomeScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            navigatorKey: _subjectsNavigatorKey,
+            routes: [
+              GoRoute(
+                path: '/subjects',
+                builder: (context, state) => const SubjectsScreen(),
+                routes: [
+                  GoRoute(
+                    path: ':subjectId',
+                    builder: (context, state) {
+                      final subjectId = state.pathParameters['subjectId']!;
+                      return SubjectDetailScreen(subjectId: subjectId);
+                    },
+                    routes: [
+                      GoRoute(
+                        path: 'topics/:topicId',
+                        builder: (context, state) {
+                          final topicId = state.pathParameters['topicId']!;
+                          return TopicDetailScreen(topicId: topicId);
+                        },
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            navigatorKey: _focusNavigatorKey,
+            routes: [
+              GoRoute(
+                path: '/focus',
+                builder: (context, state) => const FocusScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            navigatorKey: _reviewsNavigatorKey,
+            routes: [
+              GoRoute(
+                path: '/reviews',
+                builder: (context, state) => const ReviewsScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            navigatorKey: _moreNavigatorKey,
+            routes: [
+              GoRoute(
+                path: '/more',
+                builder: (context, state) => const MoreScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'settings',
+                    builder: (context, state) => const SettingsScreen(),
+                  ),
+                  GoRoute(
+                    path: 'flashcards',
+                    builder: (context, state) => const FlashcardsScreen(),
+                    routes: [
+                      GoRoute(
+                        path: 'review',
+                        builder: (context, state) => const FlashcardReviewScreen(),
+                      ),
+                      GoRoute(
+                        path: 'create',
+                        builder: (context, state) => const CreateFlashcardScreen(),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
+    ],
+  );
+});

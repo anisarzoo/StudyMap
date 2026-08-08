@@ -1,0 +1,15 @@
+import 'package:drift/drift.dart';
+import 'sections_table.dart';
+
+class Topics extends Table {
+  TextColumn get id => text()();
+  TextColumn get sectionId => text().references(Sections, #id)();
+  TextColumn get name => text()();
+  IntColumn get status => integer()(); // Map TopicStatus enum
+  IntColumn get sortOrder => integer()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}

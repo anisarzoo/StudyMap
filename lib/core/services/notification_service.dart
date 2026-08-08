@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
@@ -55,17 +56,25 @@ class NotificationService {
       iOS: darwinDetails,
     );
 
-    await flutterLocalNotificationsPlugin.zonedSchedule(
-      id: focusTimerId,
-      title: title,
-      body: body,
-      scheduledDate: tz.TZDateTime.now(tz.local).add(Duration(seconds: secondsFromNow)),
-      notificationDetails: platformDetails,
-      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-    );
+    try {
+      await flutterLocalNotificationsPlugin.zonedSchedule(
+        id: focusTimerId,
+        title: title,
+        body: body,
+        scheduledDate: tz.TZDateTime.now(tz.local).add(Duration(seconds: secondsFromNow)),
+        notificationDetails: platformDetails,
+        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+      );
+    } catch (e) {
+      debugPrint('Failed to schedule notification: $e');
+    }
   }
 
   Future<void> cancelTimerCompletion() async {
-    await flutterLocalNotificationsPlugin.cancel(id: focusTimerId);
+    try {
+      await flutterLocalNotificationsPlugin.cancel(id: focusTimerId);
+    } catch (e) {
+      debugPrint('Failed to cancel notification: $e');
+    }
   }
 }

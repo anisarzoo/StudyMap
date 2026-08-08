@@ -110,7 +110,9 @@ class FocusScreen extends ConsumerWidget {
                   width: 260,
                   height: 260,
                   child: CircularProgressIndicator(
-                    value: timerState.hasSession && timerState.currentSession!.targetDurationSeconds != null ? progress : null,
+                    value: timerState.hasSession 
+                        ? (timerState.currentSession!.targetDurationSeconds != null ? progress : 0.0) 
+                        : 0.0,
                     strokeWidth: 14,
                     backgroundColor: Colors.white.withValues(alpha: 0.15),
                     valueColor: AlwaysStoppedAnimation<Color>(Colors.amber.shade400),
@@ -140,36 +142,56 @@ class FocusScreen extends ConsumerWidget {
             
             const SizedBox(height: 56),
             
-            // Play/Pause Button
-            ElevatedButton.icon(
-              onPressed: () {
-                if (timerState.isRunning) {
-                  timerNotifier.pause();
-                } else if (timerState.hasSession) {
-                  timerNotifier.resume();
-                }
-              },
-              icon: Icon(
-                timerState.isRunning ? Icons.pause : Icons.play_arrow,
-                color: AppColors.primary,
-                size: 20,
-              ),
-              label: Text(
-                timerState.isRunning ? 'Pause' : 'Resume',
-                style: const TextStyle(
+            // Play/Pause Button (Only show if there is a session)
+            if (timerState.hasSession)
+              ElevatedButton.icon(
+                onPressed: () {
+                  if (timerState.isRunning) {
+                    timerNotifier.pause();
+                  } else {
+                    timerNotifier.resume();
+                  }
+                },
+                icon: Icon(
+                  timerState.isRunning ? Icons.pause : Icons.play_arrow,
                   color: AppColors.primary,
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
+                  size: 20,
+                ),
+                label: Text(
+                  timerState.isRunning ? 'Pause' : 'Resume',
+                  style: const TextStyle(
+                    color: AppColors.primary,
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(30),
+                  ),
+                ),
+              )
+            else
+              ElevatedButton(
+                onPressed: () => context.go('/subjects'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(30),
+                  ),
+                ),
+                child: const Text(
+                  'Choose a Topic to Study',
+                  style: TextStyle(
+                    color: AppColors.primary,
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(30),
-                ),
-              ),
-            ),
             
             const Spacer(),
             
@@ -200,33 +222,44 @@ class FocusScreen extends ConsumerWidget {
             const SizedBox(height: 24),
             const Divider(color: Colors.white24, height: 1),
             
-            // Bottom Actions
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 16.0),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  _BottomAction(
-                    icon: Icons.check_box_outlined,
-                    label: 'Finish',
-                    onTap: () {
-                      if (timerState.hasSession) {
-                        timerNotifier.stop();
-                      }
-                      context.go('/home');
-                    },
-                  ),
-                  _BottomAction(
-                    icon: Icons.edit_document,
-                    label: 'Notes',
-                    onTap: () {},
-                  ),
-                  _BottomAction(
-                    icon: Icons.style_outlined,
-                    label: 'Flashcards',
-                    onTap: () {},
-                  ),
-                ],
+            // Bottom Actions (Only enabled if there is a session)
+            Opacity(
+              opacity: timerState.hasSession ? 1.0 : 0.5,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 16.0),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    _BottomAction(
+                      icon: Icons.check_box_outlined,
+                      label: 'Finish',
+                      onTap: () {
+                        if (timerState.hasSession) {
+                          timerNotifier.stop();
+                          context.go('/home');
+                        }
+                      },
+                    ),
+                    _BottomAction(
+                      icon: Icons.edit_document,
+                      label: 'Notes',
+                      onTap: () {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Notes feature coming soon!')),
+                        );
+                      },
+                    ),
+                    _BottomAction(
+                      icon: Icons.style_outlined,
+                      label: 'Flashcards',
+                      onTap: () {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Flashcards feature coming soon!')),
+                        );
+                      },
+                    ),
+                  ],
+                ),
               ),
             ),
           ],

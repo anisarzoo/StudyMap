@@ -13,80 +13,144 @@ class SettingsScreen extends ConsumerWidget {
     final settingsNotifier = ref.read(settingsProvider.notifier);
 
     return Scaffold(
+      backgroundColor: Colors.grey.shade50,
       appBar: AppBar(
-        title: const Text('Settings'),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        centerTitle: false,
+        title: const Text(
+          'Settings',
+          style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold, fontSize: 24),
+        ),
+        iconTheme: const IconThemeData(color: Colors.black87),
       ),
       body: ListView(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         children: [
           const Padding(
-            padding: EdgeInsets.all(16.0),
+            padding: EdgeInsets.only(left: 8.0, bottom: 8.0),
             child: Text(
-              'Appearance',
+              'APPEARANCE',
               style: TextStyle(
-                fontSize: 14,
+                fontSize: 12,
                 fontWeight: FontWeight.bold,
-                color: Colors.grey,
+                letterSpacing: 1.2,
+                color: Colors.black54,
               ),
             ),
           ),
-          ListTile(
-            title: const Text('Theme'),
-            trailing: DropdownButton<ThemeMode>(
-              value: settings.themeMode,
-              onChanged: (ThemeMode? newMode) {
-                if (newMode != null) {
-                  settingsNotifier.updateThemeMode(newMode);
+          _buildSettingsGroup([
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              leading: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.purple.shade50,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(Icons.dark_mode_rounded, color: Colors.purple.shade400, size: 20),
+              ),
+              title: const Text('Theme', style: TextStyle(fontWeight: FontWeight.w500)),
+              trailing: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade100,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: DropdownButtonHideUnderline(
+                  child: DropdownButton<ThemeMode>(
+                    value: settings.themeMode,
+                    icon: const Icon(Icons.expand_more, size: 16),
+                    style: const TextStyle(fontSize: 14, color: Colors.black87, fontWeight: FontWeight.w500),
+                    onChanged: (ThemeMode? newMode) {
+                      if (newMode != null) {
+                        settingsNotifier.updateThemeMode(newMode);
+                      }
+                    },
+                    items: const [
+                      DropdownMenuItem(value: ThemeMode.system, child: Text('System')),
+                      DropdownMenuItem(value: ThemeMode.light, child: Text('Light')),
+                      DropdownMenuItem(value: ThemeMode.dark, child: Text('Dark')),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ]),
+          
+          const SizedBox(height: 24),
+          
+          const Padding(
+            padding: EdgeInsets.only(left: 8.0, bottom: 8.0),
+            child: Text(
+              'DATA & BACKUP',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 1.2,
+                color: Colors.black54,
+              ),
+            ),
+          ),
+          _buildSettingsGroup([
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              leading: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.green.shade50,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(Icons.cloud_download_rounded, color: Colors.green.shade400, size: 20),
+              ),
+              title: const Text('Export Data', style: TextStyle(fontWeight: FontWeight.w500)),
+              trailing: const Icon(Icons.chevron_right, color: Colors.black26),
+              onTap: () async {
+                try {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Preparing export...')),
+                  );
+                  await ref.read(backupServiceProvider).exportDatabase();
+                } catch (e) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Error: $e')),
+                    );
+                  }
                 }
               },
-              items: const [
-                DropdownMenuItem(
-                  value: ThemeMode.system,
-                  child: Text('System'),
-                ),
-                DropdownMenuItem(
-                  value: ThemeMode.light,
-                  child: Text('Light'),
-                ),
-                DropdownMenuItem(
-                  value: ThemeMode.dark,
-                  child: Text('Dark'),
-                ),
-              ],
             ),
-          ),
-          const Divider(),
-          const Padding(
-            padding: EdgeInsets.all(16.0),
-            child: Text(
-              'Data',
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.bold,
-                color: Colors.grey,
-              ),
-            ),
-          ),
-          ListTile(
-            leading: const Icon(Icons.download),
-            title: const Text('Export Data'),
-            onTap: () async {
-              try {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Preparing export...')),
-                );
-                await ref.read(backupServiceProvider).exportDatabase();
-              } catch (e) {
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Error: $e')),
-                  );
-                }
-              }
-            },
-          ),
+          ]),
         ],
       ),
     );
   }
-}
 
+  Widget _buildSettingsGroup(List<Widget> items) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.02),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        children: items.asMap().entries.map((entry) {
+          final isLast = entry.key == items.length - 1;
+          return Column(
+            children: [
+              entry.value,
+              if (!isLast)
+                const Divider(height: 1, indent: 64, color: Colors.black12),
+            ],
+          );
+        }).toList(),
+      ),
+    );
+  }
+}

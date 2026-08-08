@@ -76,11 +76,11 @@ class TimerNotifier extends StateNotifier<TimerState> {
     _timer?.cancel();
     state = TimerState(currentSession: session, elapsedSeconds: 0);
     if (session.targetDurationSeconds != null) {
-      await NotificationService().scheduleTimerCompletion(
+      NotificationService().scheduleTimerCompletion(
         session.targetDurationSeconds!, 
         'Focus Session Complete', 
         'Great job! You completed your focus session.',
-      );
+      ).catchError((_) {});
     }
     _startTicking();
   }
@@ -90,7 +90,7 @@ class TimerNotifier extends StateNotifier<TimerState> {
     if (session == null || session.status != StudySessionStatus.active) return;
 
     _timer?.cancel();
-    await NotificationService().cancelTimerCompletion();
+    NotificationService().cancelTimerCompletion().catchError((_) {});
     
     final updated = session.copyWith(
       status: StudySessionStatus.paused,
@@ -123,11 +123,11 @@ class TimerNotifier extends StateNotifier<TimerState> {
     if (updated.targetDurationSeconds != null) {
       final remaining = updated.targetDurationSeconds! - state.elapsedSeconds;
       if (remaining > 0) {
-        await NotificationService().scheduleTimerCompletion(
+        NotificationService().scheduleTimerCompletion(
           remaining, 
           'Focus Session Complete', 
           'Great job! You completed your focus session.',
-        );
+        ).catchError((_) {});
       }
     }
     
@@ -139,7 +139,7 @@ class TimerNotifier extends StateNotifier<TimerState> {
     if (session == null) return;
     
     _timer?.cancel();
-    await NotificationService().cancelTimerCompletion();
+    NotificationService().cancelTimerCompletion().catchError((_) {});
     
     // Calculate final elapsed time for the record
     _recalculateElapsed();
@@ -156,7 +156,7 @@ class TimerNotifier extends StateNotifier<TimerState> {
     if (session == null) return;
     
     _timer?.cancel();
-    await NotificationService().cancelTimerCompletion();
+    NotificationService().cancelTimerCompletion().catchError((_) {});
     
     final updated = session.copyWith(
       status: StudySessionStatus.cancelled,

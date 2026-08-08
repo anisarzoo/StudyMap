@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../shared/widgets/bottom_nav_shell.dart';
 import '../../features/subjects/screens/subjects_screen.dart';
 import '../../features/subjects/screens/subject_detail_screen.dart';
+import '../../features/subjects/screens/section_detail_screen.dart';
 import '../../features/topics/screens/topic_detail_screen.dart';
 import '../../features/focus/screens/focus_screen.dart';
 import '../../features/reviews/screens/reviews_screen.dart';
@@ -56,6 +57,14 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                       return SubjectDetailScreen(subjectId: subjectId);
                     },
                     routes: [
+                      GoRoute(
+                        path: 'sections/:sectionId',
+                        builder: (context, state) {
+                          final subjectId = state.pathParameters['subjectId']!;
+                          final sectionId = state.pathParameters['sectionId']!;
+                          return SectionDetailScreen(subjectId: subjectId, sectionId: sectionId);
+                        },
+                      ),
                       GoRoute(
                         path: 'topics/:topicId',
                         builder: (context, state) {

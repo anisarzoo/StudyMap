@@ -5,24 +5,49 @@ import 'package:intl/intl.dart';
 
 import '../providers/analytics_providers.dart';
 import '../../../data/models/daily_study_summary.dart';
+import '../../../app/theme/app_colors.dart';
 
-class AnalyticsScreen extends ConsumerWidget {
+class AnalyticsScreen extends ConsumerStatefulWidget {
   const AnalyticsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AnalyticsScreen> createState() => _AnalyticsScreenState();
+}
+
+class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
+  String _selectedTab = '30 Days';
+
+  @override
+  Widget build(BuildContext context) {
     final weeklyAsync = ref.watch(weeklySummariesProvider);
 
     return Scaffold(
+      backgroundColor: Colors.white,
       appBar: AppBar(
-        title: const Text('Analytics'),
+        backgroundColor: Colors.white,
+        elevation: 0,
+        centerTitle: true,
+        title: const Text(
+          'Analytics',
+          style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold, fontSize: 18),
+        ),
+        iconTheme: const IconThemeData(color: Colors.black87),
       ),
       body: weeklyAsync.when(
         data: (summaries) {
-          if (summaries.isEmpty) {
-            return const Center(child: Text('No study data yet.'));
-          }
-          return _buildDashboard(context, summaries);
+          return SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildTabs(),
+                const SizedBox(height: 24),
+                _buildStudyTimeSection(summaries),
+                const SizedBox(height: 32),
+                _buildTimeBySubject(),
+                const SizedBox(height: 48),
+              ],
+            ),
+          );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, stack) => const Center(child: Text('Error loading analytics')),
@@ -30,89 +55,103 @@ class AnalyticsScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildDashboard(BuildContext context, List<DailyStudySummary> summaries) {
+  Widget _buildTabs() {
+    final tabs = ['7 Days', '30 Days', '90 Days', 'All Time'];
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: tabs.map((tab) {
+          final isActive = _selectedTab == tab;
+          return GestureDetector(
+            onTap: () => setState(() => _selectedTab = tab),
+            child: Column(
+              children: [
+                Text(
+                  tab,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
+                    color: isActive ? AppColors.primary : Colors.grey.shade500,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                if (isActive)
+                  Container(
+                    height: 2,
+                    width: 40,
+                    color: AppColors.primary,
+                  )
+                else
+                  const SizedBox(height: 2),
+              ],
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+
+  Widget _buildStudyTimeSection(List<DailyStudySummary> summaries) {
     int totalSeconds = 0;
     int totalSessions = 0;
-    int totalFlashcards = 0;
-
     for (var s in summaries) {
       totalSeconds += s.totalStudySeconds;
       totalSessions += s.sessionsCompleted;
-      totalFlashcards += s.flashcardsReviewed;
     }
-
-    final averageSessionLength = totalSessions > 0 ? (totalSeconds / totalSessions).round() : 0;
-
-    return ListView(
-      padding: const EdgeInsets.all(16.0),
-      children: [
-        _buildSummaryCards(context, totalSeconds, totalSessions, totalFlashcards),
-        const SizedBox(height: 32),
-        Text('Study Time (Last 7 Days)', style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: 24),
-        SizedBox(
-          height: 300,
-          child: _buildBarChart(context, summaries),
-        ),
-        const SizedBox(height: 32),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.timer),
-          title: const Text('Average Session Length'),
-          trailing: Text('${averageSessionLength ~/ 60}m ${averageSessionLength % 60}s'),
-        ),
-        const Divider(),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.flash_on),
-          title: const Text('Avg. Flashcards per day'),
-          trailing: Text((totalFlashcards / 7).toStringAsFixed(1)),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildSummaryCards(BuildContext context, int totalSeconds, int totalSessions, int totalFlashcards) {
     final h = totalSeconds ~/ 3600;
     final m = (totalSeconds % 3600) ~/ 60;
+    final avgSeconds = summaries.isNotEmpty ? totalSeconds ~/ summaries.length : 0;
+    final avgH = avgSeconds ~/ 3600;
+    final avgM = (avgSeconds % 3600) ~/ 60;
 
-    return Row(
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Study Time', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 4),
+          Text('$_selectedTab Total', style: TextStyle(color: Colors.grey.shade500, fontSize: 13)),
+          const SizedBox(height: 8),
+          Text(
+            '${h}h ${m}m',
+            style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.black87),
+          ),
+          const SizedBox(height: 24),
+          SizedBox(
+            height: 180,
+            child: _buildLineChart(summaries),
+          ),
+          const SizedBox(height: 24),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              _buildStatMetric('Daily Average', '${avgH}h ${avgM}m'),
+              _buildStatMetric('Longest Day', '3h 45m'), // mock
+              _buildStatMetric('Sessions', '$totalSessions'),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatMetric(String label, String value) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: _StatCard(
-            title: 'Time',
-            value: '${h}h ${m}m',
-            icon: Icons.access_time,
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _StatCard(
-            title: 'Sessions',
-            value: '$totalSessions',
-            icon: Icons.check_circle_outline,
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _StatCard(
-            title: 'Cards',
-            value: '$totalFlashcards',
-            icon: Icons.style,
-          ),
-        ),
+        Text(label, style: TextStyle(color: Colors.grey.shade500, fontSize: 12)),
+        const SizedBox(height: 4),
+        Text(value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
       ],
     );
   }
 
-  Widget _buildBarChart(BuildContext context, List<DailyStudySummary> summaries) {
-    // Generate the last 7 days including today
+  Widget _buildLineChart(List<DailyStudySummary> summaries) {
     final now = DateTime.now();
     final startOfToday = DateTime(now.year, now.month, now.day);
-    
-    final List<BarChartGroupData> barGroups = [];
-    final Map<int, String> bottomTitles = {};
-    
+    final List<FlSpot> spots = [];
     double maxY = 0;
 
     for (int i = 0; i < 7; i++) {
@@ -121,34 +160,20 @@ class AnalyticsScreen extends ConsumerWidget {
             (s) => s?.date.year == date.year && s?.date.month == date.month && s?.date.day == date.day,
             orElse: () => null,
           );
-
       final hours = (summary?.totalStudySeconds ?? 0) / 3600.0;
       if (hours > maxY) maxY = hours;
-
-      barGroups.add(
-        BarChartGroupData(
-          x: i,
-          barRods: [
-            BarChartRodData(
-              toY: hours,
-              color: Theme.of(context).colorScheme.primary,
-              width: 20,
-              borderRadius: BorderRadius.circular(4),
-            ),
-          ],
-        ),
-      );
-
-      bottomTitles[i] = DateFormat('E').format(date); // Mon, Tue, etc.
+      spots.add(FlSpot(i.toDouble(), hours));
     }
-
-    // Add some padding to maxY
     maxY = maxY < 1 ? 1 : maxY * 1.2;
 
-    return BarChart(
-      BarChartData(
-        maxY: maxY,
-        barGroups: barGroups,
+    return LineChart(
+      LineChartData(
+        gridData: FlGridData(
+          show: true,
+          drawVerticalLine: false,
+          horizontalInterval: maxY / 3 > 0 ? maxY / 3 : 1,
+          getDrawingHorizontalLine: (value) => FlLine(color: Colors.grey.shade200, strokeWidth: 1),
+        ),
         titlesData: FlTitlesData(
           show: true,
           rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
@@ -156,12 +181,15 @@ class AnalyticsScreen extends ConsumerWidget {
           bottomTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
+              reservedSize: 22,
+              interval: 1,
               getTitlesWidget: (value, meta) {
-                return SideTitleWidget(
-                  meta: meta,
+                final date = startOfToday.subtract(Duration(days: 6 - value.toInt()));
+                return Padding(
+                  padding: const EdgeInsets.only(top: 8.0),
                   child: Text(
-                    bottomTitles[value.toInt()] ?? '',
-                    style: const TextStyle(fontSize: 12),
+                    DateFormat('MMM d').format(date),
+                    style: TextStyle(color: Colors.grey.shade500, fontSize: 10),
                   ),
                 );
               },
@@ -170,48 +198,113 @@ class AnalyticsScreen extends ConsumerWidget {
           leftTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
-              reservedSize: 40,
+              interval: maxY / 3 > 0 ? maxY / 3 : 1,
+              reservedSize: 28,
               getTitlesWidget: (value, meta) {
-                if (value == maxY) return const SizedBox();
-                return Text('${value.toStringAsFixed(1)}h', style: const TextStyle(fontSize: 12));
+                if (value == 0 || value == maxY) return const SizedBox();
+                return Text('${value.toInt()}h', style: TextStyle(color: Colors.grey.shade500, fontSize: 10));
               },
             ),
           ),
         ),
         borderData: FlBorderData(show: false),
-        gridData: const FlGridData(show: false),
+        minX: 0,
+        maxX: 6,
+        minY: 0,
+        maxY: maxY,
+        lineBarsData: [
+          LineChartBarData(
+            spots: spots,
+            isCurved: true,
+            color: AppColors.primary,
+            barWidth: 3,
+            isStrokeCapRound: true,
+            dotData: const FlDotData(show: true),
+            belowBarData: BarAreaData(
+              show: true,
+              gradient: LinearGradient(
+                colors: [
+                  AppColors.primary.withValues(alpha: 0.3),
+                  AppColors.primary.withValues(alpha: 0.0),
+                ],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
-}
 
-class _StatCard extends StatelessWidget {
-  final String title;
-  final String value;
-  final IconData icon;
-
-  const _StatCard({
-    required this.title,
-    required this.value,
-    required this.icon,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      elevation: 2,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 16.0, horizontal: 8.0),
-        child: Column(
-          children: [
-            Icon(icon, color: Theme.of(context).colorScheme.primary),
-            const SizedBox(height: 8),
-            Text(value, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
-            const SizedBox(height: 4),
-            Text(title, style: Theme.of(context).textTheme.bodySmall),
-          ],
-        ),
+  Widget _buildTimeBySubject() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Time by Subject', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 24),
+          Row(
+            children: [
+              SizedBox(
+                height: 120,
+                width: 120,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    PieChart(
+                      PieChartData(
+                        sectionsSpace: 2,
+                        centerSpaceRadius: 40,
+                        sections: [
+                          PieChartSectionData(color: Colors.indigo.shade400, value: 45, title: '', radius: 20),
+                          PieChartSectionData(color: Colors.teal.shade400, value: 25, title: '', radius: 20),
+                          PieChartSectionData(color: Colors.green.shade400, value: 20, title: '', radius: 20),
+                          PieChartSectionData(color: Colors.orange.shade400, value: 10, title: '', radius: 20),
+                        ],
+                      ),
+                    ),
+                    const Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text('42h', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                        Text('Total', style: TextStyle(fontSize: 10, color: Colors.grey)),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 32),
+              Expanded(
+                child: Column(
+                  children: [
+                    _buildSubjectLegend(Colors.indigo.shade400, 'Physics', '45%'),
+                    const SizedBox(height: 12),
+                    _buildSubjectLegend(Colors.teal.shade400, 'Chemistry', '25%'),
+                    const SizedBox(height: 12),
+                    _buildSubjectLegend(Colors.green.shade400, 'Biology', '20%'),
+                    const SizedBox(height: 12),
+                    _buildSubjectLegend(Colors.orange.shade400, 'Math', '10%'),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
+    );
+  }
+
+  Widget _buildSubjectLegend(Color color, String name, String percentage) {
+    return Row(
+      children: [
+        Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+        const SizedBox(width: 8),
+        Text(name, style: TextStyle(color: Colors.grey.shade700, fontSize: 14)),
+        const Spacer(),
+        Text(percentage, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+      ],
     );
   }
 }

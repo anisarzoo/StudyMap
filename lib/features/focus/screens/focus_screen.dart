@@ -7,6 +7,7 @@ import '../providers/timer_provider.dart';
 import '../../../data/repositories/topic_repository.dart';
 import '../../../data/repositories/section_repository.dart';
 import '../../../data/repositories/subject_repository.dart';
+import '../providers/ambient_sound_provider.dart';
 import 'start_focus_dialog.dart';
 
 class FocusScreen extends ConsumerWidget {
@@ -49,11 +50,7 @@ class FocusScreen extends ConsumerWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.music_note, color: Colors.white),
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Focus sounds coming soon!')),
-              );
-            },
+            onPressed: () => _showAmbientSoundPicker(context, ref),
           ),
         ],
       ),
@@ -334,6 +331,85 @@ class FocusScreen extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+  void _showAmbientSoundPicker(BuildContext context, WidgetRef ref) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) {
+        return Consumer(
+          builder: (context, ref, _) {
+            final state = ref.watch(ambientSoundProvider);
+            final notifier = ref.read(ambientSoundProvider.notifier);
+
+            return SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 24.0),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text(
+                      'Focus Sounds',
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 16),
+                    Flexible(
+                      child: ListView.builder(
+                        shrinkWrap: true,
+                        itemCount: availableAmbientSounds.length,
+                        itemBuilder: (context, index) {
+                          final sound = availableAmbientSounds[index];
+                          final isSelected = state.selectedSound.id == sound.id;
+                          return ListTile(
+                            leading: Icon(
+                              sound.id == 'none' ? Icons.volume_off_rounded : Icons.music_note_rounded,
+                              color: isSelected ? AppColors.primary : Colors.grey,
+                            ),
+                            title: Text(
+                              sound.name,
+                              style: TextStyle(
+                                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                                color: isSelected ? AppColors.primary : null,
+                              ),
+                            ),
+                            trailing: isSelected ? const Icon(Icons.check, color: AppColors.primary) : null,
+                            onTap: () {
+                              notifier.selectSound(sound);
+                            },
+                          );
+                        },
+                      ),
+                    ),
+                    if (state.selectedSound.id != 'none') ...[
+                      const SizedBox(height: 16),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.volume_down_rounded, color: Colors.grey),
+                            Expanded(
+                              child: Slider(
+                                value: state.volume,
+                                onChanged: (val) => notifier.setVolume(val),
+                                activeColor: AppColors.primary,
+                              ),
+                            ),
+                            const Icon(Icons.volume_up_rounded, color: Colors.grey),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 }

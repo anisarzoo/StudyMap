@@ -313,7 +313,16 @@ class FocusScreen extends ConsumerWidget {
                       ],
                     ),
                     const SizedBox(height: 8),
-                    const Icon(Icons.keyboard_arrow_up, color: Colors.white54),
+                    IconButton(
+                      icon: const Icon(Icons.keyboard_arrow_up, color: Colors.white54),
+                      onPressed: () {
+                        if (context.canPop()) {
+                          context.pop();
+                        } else {
+                          context.go('/home');
+                        }
+                      },
+                    ),
                   ],
                 ),
               ),

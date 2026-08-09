@@ -30,6 +30,17 @@ class NotificationService {
     await flutterLocalNotificationsPlugin.initialize(
       settings: initializationSettings,
     );
+    
+    await requestPermissions();
+  }
+
+  Future<void> requestPermissions() async {
+    final androidImplementation = flutterLocalNotificationsPlugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    if (androidImplementation != null) {
+      await androidImplementation.requestNotificationsPermission();
+      // On Android 12+, this also helps if exact alarms are needed
+      await androidImplementation.requestExactAlarmsPermission();
+    }
   }
 
   Future<void> _configureLocalTimeZone() async {

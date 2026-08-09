@@ -26,6 +26,12 @@ class SubjectsScreen extends ConsumerWidget {
         ),
         actions: [
           IconButton(
+            icon: const Icon(Icons.search, color: Colors.black87),
+            onPressed: () {
+              context.push('/search');
+            },
+          ),
+          IconButton(
             icon: Container(
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(

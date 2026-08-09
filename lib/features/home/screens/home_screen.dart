@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../data/repositories/topic_repository.dart';
@@ -7,6 +8,7 @@ import '../../../data/repositories/section_repository.dart';
 import '../../../data/repositories/subject_repository.dart';
 import '../../../data/repositories/daily_summary_repository.dart';
 import '../providers/home_providers.dart';
+import '../providers/notification_providers.dart';
 import '../../focus/screens/start_focus_dialog.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -25,24 +27,38 @@ class HomeScreen extends ConsumerWidget {
         ),
         actions: [
           IconButton(
-            icon: Stack(
-              children: [
-                const Icon(Icons.notifications_outlined, color: Colors.black87),
-                Positioned(
-                  right: 2,
-                  top: 2,
-                  child: Container(
-                    width: 8,
-                    height: 8,
-                    decoration: const BoxDecoration(
-                      color: Colors.redAccent,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
+            icon: const Icon(Icons.search, color: Colors.black87),
+            onPressed: () {
+              context.push('/search');
+            },
+          ),
+          Consumer(
+            builder: (context, ref, child) {
+              final unreadCount = ref.watch(unreadNotificationCountProvider).valueOrNull ?? 0;
+              return IconButton(
+                icon: Stack(
+                  children: [
+                    const Icon(Icons.notifications_outlined, color: Colors.black87),
+                    if (unreadCount > 0)
+                      Positioned(
+                        right: 2,
+                        top: 2,
+                        child: Container(
+                          width: 8,
+                          height: 8,
+                          decoration: const BoxDecoration(
+                            color: Colors.redAccent,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
-              ],
-            ),
-            onPressed: () {},
+                onPressed: () {
+                  context.go('/home/notifications');
+                },
+              );
+            },
           ),
           const SizedBox(width: 8),
         ],

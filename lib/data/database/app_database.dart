@@ -13,6 +13,7 @@ import 'tables/study_sessions_table.dart';
 import 'tables/review_schedules_table.dart';
 import 'tables/review_attempts_table.dart';
 import 'tables/daily_study_summaries_table.dart';
+import 'tables/app_notifications_table.dart';
 
 part 'app_database.g.dart';
 
@@ -25,12 +26,25 @@ part 'app_database.g.dart';
   ReviewSchedules,
   ReviewAttempts,
   DailyStudySummaries,
+  AppNotifications,
 ])
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onCreate: (Migrator m) async {
+          await m.createAll();
+        },
+        onUpgrade: (Migrator m, int from, int to) async {
+          if (from < 2) {
+            await m.createTable(appNotifications);
+          }
+        },
+      );
 }
 
 LazyDatabase _openConnection() {

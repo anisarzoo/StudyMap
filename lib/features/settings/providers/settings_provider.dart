@@ -57,4 +57,14 @@ class SettingsNotifier extends Notifier<SettingsState> {
     state = state.copyWith(themeMode: mode);
     await _service.saveSettings(state);
   }
+
+  Future<void> updateDailyRemindersEnabled(bool enabled) async {
+    state = state.copyWith(dailyRemindersEnabled: enabled);
+    await _service.saveSettings(state);
+  }
+
+  Future<void> updateDailyReminderTime(String time) async {
+    state = state.copyWith(dailyReminderTime: time);
+    await _service.saveSettings(state);
+  }
 }

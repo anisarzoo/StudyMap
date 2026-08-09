@@ -8,7 +8,8 @@ part 'settings_state.g.dart';
 abstract class SettingsState with _$SettingsState {
   const factory SettingsState({
     @Default(ThemeMode.system) ThemeMode themeMode,
-    // Future settings can go here
+    @Default(true) bool dailyRemindersEnabled,
+    @Default("09:00") String dailyReminderTime,
   }) = _SettingsState;
 
   factory SettingsState.fromJson(Map<String, dynamic> json) =>

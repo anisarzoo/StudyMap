@@ -10,12 +10,14 @@ import '../../features/topics/screens/topic_detail_screen.dart';
 import '../../features/focus/screens/focus_screen.dart';
 import '../../features/reviews/screens/reviews_screen.dart';
 import '../../features/home/screens/home_screen.dart';
+import '../../features/home/screens/notifications_screen.dart';
 import '../../features/settings/screens/more_screen.dart';
 import '../../features/settings/screens/settings_screen.dart';
 import '../../features/flashcards/screens/flashcards_screen.dart';
 import '../../features/flashcards/screens/flashcard_review_screen.dart';
 import '../../features/flashcards/screens/create_flashcard_screen.dart';
 import '../../features/analytics/screens/analytics_screen.dart';
+import '../../features/search/screens/search_screen.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
 final _homeNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'home');
@@ -40,6 +42,13 @@ final goRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/home',
                 builder: (context, state) => const HomeScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'notifications',
+                    parentNavigatorKey: _rootNavigatorKey,
+                    builder: (context, state) => const NotificationsScreen(),
+                  ),
+                ],
               ),
             ],
           ),
@@ -133,6 +142,11 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             ],
           ),
         ],
+      ),
+      GoRoute(
+        path: '/search',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const SearchScreen(),
       ),
     ],
   );

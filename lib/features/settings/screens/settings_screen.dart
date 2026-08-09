@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/settings_provider.dart';
 import '../../../core/services/backup_service.dart';
+import '../../../app/theme/app_colors.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -76,6 +77,83 @@ class SettingsScreen extends ConsumerWidget {
                 ),
               ),
             ),
+          ]),
+          
+          const SizedBox(height: 24),
+          
+          const Padding(
+            padding: EdgeInsets.only(left: 8.0, bottom: 8.0),
+            child: Text(
+              'NOTIFICATIONS',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 1.2,
+                color: Colors.black54,
+              ),
+            ),
+          ),
+          _buildSettingsGroup([
+            SwitchListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              title: const Text('Daily Reminders', style: TextStyle(fontWeight: FontWeight.w500)),
+              subtitle: Text('Remind me about due reviews', style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
+              secondary: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.orange.shade50,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(Icons.notifications_active_rounded, color: Colors.orange.shade400, size: 20),
+              ),
+              value: settings.dailyRemindersEnabled,
+              activeTrackColor: AppColors.primary.withValues(alpha: 0.5),
+              activeThumbColor: AppColors.primary,
+              onChanged: (bool value) {
+                settingsNotifier.updateDailyRemindersEnabled(value);
+              },
+            ),
+            if (settings.dailyRemindersEnabled)
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                leading: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: Colors.transparent,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const SizedBox(width: 20, height: 20), // Placeholder to align
+                ),
+                title: const Text('Reminder Time', style: TextStyle(fontWeight: FontWeight.w500)),
+                trailing: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade100,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    settings.dailyReminderTime,
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                  ),
+                ),
+                onTap: () async {
+                  final parts = settings.dailyReminderTime.split(':');
+                  final initialTime = TimeOfDay(
+                    hour: int.tryParse(parts[0]) ?? 9,
+                    minute: int.tryParse(parts.length > 1 ? parts[1] : '0') ?? 0,
+                  );
+                  
+                  final newTime = await showTimePicker(
+                    context: context,
+                    initialTime: initialTime,
+                  );
+                  
+                  if (newTime != null) {
+                    final formattedTime = '${newTime.hour.toString().padLeft(2, '0')}:${newTime.minute.toString().padLeft(2, '0')}';
+                    settingsNotifier.updateDailyReminderTime(formattedTime);
+                  }
+                },
+              ),
           ]),
           
           const SizedBox(height: 24),

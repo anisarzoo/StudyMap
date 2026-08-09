@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:move_to_background/move_to_background.dart';
 import 'package:studymap/app/theme/app_colors.dart';
 
 class LoweredCenterDockedFabLocation extends FloatingActionButtonLocation {
@@ -32,8 +33,14 @@ class BottomNavShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final currentIndex = navigationShell.currentIndex;
 
-    return Scaffold(
-      extendBody: false,
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        MoveToBackground.moveTaskToBack();
+      },
+      child: Scaffold(
+        extendBody: false,
       body: navigationShell,
       floatingActionButton: FloatingActionButton(
         backgroundColor: AppColors.primary,
@@ -88,6 +95,7 @@ class BottomNavShell extends StatelessWidget {
           ),
         ),
       ),
+    ),
     );
   }
 }

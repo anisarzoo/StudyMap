@@ -71,7 +71,8 @@ class _StartFocusDialogState extends ConsumerState<StartFocusDialog> {
     await ref.read(timerProvider.notifier).startSession(sessionWithTarget);
     
     if (mounted) {
-      context.pop();
+      context.pop(); // Close dialog
+      context.push('/focus'); // Navigate to focus screen
     }
   }
 

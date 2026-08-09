@@ -33,7 +33,7 @@ class SectionDetailScreen extends ConsumerWidget {
           onPressed: () => context.pop(),
         ),
         title: sectionAsync.when(
-          data: (s) => Text(s?.name ?? 'Section', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18)),
+          data: (s) => Text(s?.name ?? 'Section', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 18)),
           loading: () => const Text('Loading...', style: TextStyle(color: Colors.white)),
           error: (_, stack) => const Text('Error', style: TextStyle(color: Colors.white)),
         ),

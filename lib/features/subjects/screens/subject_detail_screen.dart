@@ -27,7 +27,7 @@ class SubjectDetailScreen extends ConsumerWidget {
           onPressed: () => context.pop(),
         ),
         title: subjectAsync.when(
-          data: (s) => Text(s?.name ?? 'Subject', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18)),
+          data: (s) => Text(s?.name ?? 'Subject', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 18)),
           loading: () => const Text('Loading...', style: TextStyle(color: Colors.white)),
           error: (_, stack) => const Text('Error', style: TextStyle(color: Colors.white)),
         ),

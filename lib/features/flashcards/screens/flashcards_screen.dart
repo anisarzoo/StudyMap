@@ -22,7 +22,7 @@ class FlashcardsScreen extends ConsumerWidget {
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
-        title: const Text('Flashcards', style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold)),
+        title: const Text('Flashcards', style: TextStyle(color: Colors.black87, fontWeight: FontWeight.w600)),
         centerTitle: false,
         actions: [
           IconButton(

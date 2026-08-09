@@ -44,7 +44,7 @@ class _TopicDetailScreenState extends ConsumerState<TopicDetailScreen> with Sing
           icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.black87, size: 20),
           onPressed: () => context.pop(),
         ),
-        title: const Text('Topic Details', style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold, fontSize: 16)),
+        title: const Text('Topic Details', style: TextStyle(color: Colors.black87, fontWeight: FontWeight.w600, fontSize: 16)),
         centerTitle: true,
         actions: [
           IconButton(

@@ -71,7 +71,7 @@ class _CreateFlashcardScreenState extends ConsumerState<CreateFlashcardScreen> {
           icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.black87, size: 20),
           onPressed: () => context.pop(),
         ),
-        title: const Text('New Flashcard', style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold, fontSize: 18)),
+        title: const Text('New Flashcard', style: TextStyle(color: Colors.black87, fontWeight: FontWeight.w600, fontSize: 18)),
       ),
       body: Form(
         key: _formKey,

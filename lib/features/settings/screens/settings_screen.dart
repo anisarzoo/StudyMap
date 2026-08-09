@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/settings_provider.dart';
+import '../../auth/services/auth_service.dart';
 import '../../../core/services/backup_service.dart';
 import '../../../app/theme/app_colors.dart';
 
@@ -28,6 +29,87 @@ class SettingsScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         children: [
+          const Padding(
+            padding: EdgeInsets.only(left: 8.0, bottom: 8.0),
+            child: Text(
+              'ACCOUNT',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 1.2,
+                color: Colors.black54,
+              ),
+            ),
+          ),
+          _buildSettingsGroup([
+            Consumer(
+              builder: (context, ref, child) {
+                final authState = ref.watch(authStateProvider);
+                
+                return authState.when(
+                  data: (user) {
+                    final isAnonymous = user?.isAnonymous ?? true;
+                    
+                    return ListTile(
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                      leading: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: Colors.blue.shade50,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Icon(Icons.person_rounded, color: Colors.blue.shade400, size: 20),
+                      ),
+                      title: Text(isAnonymous ? 'Guest Account' : (user?.displayName ?? 'Google Account'), style: const TextStyle(fontWeight: FontWeight.w500)),
+                      subtitle: Text(isAnonymous ? 'Tap to link with Google' : (user?.email ?? 'Linked'), style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
+                      trailing: Icon(isAnonymous ? Icons.link_rounded : Icons.logout_rounded, color: isAnonymous ? Colors.blue : Colors.red),
+                      onTap: () async {
+                        final authService = ref.read(authServiceProvider);
+                        try {
+                          if (isAnonymous) {
+                            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Linking with Google...')));
+                            await authService.linkWithGoogle();
+                          } else {
+                            final confirm = await showDialog<bool>(
+                              context: context,
+                              builder: (context) => AlertDialog(
+                                title: const Text('Unlink Google?'),
+                                content: const Text('This will sign you out and convert your account back to a Guest account.'),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () => Navigator.of(context).pop(false),
+                                    child: const Text('Cancel'),
+                                  ),
+                                  TextButton(
+                                    onPressed: () => Navigator.of(context).pop(true),
+                                    style: TextButton.styleFrom(foregroundColor: Colors.red),
+                                    child: const Text('Sign Out'),
+                                  ),
+                                ],
+                              ),
+                            );
+
+                            if (confirm == true) {
+                              await authService.signOut();
+                            }
+                          }
+                        } catch (e) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+                          }
+                        }
+                      },
+                    );
+                  },
+                  loading: () => const ListTile(title: Text('Loading account...')),
+                  error: (err, stack) => ListTile(title: Text('Auth Error', style: TextStyle(color: Colors.red))),
+                );
+              },
+            ),
+          ]),
+          
+          const SizedBox(height: 24),
+
           const Padding(
             padding: EdgeInsets.only(left: 8.0, bottom: 8.0),
             child: Text(
@@ -261,40 +343,6 @@ class SettingsScreen extends ConsumerWidget {
                     );
                   }
                 }
-              },
-            ),
-          ]),
-          
-          const SizedBox(height: 24),
-          
-          const Padding(
-            padding: EdgeInsets.only(left: 8.0, bottom: 8.0),
-            child: Text(
-              'DEBUG',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 1.2,
-                color: Colors.black54,
-              ),
-            ),
-          ),
-          _buildSettingsGroup([
-            ListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              leading: Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.orange.shade50,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(Icons.bug_report_rounded, color: Colors.orange.shade400, size: 20),
-              ),
-              title: const Text('Test Firebase Crashlytics', style: TextStyle(fontWeight: FontWeight.w500)),
-              subtitle: Text('Force a crash to test reporting', style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
-              trailing: const Icon(Icons.chevron_right, color: Colors.black26),
-              onTap: () {
-                throw Exception("Test Crash for Firebase Crashlytics!");
               },
             ),
           ]),

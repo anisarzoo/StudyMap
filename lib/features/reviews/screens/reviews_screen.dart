@@ -233,7 +233,7 @@ class _ReviewCard extends ConsumerWidget {
               onPressed: () {
                 StartFocusDialog.show(
                   context, 
-                  review.topicId,
+                  topicId: review.topicId,
                   initialActivityType: StudyActivityType.revision,
                 );
               },

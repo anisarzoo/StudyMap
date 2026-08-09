@@ -52,6 +52,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                 routes: [
                   GoRoute(
                     path: ':subjectId',
+                    parentNavigatorKey: _rootNavigatorKey,
                     builder: (context, state) {
                       final subjectId = state.pathParameters['subjectId']!;
                       return SubjectDetailScreen(subjectId: subjectId);
@@ -59,6 +60,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                     routes: [
                       GoRoute(
                         path: 'sections/:sectionId',
+                        parentNavigatorKey: _rootNavigatorKey,
                         builder: (context, state) {
                           final subjectId = state.pathParameters['subjectId']!;
                           final sectionId = state.pathParameters['sectionId']!;
@@ -67,6 +69,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                       ),
                       GoRoute(
                         path: 'topics/:topicId',
+                        parentNavigatorKey: _rootNavigatorKey,
                         builder: (context, state) {
                           final topicId = state.pathParameters['topicId']!;
                           return TopicDetailScreen(topicId: topicId);

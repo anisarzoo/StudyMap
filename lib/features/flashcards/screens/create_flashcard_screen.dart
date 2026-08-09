@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../shared/widgets/custom_dropdown.dart';
 
 import '../../../data/repositories/flashcard_repository.dart';
 import '../../subjects/providers/subject_provider.dart';
@@ -236,24 +237,10 @@ class _CreateFlashcardScreenState extends ConsumerState<CreateFlashcardScreen> {
       children: [
         Text(label, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: Colors.black54)),
         const SizedBox(height: 8),
-        DropdownButtonFormField<String>(
-          initialValue: value,
+        CustomDropdownFormField<String>(
+          value: value,
           items: items,
           onChanged: onChanged,
-          decoration: InputDecoration(
-            filled: true,
-            fillColor: Colors.grey.shade50,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
-              borderSide: BorderSide.none,
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(color: AppColors.primary, width: 2),
-            ),
-          ),
-          icon: const Icon(Icons.expand_more_rounded, color: Colors.black54),
         ),
       ],
     );

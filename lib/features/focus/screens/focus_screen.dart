@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:studymap/app/theme/app_colors.dart';
 import '../providers/timer_provider.dart';
 import '../../../data/repositories/topic_repository.dart';
+import 'start_focus_dialog.dart';
 
 class FocusScreen extends ConsumerWidget {
   const FocusScreen({super.key});
@@ -175,7 +176,9 @@ class FocusScreen extends ConsumerWidget {
               )
             else
               ElevatedButton(
-                onPressed: () => context.go('/subjects'),
+                onPressed: () {
+                  StartFocusDialog.show(context);
+                },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 14),
@@ -253,9 +256,7 @@ class FocusScreen extends ConsumerWidget {
                       icon: Icons.style_outlined,
                       label: 'Flashcards',
                       onTap: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Flashcards feature coming soon!')),
-                        );
+                        context.push('/more/flashcards');
                       },
                     ),
                   ],

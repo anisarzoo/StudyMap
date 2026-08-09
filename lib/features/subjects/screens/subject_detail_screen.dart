@@ -18,7 +18,7 @@ class SubjectDetailScreen extends ConsumerWidget {
     final subjectAsync = ref.watch(subjectFutureProvider(subjectId));
 
     return Scaffold(
-      backgroundColor: Colors.grey.shade50,
+      backgroundColor: const Color(0xFFFAFAFA),
       appBar: AppBar(
         backgroundColor: AppColors.primary,
         elevation: 0,
@@ -27,14 +27,7 @@ class SubjectDetailScreen extends ConsumerWidget {
           onPressed: () => context.pop(),
         ),
         title: subjectAsync.when(
-          data: (s) => Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.science_rounded, color: Colors.white, size: 24),
-              const SizedBox(width: 8),
-              Text(s?.name ?? 'Subject', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18)),
-            ],
-          ),
+          data: (s) => Text(s?.name ?? 'Subject', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18)),
           loading: () => const Text('Loading...', style: TextStyle(color: Colors.white)),
           error: (_, stack) => const Text('Error', style: TextStyle(color: Colors.white)),
         ),
@@ -46,63 +39,79 @@ class SubjectDetailScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              color: AppColors.primary,
-              height: 20,
-            ),
-            Transform.translate(
-              offset: const Offset(0, -20),
-              child: _buildProgressCard(),
-            ),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 20.0),
-              child: Text('Sections', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87)),
-            ),
-            const SizedBox(height: 16),
-            sectionsAsync.when(
-              data: (sections) {
-                if (sections.isEmpty) {
-                  return const Padding(
-                    padding: EdgeInsets.all(20),
-                    child: Center(child: Text('No sections yet. Click + to add.')),
-                  );
-                }
-                return ListView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  itemCount: sections.length,
-                  itemBuilder: (context, index) {
-                    final section = sections[index];
-                    return _buildSectionCard(context, section, index);
-                  },
-                );
-              },
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, _) => Center(child: Text('Error: $err')),
-            ),
-            const SizedBox(height: 16),
-            Center(
-              child: TextButton.icon(
-                onPressed: () {
-                  showDialog(
-                    context: context,
-                    builder: (context) => CreateSectionDialog(subjectId: subjectId),
-                  );
-                },
-                icon: const Icon(Icons.add, color: AppColors.primary),
-                label: const Text('Add Section', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold)),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () {
+          showDialog(
+            context: context,
+            builder: (context) => CreateSectionDialog(subjectId: subjectId),
+          );
+        },
+        backgroundColor: AppColors.primary,
+        icon: const Icon(Icons.add, color: Colors.white),
+        label: const Text('Add Section', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+      ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+      body: Stack(
+        children: [
+          Container(
+            height: 180,
+            width: double.infinity,
+            color: AppColors.primary,
+          ),
+          SingleChildScrollView(
+            child: Column(
+              children: [
+                const SizedBox(height: 16),
+                _buildProgressCard(),
+                const SizedBox(height: 24),
+                Container(
+                  width: double.infinity,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFFAFAFA),
+                    borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 28, bottom: 100),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 24.0),
+                      child: Text('Sections', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87)),
+                    ),
+                    const SizedBox(height: 16),
+                    sectionsAsync.when(
+                      data: (sections) {
+                        if (sections.isEmpty) {
+                          return const Padding(
+                            padding: EdgeInsets.all(24),
+                            child: Center(child: Text('No sections yet. Tap + Add Section to get started.', style: TextStyle(color: Colors.black54))),
+                          );
+                        }
+                        return ListView.builder(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          itemCount: sections.length,
+                          itemBuilder: (context, index) {
+                            final section = sections[index];
+                            return _buildSectionCard(context, section, index);
+                          },
+                        );
+                      },
+                      loading: () => const Center(child: CircularProgressIndicator()),
+                      error: (err, _) => const Center(child: Text('Error loading sections', style: TextStyle(color: Colors.red))),
+                    ),
+                  ],
+                ),
               ),
             ),
-            const SizedBox(height: 48),
           ],
         ),
       ),
-    );
+    ],
+  ),
+);
   }
 
   Widget _buildProgressCard() {
@@ -114,8 +123,8 @@ class SubjectDetailScreen extends ConsumerWidget {
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 10,
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 16,
             offset: const Offset(0, 4),
           ),
         ],
@@ -166,46 +175,46 @@ class SubjectDetailScreen extends ConsumerWidget {
 
   Widget _buildSectionCard(BuildContext context, Section section, int index) {
     final numberStr = (index + 1).toString().padLeft(2, '0');
-    return GestureDetector(
-      onTap: () => context.push('/subjects/$subjectId/sections/${section.id}'),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.grey.shade100),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 32,
-              height: 32,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: Colors.grey.shade100,
-                borderRadius: BorderRadius.circular(8),
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      clipBehavior: Clip.hardEdge,
+      child: InkWell(
+        onTap: () => context.push('/subjects/$subjectId/sections/${section.id}'),
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 2),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          child: Row(
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade100,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  numberStr,
+                  style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.black54, fontSize: 12),
+                ),
               ),
-              child: Text(
-                numberStr,
-                style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.black54, fontSize: 12),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Text(
+                  section.name,
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.black87),
+                ),
               ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Text(
-                section.name,
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.black87),
+              const SizedBox(width: 12),
+              Text(
+                '72%',
+                style: TextStyle(color: Colors.grey.shade700, fontWeight: FontWeight.w600, fontSize: 13),
               ),
-            ),
-            const SizedBox(width: 12),
-            Text(
-              '72%', // Mocked progress
-              style: TextStyle(color: Colors.grey.shade700, fontWeight: FontWeight.w600, fontSize: 13),
-            ),
-            const SizedBox(width: 8),
-            const Icon(Icons.chevron_right, color: Colors.black26, size: 20),
-          ],
+              const SizedBox(width: 8),
+              const Icon(Icons.chevron_right, color: Colors.black26, size: 20),
+            ],
+          ),
         ),
       ),
     );

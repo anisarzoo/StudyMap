@@ -456,7 +456,7 @@ class _NextUpCard extends ConsumerWidget {
                         width: double.infinity,
                         child: ElevatedButton.icon(
                           onPressed: () {
-                            StartFocusDialog.show(context, topic.id);
+                            StartFocusDialog.show(context, topicId: topic.id);
                           },
                           icon: const Icon(Icons.play_arrow_rounded, color: AppColors.primary),
                           label: const Text('Start Focus', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold)),

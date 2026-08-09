@@ -22,7 +22,7 @@ class _TopicDetailScreenState extends ConsumerState<TopicDetailScreen> with Sing
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
+    _tabController = TabController(length: 4, vsync: this);
   }
 
   @override
@@ -93,7 +93,8 @@ class _TopicDetailScreenState extends ConsumerState<TopicDetailScreen> with Sing
                               labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                               tabs: const [
                                 Tab(text: 'Overview'),
-                                Tab(text: 'Content'),
+                                Tab(text: 'Notes'),
+                                Tab(text: 'Flashcards'),
                                 Tab(text: 'Stats'),
                               ],
                             ),
@@ -107,7 +108,8 @@ class _TopicDetailScreenState extends ConsumerState<TopicDetailScreen> with Sing
                           controller: _tabController,
                           children: [
                             _buildOverviewTab(context, topic.id),
-                            const Center(child: Text('Content goes here')),
+                            const Center(child: Text('Notes go here')),
+                            const Center(child: Text('Flashcards go here')),
                             const Center(child: Text('Detailed Stats go here')),
                           ],
                         ),
@@ -179,7 +181,7 @@ class _TopicDetailScreenState extends ConsumerState<TopicDetailScreen> with Sing
             width: double.infinity,
             child: ElevatedButton.icon(
               onPressed: () {
-                StartFocusDialog.show(context, topicId);
+                StartFocusDialog.show(context, topicId: topicId);
               },
               icon: const Icon(Icons.play_arrow_rounded, color: Colors.white),
               label: const Text('Start Focus', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),

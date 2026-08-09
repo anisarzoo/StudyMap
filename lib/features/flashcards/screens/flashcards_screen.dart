@@ -110,17 +110,21 @@ class FlashcardsScreen extends ConsumerWidget {
                     return Container(
                       margin: const EdgeInsets.only(bottom: 12),
                       decoration: BoxDecoration(
-                        color: Colors.grey.shade50,
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(color: Colors.grey.shade200),
                       ),
-                      child: ListTile(
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                        title: Text(subject.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                        trailing: const Icon(Icons.chevron_right, color: Colors.black26),
-                        onTap: () {
-                          // Could push to a filtered flashcard list for this subject
-                        },
+                      child: Material(
+                        color: Colors.grey.shade50,
+                        borderRadius: BorderRadius.circular(16),
+                        clipBehavior: Clip.hardEdge,
+                        child: ListTile(
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                          title: Text(subject.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                          trailing: const Icon(Icons.chevron_right, color: Colors.black26),
+                          onTap: () {
+                            // Could push to a filtered flashcard list for this subject
+                          },
+                        ),
                       ),
                     );
                   },

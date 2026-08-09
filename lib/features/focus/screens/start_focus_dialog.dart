@@ -3,12 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/enums/study_activity_type.dart';
+import '../../../core/enums/topic_status.dart';
 import '../../../data/repositories/topic_repository.dart';
 import '../../../data/repositories/section_repository.dart';
 import '../../../data/repositories/study_session_repository.dart';
 import '../providers/timer_provider.dart';
 import '../../subjects/providers/subject_provider.dart';
 import '../../flashcards/providers/topic_selection_providers.dart';
+import '../../home/providers/todays_plan_provider.dart';
 import '../../../shared/widgets/custom_dropdown.dart';
 import '../../../app/theme/app_colors.dart';
 
@@ -75,6 +77,13 @@ class _StartFocusDialogState extends ConsumerState<StartFocusDialog> {
     final sessionWithTarget = session.copyWith(targetDurationSeconds: _selectedDuration);
 
     await ref.read(timerProvider.notifier).startSession(sessionWithTarget);
+    
+    // Automatically set the topic status to inProgress if it was notStarted
+    if (topic.status == TopicStatus.notStarted) {
+      final updatedTopic = topic.copyWith(status: TopicStatus.inProgress);
+      await ref.read(topicRepositoryProvider).updateTopic(updatedTopic);
+      ref.invalidate(todaysPlanProvider);
+    }
     
     if (mounted) {
       context.pop(); // Close dialog

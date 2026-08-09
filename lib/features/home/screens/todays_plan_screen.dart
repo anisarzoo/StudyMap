@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+
 import 'package:go_router/go_router.dart';
 
 import '../../../app/theme/app_colors.dart';
@@ -8,6 +10,8 @@ import '../../../data/models/subject.dart';
 import '../../../data/repositories/subject_repository.dart';
 import '../../../data/repositories/section_repository.dart';
 import '../../../core/enums/study_activity_type.dart';
+import '../../focus/screens/start_focus_dialog.dart';
+import '../../focus/providers/timer_provider.dart';
 
 class TodaysPlanScreen extends ConsumerWidget {
   const TodaysPlanScreen({super.key});
@@ -101,11 +105,18 @@ class TodaysPlanScreen extends ConsumerWidget {
                                   IconButton(
                                     icon: const Icon(Icons.play_arrow_rounded, color: AppColors.primary, size: 28),
                                     onPressed: () {
-                                      // Start focus session
-                                      context.push('/focus/start', extra: {
-                                        'topicId': topic.id,
-                                        'activityType': StudyActivityType.reading,
-                                      });
+                                      final timerState = ref.read(timerProvider);
+                                      if (timerState.hasSession && timerState.currentSession?.topicId == topic.id) {
+                                        // Resume existing session for this topic
+                                        context.go('/focus');
+                                      } else {
+                                        // Start focus session
+                                        StartFocusDialog.show(
+                                          context,
+                                          topicId: topic.id,
+                                          initialActivityType: StudyActivityType.reading,
+                                        );
+                                      }
                                     },
                                     style: IconButton.styleFrom(
                                       backgroundColor: AppColors.primary.withValues(alpha: 0.1),

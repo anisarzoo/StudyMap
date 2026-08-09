@@ -308,7 +308,7 @@ class FocusScreen extends ConsumerWidget {
                           icon: Icons.style_outlined,
                           label: 'Flashcards',
                           onTap: () {
-                            context.push('/more/flashcards');
+                            context.push('/flashcards');
                           },
                         ),
                       ],

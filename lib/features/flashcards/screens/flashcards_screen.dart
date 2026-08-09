@@ -27,7 +27,7 @@ class FlashcardsScreen extends ConsumerWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.add_circle, color: AppColors.primary, size: 28),
-            onPressed: () => context.push('/more/flashcards/create'),
+            onPressed: () => context.push('/flashcards/create'),
           ),
           const SizedBox(width: 8),
         ],
@@ -48,7 +48,7 @@ class FlashcardsScreen extends ConsumerWidget {
                     icon: Icons.calendar_today_rounded,
                     color: Colors.purple.shade400,
                     onTap: dueCardsAsync.value?.isNotEmpty == true
-                        ? () => context.push('/more/flashcards/review')
+                        ? () => context.push('/flashcards/review')
                         : null,
                   ),
                 ),

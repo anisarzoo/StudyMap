@@ -44,7 +44,7 @@ class ReviewsScreen extends ConsumerWidget {
                   Icon(Icons.celebration_rounded, size: 64, color: Colors.amber.shade400),
                   const SizedBox(height: 16),
                   Text(
-                    "You're all caught up! 🎉",
+                    "You're all caught up!",
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 8),

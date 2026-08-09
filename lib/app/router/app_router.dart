@@ -133,20 +133,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                     path: 'help-feedback',
                     builder: (context, state) => const HelpAndFeedbackScreen(),
                   ),
-                  GoRoute(
-                    path: 'flashcards',
-                    builder: (context, state) => const FlashcardsScreen(),
-                    routes: [
-                      GoRoute(
-                        path: 'review',
-                        builder: (context, state) => const FlashcardReviewScreen(),
-                      ),
-                      GoRoute(
-                        path: 'create',
-                        builder: (context, state) => const CreateFlashcardScreen(),
-                      ),
-                    ],
-                  ),
+
                   GoRoute(
                     path: 'analytics',
                     builder: (context, state) => const AnalyticsScreen(),
@@ -161,6 +148,23 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         path: '/focus',
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) => const FocusScreen(),
+      ),
+      GoRoute(
+        path: '/flashcards',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const FlashcardsScreen(),
+        routes: [
+          GoRoute(
+            path: 'review',
+            parentNavigatorKey: _rootNavigatorKey,
+            builder: (context, state) => const FlashcardReviewScreen(),
+          ),
+          GoRoute(
+            path: 'create',
+            parentNavigatorKey: _rootNavigatorKey,
+            builder: (context, state) => const CreateFlashcardScreen(),
+          ),
+        ],
       ),
       GoRoute(
         path: '/search',

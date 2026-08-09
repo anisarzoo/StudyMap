@@ -113,7 +113,7 @@ class MoreScreen extends ConsumerWidget {
               icon: Icons.style_rounded,
               iconColor: Colors.orange.shade400,
               title: 'Flashcards',
-              onTap: () => context.go('/more/flashcards'),
+              onTap: () => context.push('/flashcards'),
             ),
           ]),
           

@@ -34,10 +34,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: false,
-        title: const Text(
-          'Profile',
-          style: TextStyle(fontWeight: FontWeight.w500, fontSize: 20),
-        ),
+        title: const Text('Profile'),
         iconTheme: const IconThemeData(),
       ),
       body: ListView(

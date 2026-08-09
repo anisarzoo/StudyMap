@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../providers/subject_provider.dart';
 import '../providers/subject_stats_provider.dart';
@@ -21,9 +22,9 @@ class SubjectsScreen extends ConsumerWidget {
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: false,
-        title: const Text(
+        title: Text(
           'Subjects',
-          style: TextStyle(fontWeight: FontWeight.w500, fontSize: 24),
+          style: GoogleFonts.nunito(fontWeight: FontWeight.w700, fontSize: 24),
         ),
         leading: IconButton(
           icon: const Icon(Icons.search),

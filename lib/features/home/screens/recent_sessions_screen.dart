@@ -24,7 +24,7 @@ class RecentSessionsScreen extends ConsumerWidget {
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
           onPressed: () => context.pop(),
         ),
-        title: const Text('Recently Studied', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 18)),
+        title: const Text('Recently Studied'),
         centerTitle: true,
       ),
       body: recentAsync.when(

@@ -13,7 +13,11 @@ class AmbientSoundService {
   
   Future<void> playUrl(String url) async {
     try {
-      await _player.setUrl(url);
+      if (url.startsWith('assets/')) {
+        await _player.setAsset(url);
+      } else {
+        await _player.setUrl(url);
+      }
       await _player.setLoopMode(LoopMode.all);
       await _player.play();
     } catch (e) {

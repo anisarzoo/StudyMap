@@ -37,19 +37,23 @@ class _TopicDetailScreenState extends ConsumerState<TopicDetailScreen> with Sing
     final topicAsync = ref.watch(topicFutureProvider(widget.topicId));
 
     return Scaffold(
-      
+      backgroundColor: AppColors.primary,
       appBar: AppBar(
-        
+        backgroundColor: AppColors.primary,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
           onPressed: () => context.pop(),
         ),
-        title: const Text('Topic Details', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
+        title: topicAsync.when(
+          data: (t) => Text(t?.name ?? 'Topic Details', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 18)),
+          loading: () => const Text('Loading...', style: TextStyle(color: Colors.white)),
+          error: (_, stack) => const Text('Error', style: TextStyle(color: Colors.white)),
+        ),
         centerTitle: true,
         actions: [
           IconButton(
-            icon: const Icon(Icons.more_vert),
+            icon: const Icon(Icons.more_vert, color: Colors.white),
             onPressed: () {},
           ),
         ],
@@ -67,43 +71,31 @@ class _TopicDetailScreenState extends ConsumerState<TopicDetailScreen> with Sing
                 data: (subject) {
                   if (subject == null) return const SizedBox.shrink();
 
-                  return Column(
-                    children: [
-                      // Header Section
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${subject.name} → ${section.name} → ${topic.name}',
-                              style: TextStyle(color: AppColors.primary, fontSize: 12, fontWeight: FontWeight.bold),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              topic.name,
-                              style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
-                            ),
-                            const SizedBox(height: 16),
-                            TabBar(
-                              controller: _tabController,
-                              labelColor: AppColors.primary,
-                              unselectedLabelColor: Colors.grey.shade400,
-                              indicatorColor: AppColors.primary,
-                              indicatorWeight: 3,
-                              labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                              tabs: const [
-                                Tab(text: 'Overview'),
-                                Tab(text: 'Notes'),
-                                Tab(text: 'Flashcards'),
-                                Tab(text: 'Stats'),
-                              ],
-                            ),
+                  return Container(
+                    width: double.infinity,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFFAFAFA),
+                      borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+                    ),
+                    child: Column(
+                      children: [
+                        const SizedBox(height: 16),
+                        TabBar(
+                          controller: _tabController,
+                          labelColor: AppColors.primary,
+                          unselectedLabelColor: Colors.grey.shade400,
+                          indicatorColor: AppColors.primary,
+                          indicatorWeight: 3,
+                          labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                          tabs: const [
+                            Tab(text: 'Overview'),
+                            Tab(text: 'Notes'),
+                            Tab(text: 'Flashcards'),
+                            Tab(text: 'Stats'),
                           ],
                         ),
-                      ),
-                      
-                      // Tab Bar View
+                        const Divider(height: 1, color: Colors.black12),
+                        // Tab Bar View
                       Expanded(
                         child: TabBarView(
                           controller: _tabController,
@@ -116,6 +108,7 @@ class _TopicDetailScreenState extends ConsumerState<TopicDetailScreen> with Sing
                         ),
                       ),
                     ],
+                    ),
                   );
                 },
                 loading: () => const Center(child: CircularProgressIndicator()),

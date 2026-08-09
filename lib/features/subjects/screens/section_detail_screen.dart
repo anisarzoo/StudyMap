@@ -24,7 +24,7 @@ class SectionDetailScreen extends ConsumerWidget {
     final topicsAsync = ref.watch(topicsProvider(sectionId));
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFAFAFA),
+      backgroundColor: AppColors.primary,
       appBar: AppBar(
         backgroundColor: AppColors.primary,
         elevation: 0,
@@ -57,83 +57,56 @@ class SectionDetailScreen extends ConsumerWidget {
         label: const Text('Add Topic', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-      body: Stack(
-        children: [
-          Container(
-            height: 180,
-            width: double.infinity,
-            color: AppColors.primary,
+      body: Container(
+        width: double.infinity,
+        decoration: const BoxDecoration(
+          color: Color(0xFFFAFAFA),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 24),
+              _buildProgressCard(context),
+              const SizedBox(height: 32),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 24.0),
+                child: Text('Topics', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              ),
+              const SizedBox(height: 16),
+              topicsAsync.when(
+                data: (topics) {
+                  if (topics.isEmpty) {
+                    return const Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Center(child: Text('No topics yet. Tap + Add Topic to get started.')),
+                    );
+                  }
+                  return ListView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    padding: const EdgeInsets.only(left: 20, right: 20, bottom: 100),
+                    itemCount: topics.length,
+                    itemBuilder: (context, index) {
+                      final topic = topics[index];
+                      return _buildTopicCard(context, topic);
+                    },
+                  );
+                },
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (err, _) => const Center(child: Text('Error loading topics', style: TextStyle(color: Colors.red))),
+              ),
+            ],
           ),
-          SingleChildScrollView(
-            child: Column(
-              children: [
-                const SizedBox(height: 16),
-                _buildProgressCard(context),
-                const SizedBox(height: 24),
-                Container(
-                  width: double.infinity,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFFAFAFA),
-                    borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 28, bottom: 120), // Extra padding for FAB
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 24.0),
-                          child: Text('Topics', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, )),
-                        ),
-                        const SizedBox(height: 16),
-                        topicsAsync.when(
-                          data: (topics) {
-                            if (topics.isEmpty) {
-                              return const Padding(
-                                padding: EdgeInsets.all(24),
-                                child: Center(child: Text('No topics yet. Tap + Add Topic to get started.', style: TextStyle())),
-                              );
-                            }
-                            return ListView.builder(
-                              shrinkWrap: true,
-                              physics: const NeverScrollableScrollPhysics(),
-                              padding: const EdgeInsets.symmetric(horizontal: 20),
-                              itemCount: topics.length,
-                              itemBuilder: (context, index) {
-                                return _buildTopicCard(context, topics[index]);
-                              },
-                            );
-                          },
-                          loading: () => const Center(child: CircularProgressIndicator()),
-                          error: (err, _) => const Center(child: Text('Error loading topics', style: TextStyle(color: Colors.red))),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
 
   Widget _buildProgressCard(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20),
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardTheme.color,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.08),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -141,14 +114,14 @@ class SectionDetailScreen extends ConsumerWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               const Text('Progress', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-              const Text('0%', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+              const Text('72%', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
             ],
           ),
           const SizedBox(height: 12),
           ClipRRect(
             borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
-              value: 0.0,
+              value: 0.72,
               backgroundColor: Colors.grey.shade200,
               valueColor: AlwaysStoppedAnimation<Color>(Colors.green.shade400),
               minHeight: 8,
@@ -156,10 +129,12 @@ class SectionDetailScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 24),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
               _buildStatMetric('Study Time', '18h 45m'),
-              _buildStatMetric('Topics', '8'), // Mock count
+              Container(width: 1, height: 32, color: Colors.grey.shade300),
+              _buildStatMetric('Topics', '8'),
+              Container(width: 1, height: 32, color: Colors.grey.shade300),
               _buildStatMetric('Reviews Due', '5'),
             ],
           ),

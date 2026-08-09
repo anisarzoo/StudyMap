@@ -10,6 +10,7 @@ import '../../../data/repositories/daily_summary_repository.dart';
 import '../providers/home_providers.dart';
 import '../providers/notification_providers.dart';
 import '../../auth/services/auth_service.dart';
+import '../../settings/providers/settings_provider.dart';
 import '../../focus/screens/start_focus_dialog.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -151,9 +152,14 @@ class HomeScreen extends ConsumerWidget {
 
   Widget _buildProgressCard(BuildContext context, WidgetRef ref) {
     final summaryAsync = ref.watch(todaySummaryProvider);
+    final settings = ref.watch(settingsProvider);
     final totalSeconds = summaryAsync.value?.totalStudySeconds ?? 0;
-    const goalSeconds = 5 * 3600;
-    final progress = (totalSeconds / goalSeconds).clamp(0.0, 1.0);
+    final goalSeconds = settings.dailyGoalMinutes * 60;
+    
+    // Prevent division by zero
+    final progress = goalSeconds > 0 
+        ? (totalSeconds / goalSeconds).clamp(0.0, 1.0)
+        : 0.0;
     
     final h = totalSeconds ~/ 3600;
     final m = (totalSeconds % 3600) ~/ 60;
@@ -204,7 +210,7 @@ class HomeScreen extends ConsumerWidget {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text('${h}h ${m}m', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                          Text('/ 5h 00m', style: TextStyle(color: Colors.grey.shade500, fontSize: 9)),
+                          Text('/ ${settings.dailyGoalMinutes ~/ 60}h ${(settings.dailyGoalMinutes % 60).toString().padLeft(2, '0')}m', style: TextStyle(color: Colors.grey.shade500, fontSize: 9)),
                         ],
                       ),
                     ),

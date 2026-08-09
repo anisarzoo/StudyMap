@@ -265,7 +265,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }
 
   void _showDailyGoalPicker(BuildContext context, WidgetRef ref, int currentGoal) {
-    final options = [30, 60, 90, 120, 150, 180, 240, 300, 360];
+    final options = [30, 60, 90, 120, 150, 180, 240, 300, 360, 420, 480, 600, 720];
     showModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(

@@ -118,4 +118,16 @@ extension UserExtensions on User {
     }
     return '';
   }
+
+  String? get robustPhotoUrl {
+    if (photoURL != null && photoURL!.trim().isNotEmpty) {
+      return photoURL;
+    }
+    for (final info in providerData) {
+      if (info.photoURL != null && info.photoURL!.trim().isNotEmpty) {
+        return info.photoURL;
+      }
+    }
+    return null;
+  }
 }

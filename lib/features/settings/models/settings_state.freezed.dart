@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$SettingsState {
 
- ThemeMode get themeMode; bool get dailyRemindersEnabled; String get dailyReminderTime;
+ ThemeMode get themeMode; bool get dailyRemindersEnabled; String get dailyReminderTime; int get dailyGoalMinutes; String get studentStatus;
 /// Create a copy of SettingsState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -29,16 +29,16 @@ $SettingsStateCopyWith<SettingsState> get copyWith => _$SettingsStateCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SettingsState&&(identical(other.themeMode, themeMode) || other.themeMode == themeMode)&&(identical(other.dailyRemindersEnabled, dailyRemindersEnabled) || other.dailyRemindersEnabled == dailyRemindersEnabled)&&(identical(other.dailyReminderTime, dailyReminderTime) || other.dailyReminderTime == dailyReminderTime));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SettingsState&&(identical(other.themeMode, themeMode) || other.themeMode == themeMode)&&(identical(other.dailyRemindersEnabled, dailyRemindersEnabled) || other.dailyRemindersEnabled == dailyRemindersEnabled)&&(identical(other.dailyReminderTime, dailyReminderTime) || other.dailyReminderTime == dailyReminderTime)&&(identical(other.dailyGoalMinutes, dailyGoalMinutes) || other.dailyGoalMinutes == dailyGoalMinutes)&&(identical(other.studentStatus, studentStatus) || other.studentStatus == studentStatus));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,themeMode,dailyRemindersEnabled,dailyReminderTime);
+int get hashCode => Object.hash(runtimeType,themeMode,dailyRemindersEnabled,dailyReminderTime,dailyGoalMinutes,studentStatus);
 
 @override
 String toString() {
-  return 'SettingsState(themeMode: $themeMode, dailyRemindersEnabled: $dailyRemindersEnabled, dailyReminderTime: $dailyReminderTime)';
+  return 'SettingsState(themeMode: $themeMode, dailyRemindersEnabled: $dailyRemindersEnabled, dailyReminderTime: $dailyReminderTime, dailyGoalMinutes: $dailyGoalMinutes, studentStatus: $studentStatus)';
 }
 
 
@@ -49,7 +49,7 @@ abstract mixin class $SettingsStateCopyWith<$Res>  {
   factory $SettingsStateCopyWith(SettingsState value, $Res Function(SettingsState) _then) = _$SettingsStateCopyWithImpl;
 @useResult
 $Res call({
- ThemeMode themeMode, bool dailyRemindersEnabled, String dailyReminderTime
+ ThemeMode themeMode, bool dailyRemindersEnabled, String dailyReminderTime, int dailyGoalMinutes, String studentStatus
 });
 
 
@@ -66,11 +66,13 @@ class _$SettingsStateCopyWithImpl<$Res>
 
 /// Create a copy of SettingsState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? themeMode = null,Object? dailyRemindersEnabled = null,Object? dailyReminderTime = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? themeMode = null,Object? dailyRemindersEnabled = null,Object? dailyReminderTime = null,Object? dailyGoalMinutes = null,Object? studentStatus = null,}) {
   return _then(SettingsState(
 themeMode: null == themeMode ? _self.themeMode : themeMode // ignore: cast_nullable_to_non_nullable
 as ThemeMode,dailyRemindersEnabled: null == dailyRemindersEnabled ? _self.dailyRemindersEnabled : dailyRemindersEnabled // ignore: cast_nullable_to_non_nullable
 as bool,dailyReminderTime: null == dailyReminderTime ? _self.dailyReminderTime : dailyReminderTime // ignore: cast_nullable_to_non_nullable
+as String,dailyGoalMinutes: null == dailyGoalMinutes ? _self.dailyGoalMinutes : dailyGoalMinutes // ignore: cast_nullable_to_non_nullable
+as int,studentStatus: null == studentStatus ? _self.studentStatus : studentStatus // ignore: cast_nullable_to_non_nullable
 as String,
   ));
 }
@@ -156,10 +158,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( ThemeMode themeMode,  bool dailyRemindersEnabled,  String dailyReminderTime)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( ThemeMode themeMode,  bool dailyRemindersEnabled,  String dailyReminderTime,  int dailyGoalMinutes,  String studentStatus)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SettingsState() when $default != null:
-return $default(_that.themeMode,_that.dailyRemindersEnabled,_that.dailyReminderTime);case _:
+return $default(_that.themeMode,_that.dailyRemindersEnabled,_that.dailyReminderTime,_that.dailyGoalMinutes,_that.studentStatus);case _:
   return orElse();
 
 }
@@ -177,10 +179,10 @@ return $default(_that.themeMode,_that.dailyRemindersEnabled,_that.dailyReminderT
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( ThemeMode themeMode,  bool dailyRemindersEnabled,  String dailyReminderTime)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( ThemeMode themeMode,  bool dailyRemindersEnabled,  String dailyReminderTime,  int dailyGoalMinutes,  String studentStatus)  $default,) {final _that = this;
 switch (_that) {
 case _SettingsState():
-return $default(_that.themeMode,_that.dailyRemindersEnabled,_that.dailyReminderTime);case _:
+return $default(_that.themeMode,_that.dailyRemindersEnabled,_that.dailyReminderTime,_that.dailyGoalMinutes,_that.studentStatus);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -197,10 +199,10 @@ return $default(_that.themeMode,_that.dailyRemindersEnabled,_that.dailyReminderT
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( ThemeMode themeMode,  bool dailyRemindersEnabled,  String dailyReminderTime)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( ThemeMode themeMode,  bool dailyRemindersEnabled,  String dailyReminderTime,  int dailyGoalMinutes,  String studentStatus)?  $default,) {final _that = this;
 switch (_that) {
 case _SettingsState() when $default != null:
-return $default(_that.themeMode,_that.dailyRemindersEnabled,_that.dailyReminderTime);case _:
+return $default(_that.themeMode,_that.dailyRemindersEnabled,_that.dailyReminderTime,_that.dailyGoalMinutes,_that.studentStatus);case _:
   return null;
 
 }
@@ -212,12 +214,14 @@ return $default(_that.themeMode,_that.dailyRemindersEnabled,_that.dailyReminderT
 @JsonSerializable()
 
 class _SettingsState implements SettingsState {
-  const _SettingsState({this.themeMode = ThemeMode.system, this.dailyRemindersEnabled = true, this.dailyReminderTime = "09:00"});
+  const _SettingsState({this.themeMode = ThemeMode.system, this.dailyRemindersEnabled = true, this.dailyReminderTime = "09:00", this.dailyGoalMinutes = 120, this.studentStatus = "Student"});
   factory _SettingsState.fromJson(Map<String, dynamic> json) => _$SettingsStateFromJson(json);
 
 @override@JsonKey() final  ThemeMode themeMode;
 @override@JsonKey() final  bool dailyRemindersEnabled;
 @override@JsonKey() final  String dailyReminderTime;
+@override@JsonKey() final  int dailyGoalMinutes;
+@override@JsonKey() final  String studentStatus;
 
 /// Create a copy of SettingsState
 /// with the given fields replaced by the non-null parameter values.
@@ -232,16 +236,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SettingsState&&(identical(other.themeMode, themeMode) || other.themeMode == themeMode)&&(identical(other.dailyRemindersEnabled, dailyRemindersEnabled) || other.dailyRemindersEnabled == dailyRemindersEnabled)&&(identical(other.dailyReminderTime, dailyReminderTime) || other.dailyReminderTime == dailyReminderTime));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SettingsState&&(identical(other.themeMode, themeMode) || other.themeMode == themeMode)&&(identical(other.dailyRemindersEnabled, dailyRemindersEnabled) || other.dailyRemindersEnabled == dailyRemindersEnabled)&&(identical(other.dailyReminderTime, dailyReminderTime) || other.dailyReminderTime == dailyReminderTime)&&(identical(other.dailyGoalMinutes, dailyGoalMinutes) || other.dailyGoalMinutes == dailyGoalMinutes)&&(identical(other.studentStatus, studentStatus) || other.studentStatus == studentStatus));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,themeMode,dailyRemindersEnabled,dailyReminderTime);
+int get hashCode => Object.hash(runtimeType,themeMode,dailyRemindersEnabled,dailyReminderTime,dailyGoalMinutes,studentStatus);
 
 @override
 String toString() {
-  return 'SettingsState(themeMode: $themeMode, dailyRemindersEnabled: $dailyRemindersEnabled, dailyReminderTime: $dailyReminderTime)';
+  return 'SettingsState(themeMode: $themeMode, dailyRemindersEnabled: $dailyRemindersEnabled, dailyReminderTime: $dailyReminderTime, dailyGoalMinutes: $dailyGoalMinutes, studentStatus: $studentStatus)';
 }
 
 
@@ -252,7 +256,7 @@ abstract mixin class _$SettingsStateCopyWith<$Res> implements $SettingsStateCopy
   factory _$SettingsStateCopyWith(_SettingsState value, $Res Function(_SettingsState) _then) = __$SettingsStateCopyWithImpl;
 @override @useResult
 $Res call({
- ThemeMode themeMode, bool dailyRemindersEnabled, String dailyReminderTime
+ ThemeMode themeMode, bool dailyRemindersEnabled, String dailyReminderTime, int dailyGoalMinutes, String studentStatus
 });
 
 
@@ -269,11 +273,13 @@ class __$SettingsStateCopyWithImpl<$Res>
 
 /// Create a copy of SettingsState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? themeMode = null,Object? dailyRemindersEnabled = null,Object? dailyReminderTime = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? themeMode = null,Object? dailyRemindersEnabled = null,Object? dailyReminderTime = null,Object? dailyGoalMinutes = null,Object? studentStatus = null,}) {
   return _then(_SettingsState(
 themeMode: null == themeMode ? _self.themeMode : themeMode // ignore: cast_nullable_to_non_nullable
 as ThemeMode,dailyRemindersEnabled: null == dailyRemindersEnabled ? _self.dailyRemindersEnabled : dailyRemindersEnabled // ignore: cast_nullable_to_non_nullable
 as bool,dailyReminderTime: null == dailyReminderTime ? _self.dailyReminderTime : dailyReminderTime // ignore: cast_nullable_to_non_nullable
+as String,dailyGoalMinutes: null == dailyGoalMinutes ? _self.dailyGoalMinutes : dailyGoalMinutes // ignore: cast_nullable_to_non_nullable
+as int,studentStatus: null == studentStatus ? _self.studentStatus : studentStatus // ignore: cast_nullable_to_non_nullable
 as String,
   ));
 }

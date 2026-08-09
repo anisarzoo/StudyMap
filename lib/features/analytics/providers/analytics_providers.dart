@@ -7,6 +7,58 @@ import '../../../data/repositories/daily_summary_repository.dart';
 import '../../../data/repositories/study_session_repository.dart';
 import 'analytics_state.dart';
 
+class LifetimeStats {
+  final int totalStudySeconds;
+  final int totalSessions;
+  final int currentStreak;
+
+  const LifetimeStats({
+    required this.totalStudySeconds,
+    required this.totalSessions,
+    required this.currentStreak,
+  });
+}
+
+final lifetimeStatsProvider = StreamProvider<LifetimeStats>((ref) {
+  final repo = ref.watch(dailySummaryRepositoryProvider);
+  return repo.watchSummariesByDateRange(null).map((summaries) {
+    int totalSec = 0;
+    int totalSess = 0;
+    int streak = 0;
+
+    for (final s in summaries) {
+      totalSec += s.totalStudySeconds;
+      totalSess += s.sessionsCompleted;
+    }
+
+    if (summaries.isNotEmpty) {
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      final yesterday = today.subtract(const Duration(days: 1));
+      
+      final summaryMap = { for (var s in summaries) s.date : s };
+      
+      DateTime currentCheck = today;
+      if (!summaryMap.containsKey(today) && summaryMap.containsKey(yesterday)) {
+         currentCheck = yesterday;
+      }
+      
+      if (summaryMap.containsKey(currentCheck) && summaryMap[currentCheck]!.totalStudySeconds > 0) {
+        while (summaryMap.containsKey(currentCheck) && summaryMap[currentCheck]!.totalStudySeconds > 0) {
+          streak++;
+          currentCheck = currentCheck.subtract(const Duration(days: 1));
+        }
+      }
+    }
+
+    return LifetimeStats(
+      totalStudySeconds: totalSec,
+      totalSessions: totalSess,
+      currentStreak: streak,
+    );
+  });
+});
+
 final selectedAnalyticsTabProvider = StateProvider<String>((ref) => '7 Days');
 
 final analyticsProvider = StateNotifierProvider<AnalyticsNotifier, AnalyticsState>((ref) {

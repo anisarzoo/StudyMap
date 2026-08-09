@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/settings_provider.dart';
-import '../../auth/services/auth_service.dart';
 import '../../../core/services/backup_service.dart';
 import '../../../app/theme/app_colors.dart';
 
@@ -14,7 +13,6 @@ class SettingsScreen extends ConsumerStatefulWidget {
 }
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
-  bool _isLinking = false;
 
   @override
   Widget build(BuildContext context) {
@@ -36,105 +34,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       body: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         children: [
-          const Padding(
-            padding: EdgeInsets.only(left: 8.0, bottom: 8.0),
-            child: Text(
-              'ACCOUNT',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 1.2,
-                color: Colors.black54,
-              ),
-            ),
-          ),
-          _buildSettingsGroup([
-            Consumer(
-              builder: (context, ref, child) {
-                final authState = ref.watch(authStateProvider);
-                
-                return authState.when(
-                  data: (user) {
-                    final isAnonymous = user?.isAnonymous ?? true;
-                    
-                    return ListTile(
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                      leading: Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: Colors.blue.shade50,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Icon(Icons.person_rounded, color: Colors.blue.shade400, size: 20),
-                      ),
-                      title: Text(isAnonymous ? 'Guest Account' : (user?.robustDisplayName ?? 'Google Account'), style: const TextStyle(fontWeight: FontWeight.w500)),
-                      subtitle: Text(isAnonymous ? 'Tap to link with Google' : (user?.robustEmail ?? 'Linked'), style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
-                      trailing: _isLinking
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : Icon(isAnonymous ? Icons.link_rounded : Icons.logout_rounded, color: isAnonymous ? Colors.blue : Colors.red),
-                      onTap: _isLinking
-                          ? null
-                          : () async {
-                              final authService = ref.read(authServiceProvider);
-                              try {
-                                if (isAnonymous) {
-                                  setState(() {
-                                    _isLinking = true;
-                                  });
-                                  await authService.linkWithGoogle();
-                                } else {
-                                  final confirm = await showDialog<bool>(
-                                    context: context,
-                                    builder: (context) => AlertDialog(
-                                      title: const Text('Unlink Google?'),
-                                      content: const Text('This will sign you out and convert your account back to a Guest account.'),
-                                      actions: [
-                                        TextButton(
-                                          onPressed: () => Navigator.of(context).pop(false),
-                                          child: const Text('Cancel'),
-                                        ),
-                                        TextButton(
-                                          onPressed: () => Navigator.of(context).pop(true),
-                                          style: TextButton.styleFrom(foregroundColor: Colors.red),
-                                          child: const Text('Sign Out'),
-                                        ),
-                                      ],
-                                    ),
-                                  );
 
-                                  if (confirm == true) {
-                                    setState(() {
-                                      _isLinking = true;
-                                    });
-                                    await authService.signOut();
-                                  }
-                                }
-                              } catch (e) {
-                                if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
-                                }
-                              } finally {
-                                if (mounted) {
-                                  setState(() {
-                                    _isLinking = false;
-                                  });
-                                }
-                              }
-                            },
-                    );
-                  },
-                  loading: () => const ListTile(title: Text('Loading account...')),
-                  error: (err, stack) => ListTile(title: Text('Auth Error', style: TextStyle(color: Colors.red))),
-                );
-              },
-            ),
-          ]),
-          
-          const SizedBox(height: 24),
 
           const Padding(
             padding: EdgeInsets.only(left: 8.0, bottom: 8.0),

@@ -67,4 +67,14 @@ class SettingsNotifier extends Notifier<SettingsState> {
     state = state.copyWith(dailyReminderTime: time);
     await _service.saveSettings(state);
   }
+
+  Future<void> updateDailyGoalMinutes(int minutes) async {
+    state = state.copyWith(dailyGoalMinutes: minutes);
+    await _service.saveSettings(state);
+  }
+
+  Future<void> updateStudentStatus(String status) async {
+    state = state.copyWith(studentStatus: status);
+    await _service.saveSettings(state);
+  }
 }

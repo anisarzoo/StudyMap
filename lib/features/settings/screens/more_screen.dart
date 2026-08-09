@@ -13,6 +13,7 @@ class MoreScreen extends ConsumerWidget {
     final rawName = user?.robustDisplayName;
     final userName = (rawName == null || rawName.trim().isEmpty) ? 'Guest' : rawName;
     final userInitial = userName.isNotEmpty ? userName[0].toUpperCase() : 'G';
+    final rawPhoto = user?.robustPhotoUrl;
 
     return Scaffold(
       backgroundColor: Colors.grey.shade50,
@@ -53,14 +54,15 @@ class MoreScreen extends ConsumerWidget {
                 CircleAvatar(
                   radius: 32,
                   backgroundColor: AppColors.primary.withValues(alpha: 0.1),
-                  child: Text(
+                  backgroundImage: rawPhoto != null ? NetworkImage(rawPhoto) : null,
+                  child: rawPhoto == null ? Text(
                     userInitial,
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.bold,
                       color: AppColors.primary,
                     ),
-                  ),
+                  ) : null,
                 ),
                 const SizedBox(width: 16),
                 Column(

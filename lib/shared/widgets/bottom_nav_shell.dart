@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-import 'package:move_to_background/move_to_background.dart';
 import 'package:studymap/app/theme/app_colors.dart';
 
 class LoweredCenterDockedFabLocation extends FloatingActionButtonLocation {
@@ -37,7 +37,7 @@ class BottomNavShell extends StatelessWidget {
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) return;
-        MoveToBackground.moveTaskToBack();
+        const MethodChannel('studymap/app_retain').invokeMethod('sendToBackground');
       },
       child: Scaffold(
         extendBody: false,

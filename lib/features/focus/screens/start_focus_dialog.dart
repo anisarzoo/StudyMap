@@ -87,7 +87,7 @@ class _StartFocusDialogState extends ConsumerState<StartFocusDialog> {
     
     if (mounted) {
       context.pop(); // Close dialog
-      context.go('/focus'); // Navigate to focus screen
+      context.push('/focus'); // Navigate to focus screen
     }
   }
 

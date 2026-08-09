@@ -108,7 +108,7 @@ class TodaysPlanScreen extends ConsumerWidget {
                                       final timerState = ref.read(timerProvider);
                                       if (timerState.hasSession && timerState.currentSession?.topicId == topic.id) {
                                         // Resume existing session for this topic
-                                        context.go('/focus');
+                                        context.push('/focus');
                                       } else {
                                         // Start focus session
                                         StartFocusDialog.show(

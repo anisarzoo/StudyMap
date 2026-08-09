@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "289703655225",
+    "project_id": "studymap-db8c0",
+    "storage_bucket": "studymap-db8c0.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:289703655225:android:bd74e60944eaaac8599ae8",
+        "android_client_info": {
+          "package_name": "com.studymap.studymap"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCBBLk_Y_t7mlaq3S2IwgtSrn_oxiCFNbk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -32,6 +32,7 @@ class TopicRepository {
               sectionId: row.sectionId,
               name: row.name,
               status: TopicStatus.values[row.status],
+              notes: row.notes,
               sortOrder: row.sortOrder,
               createdAt: row.createdAt,
               updatedAt: row.updatedAt,
@@ -59,6 +60,7 @@ class TopicRepository {
           sectionId: topic.sectionId,
           name: topic.name,
           status: topic.status.index,
+          notes: drift.Value(topic.notes),
           sortOrder: topic.sortOrder,
           createdAt: topic.createdAt,
           updatedAt: topic.updatedAt,
@@ -75,6 +77,7 @@ class TopicRepository {
       sectionId: row.sectionId,
       name: row.name,
       status: TopicStatus.values[row.status],
+      notes: row.notes,
       sortOrder: row.sortOrder,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
@@ -92,9 +95,25 @@ class TopicRepository {
       sectionId: row.sectionId,
       name: row.name,
       status: TopicStatus.values[row.status],
+      notes: row.notes,
       sortOrder: row.sortOrder,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
     )).toList();
+  }
+
+  Future<void> updateTopic(domain.Topic topic) async {
+    final now = DateTime.now();
+    final updatedTopic = topic.copyWith(updatedAt: now);
+    
+    await (_db.update(_db.topics)..where((t) => t.id.equals(updatedTopic.id))).write(
+      TopicsCompanion(
+        name: drift.Value(updatedTopic.name),
+        status: drift.Value(updatedTopic.status.index),
+        notes: drift.Value(updatedTopic.notes),
+        sortOrder: drift.Value(updatedTopic.sortOrder),
+        updatedAt: drift.Value(updatedTopic.updatedAt),
+      ),
+    );
   }
 }

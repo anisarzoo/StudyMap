@@ -1006,6 +1006,15 @@ class $TopicsTable extends Topics with TableInfo<$TopicsTable, Topic> {
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1015,6 +1024,7 @@ class $TopicsTable extends Topics with TableInfo<$TopicsTable, Topic> {
     sortOrder,
     createdAt,
     updatedAt,
+    notes,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1081,6 +1091,12 @@ class $TopicsTable extends Topics with TableInfo<$TopicsTable, Topic> {
     } else if (isInserting) {
       context.missing(_updatedAtMeta);
     }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
     return context;
   }
 
@@ -1118,6 +1134,10 @@ class $TopicsTable extends Topics with TableInfo<$TopicsTable, Topic> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}updated_at'],
       )!,
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      ),
     );
   }
 
@@ -1135,6 +1155,7 @@ class Topic extends DataClass implements Insertable<Topic> {
   final int sortOrder;
   final DateTime createdAt;
   final DateTime updatedAt;
+  final String? notes;
   const Topic({
     required this.id,
     required this.sectionId,
@@ -1143,6 +1164,7 @@ class Topic extends DataClass implements Insertable<Topic> {
     required this.sortOrder,
     required this.createdAt,
     required this.updatedAt,
+    this.notes,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1154,6 +1176,9 @@ class Topic extends DataClass implements Insertable<Topic> {
     map['sort_order'] = Variable<int>(sortOrder);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || notes != null) {
+      map['notes'] = Variable<String>(notes);
+    }
     return map;
   }
 
@@ -1166,6 +1191,9 @@ class Topic extends DataClass implements Insertable<Topic> {
       sortOrder: Value(sortOrder),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
+      notes: notes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(notes),
     );
   }
 
@@ -1182,6 +1210,7 @@ class Topic extends DataClass implements Insertable<Topic> {
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      notes: serializer.fromJson<String?>(json['notes']),
     );
   }
   @override
@@ -1195,6 +1224,7 @@ class Topic extends DataClass implements Insertable<Topic> {
       'sortOrder': serializer.toJson<int>(sortOrder),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'notes': serializer.toJson<String?>(notes),
     };
   }
 
@@ -1206,6 +1236,7 @@ class Topic extends DataClass implements Insertable<Topic> {
     int? sortOrder,
     DateTime? createdAt,
     DateTime? updatedAt,
+    Value<String?> notes = const Value.absent(),
   }) => Topic(
     id: id ?? this.id,
     sectionId: sectionId ?? this.sectionId,
@@ -1214,6 +1245,7 @@ class Topic extends DataClass implements Insertable<Topic> {
     sortOrder: sortOrder ?? this.sortOrder,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
+    notes: notes.present ? notes.value : this.notes,
   );
   Topic copyWithCompanion(TopicsCompanion data) {
     return Topic(
@@ -1224,6 +1256,7 @@ class Topic extends DataClass implements Insertable<Topic> {
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      notes: data.notes.present ? data.notes.value : this.notes,
     );
   }
 
@@ -1236,14 +1269,23 @@ class Topic extends DataClass implements Insertable<Topic> {
           ..write('status: $status, ')
           ..write('sortOrder: $sortOrder, ')
           ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('notes: $notes')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, sectionId, name, status, sortOrder, createdAt, updatedAt);
+  int get hashCode => Object.hash(
+    id,
+    sectionId,
+    name,
+    status,
+    sortOrder,
+    createdAt,
+    updatedAt,
+    notes,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1254,7 +1296,8 @@ class Topic extends DataClass implements Insertable<Topic> {
           other.status == this.status &&
           other.sortOrder == this.sortOrder &&
           other.createdAt == this.createdAt &&
-          other.updatedAt == this.updatedAt);
+          other.updatedAt == this.updatedAt &&
+          other.notes == this.notes);
 }
 
 class TopicsCompanion extends UpdateCompanion<Topic> {
@@ -1265,6 +1308,7 @@ class TopicsCompanion extends UpdateCompanion<Topic> {
   final Value<int> sortOrder;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
+  final Value<String?> notes;
   final Value<int> rowid;
   const TopicsCompanion({
     this.id = const Value.absent(),
@@ -1274,6 +1318,7 @@ class TopicsCompanion extends UpdateCompanion<Topic> {
     this.sortOrder = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
+    this.notes = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   TopicsCompanion.insert({
@@ -1284,6 +1329,7 @@ class TopicsCompanion extends UpdateCompanion<Topic> {
     required int sortOrder,
     required DateTime createdAt,
     required DateTime updatedAt,
+    this.notes = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        sectionId = Value(sectionId),
@@ -1300,6 +1346,7 @@ class TopicsCompanion extends UpdateCompanion<Topic> {
     Expression<int>? sortOrder,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
+    Expression<String>? notes,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1310,6 +1357,7 @@ class TopicsCompanion extends UpdateCompanion<Topic> {
       if (sortOrder != null) 'sort_order': sortOrder,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
+      if (notes != null) 'notes': notes,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1322,6 +1370,7 @@ class TopicsCompanion extends UpdateCompanion<Topic> {
     Value<int>? sortOrder,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
+    Value<String?>? notes,
     Value<int>? rowid,
   }) {
     return TopicsCompanion(
@@ -1332,6 +1381,7 @@ class TopicsCompanion extends UpdateCompanion<Topic> {
       sortOrder: sortOrder ?? this.sortOrder,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      notes: notes ?? this.notes,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1360,6 +1410,9 @@ class TopicsCompanion extends UpdateCompanion<Topic> {
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
     }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1376,6 +1429,7 @@ class TopicsCompanion extends UpdateCompanion<Topic> {
           ..write('sortOrder: $sortOrder, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
+          ..write('notes: $notes, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -5809,6 +5863,7 @@ typedef $$TopicsTableCreateCompanionBuilder =
       required int sortOrder,
       required DateTime createdAt,
       required DateTime updatedAt,
+      Value<String?> notes,
       Value<int> rowid,
     });
 typedef $$TopicsTableUpdateCompanionBuilder =
@@ -5820,6 +5875,7 @@ typedef $$TopicsTableUpdateCompanionBuilder =
       Value<int> sortOrder,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
+      Value<String?> notes,
       Value<int> rowid,
     });
 
@@ -5955,6 +6011,11 @@ class $$TopicsTableFilterComposer
 
   ColumnFilters<DateTime> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6121,6 +6182,11 @@ class $$TopicsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$SectionsTableOrderingComposer get sectionId {
     final $$SectionsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -6171,6 +6237,9 @@ class $$TopicsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
 
   $$SectionsTableAnnotationComposer get sectionId {
     final $$SectionsTableAnnotationComposer composer = $composerBuilder(
@@ -6337,6 +6406,7 @@ class $$TopicsTableTableManager
                 Value<int> sortOrder = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TopicsCompanion(
                 id: id,
@@ -6346,6 +6416,7 @@ class $$TopicsTableTableManager
                 sortOrder: sortOrder,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
+                notes: notes,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -6357,6 +6428,7 @@ class $$TopicsTableTableManager
                 required int sortOrder,
                 required DateTime createdAt,
                 required DateTime updatedAt,
+                Value<String?> notes = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TopicsCompanion.insert(
                 id: id,
@@ -6366,6 +6438,7 @@ class $$TopicsTableTableManager
                 sortOrder: sortOrder,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
+                notes: notes,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

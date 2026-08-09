@@ -6,6 +6,7 @@ import '../../focus/screens/start_focus_dialog.dart';
 import '../../../data/repositories/topic_repository.dart';
 import '../../../data/repositories/section_repository.dart';
 import '../../../data/repositories/subject_repository.dart';
+import '../../../data/models/topic.dart' as domain;
 import '../../../app/theme/app_colors.dart';
 
 class TopicDetailScreen extends ConsumerStatefulWidget {
@@ -108,7 +109,7 @@ class _TopicDetailScreenState extends ConsumerState<TopicDetailScreen> with Sing
                           controller: _tabController,
                           children: [
                             _buildOverviewTab(context, topic.id),
-                            const Center(child: Text('Notes go here')),
+                            _buildNotesTab(context, topic),
                             const Center(child: Text('Flashcards go here')),
                             const Center(child: Text('Detailed Stats go here')),
                           ],
@@ -127,6 +128,65 @@ class _TopicDetailScreenState extends ConsumerState<TopicDetailScreen> with Sing
         },
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, stack) => const Center(child: Text('Error loading topic')),
+      ),
+    );
+  }
+
+  Widget _buildNotesTab(BuildContext context, domain.Topic topic) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(20.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text('My Notes', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87)),
+              TextButton.icon(
+                onPressed: () => context.push('/topic-notes/${topic.id}'),
+                icon: const Icon(Icons.edit, size: 18, color: AppColors.primary),
+                label: const Text('Edit', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          if (topic.notes == null || topic.notes!.trim().isEmpty)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: Colors.grey.shade50,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: Colors.grey.shade200, style: BorderStyle.solid),
+              ),
+              child: Column(
+                children: [
+                  Icon(Icons.edit_document, size: 48, color: Colors.grey.shade400),
+                  const SizedBox(height: 16),
+                  Text('No notes yet.', style: TextStyle(color: Colors.grey.shade600, fontSize: 16)),
+                  const SizedBox(height: 8),
+                  ElevatedButton(
+                    onPressed: () => context.push('/topic-notes/${topic.id}'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: AppColors.primary,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        side: BorderSide(color: Colors.grey.shade300),
+                      ),
+                    ),
+                    child: const Text('Start Writing'),
+                  ),
+                ],
+              ),
+            )
+          else
+            Text(
+              topic.notes!,
+              style: const TextStyle(fontSize: 16, height: 1.6, color: Colors.black87),
+            ),
+        ],
       ),
     );
   }

@@ -4,6 +4,8 @@ import '../../../data/models/study_session.dart';
 import '../../../data/repositories/study_session_repository.dart';
 import '../../../data/repositories/review_schedule_repository.dart';
 import '../../../data/repositories/flashcard_repository.dart';
+import '../../../data/models/daily_study_summary.dart';
+import '../../../data/repositories/daily_summary_repository.dart';
 
 import '../../../data/models/study_recommendation.dart';
 import '../../../data/repositories/topic_repository.dart';
@@ -68,6 +70,12 @@ final recommendationProvider = FutureProvider<StudyRecommendation?>((ref) async 
 final todaySessionsProvider = FutureProvider<List<StudySession>>((ref) {
   final repo = ref.watch(studySessionRepositoryProvider);
   return repo.getCompletedSessionsForDate(DateTime.now());
+});
+
+final weeklySummariesProvider = StreamProvider<List<DailyStudySummary>>((ref) {
+  final repo = ref.watch(dailySummaryRepositoryProvider);
+  final startDate = DateTime.now().subtract(const Duration(days: 6));
+  return repo.watchSummariesByDateRange(startDate);
 });
 
 final dueReviewsCountProvider = StreamProvider<int>((ref) {

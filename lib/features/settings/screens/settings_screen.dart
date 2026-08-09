@@ -52,29 +52,30 @@ class SettingsScreen extends ConsumerWidget {
                 child: Icon(Icons.dark_mode_rounded, color: Colors.purple.shade400, size: 20),
               ),
               title: const Text('Theme', style: TextStyle(fontWeight: FontWeight.w500)),
-              trailing: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade100,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton<ThemeMode>(
-                    value: settings.themeMode,
-                    icon: const Icon(Icons.expand_more, size: 16),
-                    style: const TextStyle(fontSize: 14, color: Colors.black87, fontWeight: FontWeight.w500),
-                    onChanged: (ThemeMode? newMode) {
-                      if (newMode != null) {
-                        settingsNotifier.updateThemeMode(newMode);
-                      }
-                    },
-                    items: const [
-                      DropdownMenuItem(value: ThemeMode.system, child: Text('System')),
-                      DropdownMenuItem(value: ThemeMode.light, child: Text('Light')),
-                      DropdownMenuItem(value: ThemeMode.dark, child: Text('Dark')),
-                    ],
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _buildThemeIconButton(
+                    icon: Icons.brightness_auto_rounded,
+                    mode: ThemeMode.system,
+                    currentMode: settings.themeMode,
+                    onTap: () => settingsNotifier.updateThemeMode(ThemeMode.system),
                   ),
-                ),
+                  const SizedBox(width: 8),
+                  _buildThemeIconButton(
+                    icon: Icons.light_mode_rounded,
+                    mode: ThemeMode.light,
+                    currentMode: settings.themeMode,
+                    onTap: () => settingsNotifier.updateThemeMode(ThemeMode.light),
+                  ),
+                  const SizedBox(width: 8),
+                  _buildThemeIconButton(
+                    icon: Icons.dark_mode_rounded,
+                    mode: ThemeMode.dark,
+                    currentMode: settings.themeMode,
+                    onTap: () => settingsNotifier.updateThemeMode(ThemeMode.dark),
+                  ),
+                ],
               ),
             ),
           ]),
@@ -263,6 +264,40 @@ class SettingsScreen extends ConsumerWidget {
               },
             ),
           ]),
+          
+          const SizedBox(height: 24),
+          
+          const Padding(
+            padding: EdgeInsets.only(left: 8.0, bottom: 8.0),
+            child: Text(
+              'DEBUG',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 1.2,
+                color: Colors.black54,
+              ),
+            ),
+          ),
+          _buildSettingsGroup([
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              leading: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.orange.shade50,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(Icons.bug_report_rounded, color: Colors.orange.shade400, size: 20),
+              ),
+              title: const Text('Test Firebase Crashlytics', style: TextStyle(fontWeight: FontWeight.w500)),
+              subtitle: Text('Force a crash to test reporting', style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
+              trailing: const Icon(Icons.chevron_right, color: Colors.black26),
+              onTap: () {
+                throw Exception("Test Crash for Firebase Crashlytics!");
+              },
+            ),
+          ]),
         ],
       ),
     );
@@ -292,6 +327,33 @@ class SettingsScreen extends ConsumerWidget {
             ],
           );
         }).toList(),
+      ),
+    );
+  }
+
+  Widget _buildThemeIconButton({
+    required IconData icon,
+    required ThemeMode mode,
+    required ThemeMode currentMode,
+    required VoidCallback onTap,
+  }) {
+    final isSelected = mode == currentMode;
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: isSelected ? AppColors.primary.withValues(alpha: 0.1) : Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: isSelected ? AppColors.primary.withValues(alpha: 0.3) : Colors.transparent,
+          ),
+        ),
+        child: Icon(
+          icon,
+          size: 20,
+          color: isSelected ? AppColors.primary : Colors.black45,
+        ),
       ),
     );
   }

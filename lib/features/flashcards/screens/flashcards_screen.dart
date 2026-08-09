@@ -122,7 +122,7 @@ class FlashcardsScreen extends ConsumerWidget {
                           title: Text(subject.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                           trailing: const Icon(Icons.chevron_right, color: Colors.black26),
                           onTap: () {
-                            // Could push to a filtered flashcard list for this subject
+                            context.push('/subjects/${subject.id}');
                           },
                         ),
                       ),

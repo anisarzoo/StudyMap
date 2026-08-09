@@ -18,6 +18,7 @@ import '../../features/flashcards/screens/flashcard_review_screen.dart';
 import '../../features/flashcards/screens/create_flashcard_screen.dart';
 import '../../features/analytics/screens/analytics_screen.dart';
 import '../../features/search/screens/search_screen.dart';
+import '../../features/topics/screens/topic_notes_screen.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
 final _homeNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'home');
@@ -147,6 +148,14 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         path: '/search',
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) => const SearchScreen(),
+      ),
+      GoRoute(
+        path: '/topic-notes/:topicId',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) {
+          final topicId = state.pathParameters['topicId']!;
+          return TopicNotesScreen(topicId: topicId);
+        },
       ),
     ],
   );

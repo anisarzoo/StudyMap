@@ -267,8 +267,8 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
     int colorIndex = 0;
     
     // Convert to list to sort by time
-    final entries = state.timeBySubjectId.entries.toList()
-      ..sort((a, b) => b.value.compareTo(a.value)); // descending
+    final entries = state.timeBySubjectId.entries.toList();
+    entries.sort((MapEntry<String, int> a, MapEntry<String, int> b) => b.value.compareTo(a.value)); // descending
       
     final totalSec = state.totalTimeSeconds;
     

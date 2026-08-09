@@ -11,6 +11,7 @@ abstract class Topic with _$Topic {
     required String sectionId,
     required String name,
     @Default(TopicStatus.notStarted) TopicStatus status,
+    String? notes,
     required int sortOrder,
     required DateTime createdAt,
     required DateTime updatedAt,

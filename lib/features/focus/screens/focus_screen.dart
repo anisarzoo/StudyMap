@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:studymap/app/theme/app_colors.dart';
 import '../providers/timer_provider.dart';
 import '../../../data/repositories/topic_repository.dart';
+import '../../../data/repositories/section_repository.dart';
+import '../../../data/repositories/subject_repository.dart';
 import 'start_focus_dialog.dart';
 
 class FocusScreen extends ConsumerWidget {
@@ -57,47 +59,65 @@ class FocusScreen extends ConsumerWidget {
             
             // Topic Info
             if (timerState.hasSession)
-              Consumer(
-                builder: (context, ref, child) {
-                  final topicId = timerState.currentSession!.topicId;
-                  final topicAsync = ref.watch(topicFutureProvider(topicId));
-                  return topicAsync.when(
-                    data: (topic) {
-                      return Column(
-                        children: [
-                          const Text(
-                            'Physics', // Note: Placeholder, would need subject provider in real usage
-                            style: TextStyle(color: Colors.white70, fontSize: 14),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            topic?.name ?? 'Unknown Topic',
-                            style: const TextStyle(
-                              color: Colors.white, 
-                              fontSize: 28, 
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.2),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Text(
-                              timerState.currentSession!.activityType.name,
-                              style: const TextStyle(color: Colors.white, fontSize: 13),
-                            ),
-                          ),
-                        ],
-                      );
-                    },
-                    loading: () => const Center(child: CircularProgressIndicator(color: Colors.white)),
-                    error: (_, stack) => const Text('Error loading topic', style: TextStyle(color: Colors.white)),
-                  );
-                },
-              )
+                Consumer(
+                  builder: (context, ref, child) {
+                    final topicId = timerState.currentSession!.topicId;
+                    final topicAsync = ref.watch(topicFutureProvider(topicId));
+                    return topicAsync.when(
+                      data: (topic) {
+                        if (topic == null) return const Text('Unknown Topic', style: TextStyle(color: Colors.white));
+                        
+                        final sectionAsync = ref.watch(sectionFutureProvider(topic.sectionId));
+                        return sectionAsync.when(
+                          data: (section) {
+                            if (section == null) return const SizedBox.shrink();
+                            final subjectAsync = ref.watch(subjectFutureProvider(section.subjectId));
+                            
+                            return subjectAsync.when(
+                              data: (subject) {
+                                return Column(
+                                  children: [
+                                    Text(
+                                      subject?.name ?? 'Unknown Subject',
+                                      style: const TextStyle(color: Colors.white70, fontSize: 14),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      topic.name,
+                                      style: const TextStyle(
+                                        color: Colors.white, 
+                                        fontSize: 28, 
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white.withValues(alpha: 0.2),
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
+                                      child: Text(
+                                        timerState.currentSession!.activityType.name,
+                                        style: const TextStyle(color: Colors.white, fontSize: 13),
+                                      ),
+                                    ),
+                                  ],
+                                );
+                              },
+                              loading: () => const SizedBox.shrink(),
+                              error: (_, _) => const SizedBox.shrink(),
+                            );
+                          },
+                          loading: () => const Center(child: CircularProgressIndicator(color: Colors.white)),
+                          error: (_, _) => const Text('Error loading subject', style: TextStyle(color: Colors.white)),
+                        );
+                      },
+                      loading: () => const Center(child: CircularProgressIndicator(color: Colors.white)),
+                      error: (_, stack) => const Text('Error loading topic', style: TextStyle(color: Colors.white)),
+                    );
+                  },
+                )
             else
               const Text('No Active Session', style: TextStyle(color: Colors.white, fontSize: 24)),
               
@@ -247,9 +267,10 @@ class FocusScreen extends ConsumerWidget {
                       icon: Icons.edit_document,
                       label: 'Notes',
                       onTap: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Notes feature coming soon!')),
-                        );
+                        if (timerState.hasSession) {
+                          final topicId = timerState.currentSession!.topicId;
+                          context.push('/topic-notes/$topicId');
+                        }
                       },
                     ),
                     _BottomAction(

@@ -77,7 +77,7 @@ class HomeScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 24),
               
-              _buildProgressCard(ref),
+              _buildProgressCard(context, ref),
               const SizedBox(height: 16),
               _buildNextUpCard(context, ref),
               const SizedBox(height: 16),
@@ -124,7 +124,7 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildProgressCard(WidgetRef ref) {
+  Widget _buildProgressCard(BuildContext context, WidgetRef ref) {
     final summaryAsync = ref.watch(todaySummaryProvider);
     final totalSeconds = summaryAsync.value?.totalStudySeconds ?? 0;
     const goalSeconds = 5 * 3600;
@@ -153,7 +153,10 @@ class HomeScreen extends ConsumerWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               const Text('Today\'s Progress', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-              Text('View all', style: TextStyle(color: AppColors.primary, fontSize: 12, fontWeight: FontWeight.bold)),
+              GestureDetector(
+                onTap: () => context.go('/more/analytics'),
+                child: Text('View all', style: TextStyle(color: AppColors.primary, fontSize: 12, fontWeight: FontWeight.bold)),
+              ),
             ],
           ),
           const SizedBox(height: 20),
@@ -185,18 +188,59 @@ class HomeScreen extends ConsumerWidget {
               ),
               const SizedBox(width: 32),
               Expanded(
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    _buildMiniBar(0.4, 'M', Colors.green.shade200),
-                    _buildMiniBar(0.7, 'T', Colors.green.shade300),
-                    _buildMiniBar(0.9, 'W', Colors.green.shade400),
-                    _buildMiniBar(0.5, 'T', Colors.green.shade200),
-                    _buildMiniBar(0.3, 'F', Colors.green.shade100),
-                    _buildMiniBar(0.1, 'S', Colors.green.shade50),
-                    _buildMiniBar(progress, 'S', Colors.green.shade500, isToday: true),
-                  ],
+                child: Consumer(
+                  builder: (context, ref, _) {
+                    final weeklyAsync = ref.watch(weeklySummariesProvider);
+                    return weeklyAsync.when(
+                      data: (summaries) {
+                        // Create a map of date (yyyy-MM-dd) to seconds for easy lookup
+                        final Map<String, int> dailySeconds = {};
+                        for (final s in summaries) {
+                          final dateStr = '${s.date.year}-${s.date.month.toString().padLeft(2, '0')}-${s.date.day.toString().padLeft(2, '0')}';
+                          dailySeconds[dateStr] = s.totalStudySeconds;
+                        }
+
+                        final now = DateTime.now();
+                        final days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+                        
+                        return Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: List.generate(7, (index) {
+                            // index 0 is 6 days ago, index 6 is today
+                            final d = now.subtract(Duration(days: 6 - index));
+                            final dateStr = '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+                            final sec = dailySeconds[dateStr] ?? 0;
+                            
+                            // Max visual height is 5 hours
+                            final heightFactor = (sec / goalSeconds).clamp(0.0, 1.0);
+                            final isToday = index == 6;
+                            
+                            // Color intensity based on progress
+                            Color barColor;
+                            if (sec == 0) {
+                              barColor = Colors.green.shade50;
+                            } else if (heightFactor < 0.25) {
+                              barColor = Colors.green.shade200;
+                            } else if (heightFactor < 0.5) {
+                              barColor = Colors.green.shade300;
+                            } else if (heightFactor < 0.75) {
+                              barColor = Colors.green.shade400;
+                            } else {
+                              barColor = Colors.green.shade500;
+                            }
+                            
+                            // Use weekday character
+                            final weekdayIndex = d.weekday - 1; // 1 (Mon) -> 0
+                            
+                            return _buildMiniBar(heightFactor, days[weekdayIndex], barColor, isToday: isToday);
+                          }),
+                        );
+                      },
+                      loading: () => const Center(child: SizedBox(width: 24, height: 24, child: CircularProgressIndicator())),
+                      error: (err, stack) => const SizedBox.shrink(),
+                    );
+                  }
                 ),
               ),
             ],

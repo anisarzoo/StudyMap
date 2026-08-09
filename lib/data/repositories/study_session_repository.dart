@@ -84,6 +84,16 @@ class StudySessionRepository {
     return _mapRowToDomain(row);
   }
 
+  Future<List<domain.StudySession>> getRecentSessions({int limit = 50}) async {
+    final rows = await (_db.select(_db.studySessions)
+          ..where((tbl) => tbl.status.equals(StudySessionStatus.completed.index))
+          ..orderBy([(t) => drift.OrderingTerm(expression: t.endedAt, mode: drift.OrderingMode.desc)])
+          ..limit(limit))
+        .get();
+
+    return rows.map(_mapRowToDomain).toList();
+  }
+
   Future<List<domain.StudySession>> getCompletedSessionsForDate(DateTime date) async {
     final startOfDay = DateTime(date.year, date.month, date.day);
     final endOfDay = startOfDay.add(const Duration(days: 1));

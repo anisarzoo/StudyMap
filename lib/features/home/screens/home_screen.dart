@@ -127,7 +127,10 @@ class HomeScreen extends ConsumerWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   const Text('Recently Studied', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                  Text('View all', style: TextStyle(color: AppColors.primary, fontSize: 13, fontWeight: FontWeight.bold)),
+                  GestureDetector(
+                    onTap: () => context.push('/home/recent-sessions'),
+                    child: Text('View all', style: TextStyle(color: AppColors.primary, fontSize: 13, fontWeight: FontWeight.bold)),
+                  ),
                 ],
               ),
               const SizedBox(height: 16),
@@ -168,7 +171,7 @@ class HomeScreen extends ConsumerWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('Today\'s Progress', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+              const Text('Today\'s Progress', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
               GestureDetector(
                 onTap: () => context.go('/more/analytics'),
                 child: Text('View all', style: TextStyle(color: AppColors.primary, fontSize: 12, fontWeight: FontWeight.bold)),
@@ -249,7 +252,7 @@ class HomeScreen extends ConsumerWidget {
                             // Use weekday character
                             final weekdayIndex = d.weekday - 1; // 1 (Mon) -> 0
                             
-                            return _buildMiniBar(heightFactor, days[weekdayIndex], barColor, isToday: isToday);
+                            return _buildMiniBar(context, heightFactor, days[weekdayIndex], barColor, isToday: isToday);
                           }),
                         );
                       },
@@ -266,7 +269,7 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildMiniBar(double heightFactor, String label, Color color, {bool isToday = false}) {
+  Widget _buildMiniBar(BuildContext context, double heightFactor, String label, Color color, {bool isToday = false}) {
     return Column(
       children: [
         Container(
@@ -288,7 +291,7 @@ class HomeScreen extends ConsumerWidget {
           style: TextStyle(
             fontSize: 10,
             fontWeight: isToday ? FontWeight.bold : FontWeight.normal,
-            color: isToday ? Colors.black87 : Colors.grey.shade400,
+            color: isToday ? Theme.of(context).colorScheme.onSurface : Colors.grey.shade500,
           ),
         ),
       ],

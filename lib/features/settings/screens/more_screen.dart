@@ -170,9 +170,9 @@ class MoreScreen extends ConsumerWidget {
                 );
               },
               showChevron: false,
-              trailing: const Text(
+              trailing: Text(
                 'v1.0.0',
-                style: TextStyle(color: Colors.black45, fontSize: 12),
+                style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12),
               ),
             ),
           ]),

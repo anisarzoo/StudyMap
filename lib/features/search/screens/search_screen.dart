@@ -84,14 +84,33 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.search, size: 64, color: Colors.grey.shade300),
-          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: AppColors.primary.withValues(alpha: 0.08),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.search_rounded, 
+              size: 48, 
+              color: AppColors.primary.withValues(alpha: 0.8),
+            ),
+          ),
+          const SizedBox(height: 24),
           Text(
-            'Search your study universe',
+            'What are you looking for?',
             style: TextStyle(
-              fontSize: 16,
-              color: Colors.grey.shade500,
-              fontWeight: FontWeight.w500,
+              fontSize: 18,
+              color: Theme.of(context).colorScheme.onSurface,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Find subjects, topics, and flashcards instantly.',
+            style: TextStyle(
+              fontSize: 14,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
         ],
@@ -104,13 +123,13 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.sentiment_dissatisfied, size: 64, color: Colors.grey.shade300),
+          Icon(Icons.sentiment_dissatisfied, size: 64, color: Theme.of(context).disabledColor),
           const SizedBox(height: 16),
           Text(
             'No results found for "$query"',
             style: TextStyle(
               fontSize: 16,
-              color: Colors.grey.shade500,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
               fontWeight: FontWeight.w500,
             ),
           ),

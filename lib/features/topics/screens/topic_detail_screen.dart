@@ -111,9 +111,9 @@ class _TopicDetailScreenState extends ConsumerState<TopicDetailScreen> with Sing
                   return Container(
                     width: double.infinity,
                     height: double.infinity,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFFAFAFA),
-                      borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.surface,
+                      borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
                     ),
                     child: Column(
                       children: [
@@ -199,12 +199,11 @@ class _TopicDetailScreenState extends ConsumerState<TopicDetailScreen> with Sing
                   ElevatedButton(
                     onPressed: () => context.push('/topic-notes/${topic.id}'),
                     style: ElevatedButton.styleFrom(
-                      
-                      foregroundColor: AppColors.primary,
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),
-                        side: BorderSide(color: Colors.grey.shade300),
                       ),
                     ),
                     child: const Text('Start Writing'),

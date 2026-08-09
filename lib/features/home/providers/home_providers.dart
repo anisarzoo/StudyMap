@@ -72,6 +72,11 @@ final todaySessionsProvider = FutureProvider<List<StudySession>>((ref) {
   return repo.getCompletedSessionsForDate(DateTime.now());
 });
 
+final recentSessionsProvider = FutureProvider<List<StudySession>>((ref) {
+  final repo = ref.watch(studySessionRepositoryProvider);
+  return repo.getRecentSessions(limit: 50);
+});
+
 final weeklySummariesProvider = StreamProvider<List<DailyStudySummary>>((ref) {
   final repo = ref.watch(dailySummaryRepositoryProvider);
   final startDate = DateTime.now().subtract(const Duration(days: 6));

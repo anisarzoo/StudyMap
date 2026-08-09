@@ -91,9 +91,9 @@ class SubjectDetailScreen extends ConsumerWidget {
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: const BoxDecoration(
-          color: Color(0xFFFAFAFA),
-          borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
         ),
         child: SingleChildScrollView(
           child: Column(
@@ -224,12 +224,16 @@ class SubjectDetailScreen extends ConsumerWidget {
                     height: 32,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: Colors.grey.shade100,
+                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
                       numberStr,
-                      style: const TextStyle(fontWeight: FontWeight.bold,  fontSize: 12),
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,  
+                        fontSize: 12,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 16),
@@ -242,7 +246,7 @@ class SubjectDetailScreen extends ConsumerWidget {
                   const SizedBox(width: 12),
                   Text(
                     progressText,
-                    style: TextStyle(color: Colors.grey.shade700, fontWeight: FontWeight.w600, fontSize: 13),
+                    style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontWeight: FontWeight.w600, fontSize: 13),
                   ),
                   const SizedBox(width: 8),
                   const Icon(Icons.chevron_right,  size: 20),

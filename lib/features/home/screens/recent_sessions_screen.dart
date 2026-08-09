@@ -5,7 +5,9 @@ import 'package:intl/intl.dart';
 
 
 import '../../../data/repositories/section_repository.dart';
+import '../../../data/repositories/subject_repository.dart';
 import '../../../data/repositories/topic_repository.dart';
+import '../../../data/models/subject.dart';
 import '../providers/home_providers.dart';
 
 class RecentSessionsScreen extends ConsumerWidget {
@@ -51,68 +53,77 @@ class RecentSessionsScreen extends ConsumerWidget {
                       final sectionAsync = ref.watch(sectionFutureProvider(t.sectionId));
                       return sectionAsync.when(
                         data: (s) {
-                          return Container(
-                            margin: const EdgeInsets.only(bottom: 16),
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                              color: Theme.of(context).cardTheme.color,
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: Colors.grey.shade100),
-                            ),
-                            child: Row(
-                              children: [
-                                Padding(
-                                  padding: const EdgeInsets.all(8),
-                                  child: Icon(Icons.science_rounded, color: Colors.indigo.shade400, size: 24),
+                          if (s == null) return const SizedBox.shrink();
+                          final subjectAsync = ref.watch(subjectFutureProvider(s.subjectId));
+                          return subjectAsync.when(
+                            data: (subject) {
+                              if (subject == null) return const SizedBox.shrink();
+                              return Container(
+                                margin: const EdgeInsets.only(bottom: 16),
+                                padding: const EdgeInsets.all(16),
+                                decoration: BoxDecoration(
+                                  color: Theme.of(context).cardTheme.color,
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(color: Colors.grey.shade100),
                                 ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        s?.name ?? 'Section',
-                                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        t.name,
-                                        style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        dateStr,
-                                        style: TextStyle(color: Colors.grey.shade500, fontSize: 10),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                child: Row(
                                   children: [
-                                    Text(
-                                      session.activityType.name,
-                                      style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                                    Padding(
+                                      padding: const EdgeInsets.all(8),
+                                      child: Icon(subject.displayIcon, color: subject.displayColor, size: 24),
                                     ),
-                                    const SizedBox(height: 4),
-                                    Row(
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            s.name,
+                                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            t.name,
+                                            style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            dateStr,
+                                            style: TextStyle(color: Colors.grey.shade500, fontSize: 10),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    Column(
+                                      crossAxisAlignment: CrossAxisAlignment.end,
                                       children: [
                                         Text(
-                                          '${duration}m',
-                                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                                          session.activityType.name,
+                                          style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
                                         ),
-                                        const SizedBox(width: 8),
-                                        Icon(Icons.check_circle, color: Colors.green.shade400, size: 16),
+                                        const SizedBox(height: 4),
+                                        Row(
+                                          children: [
+                                            Text(
+                                              '${duration}m',
+                                              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Icon(Icons.check_circle, color: Colors.green.shade400, size: 16),
+                                          ],
+                                        ),
                                       ],
                                     ),
                                   ],
                                 ),
-                              ],
-                            ),
+                              );
+                            },
+                            loading: () => const SizedBox.shrink(),
+                            error: (_, __) => const SizedBox.shrink(),
                           );
                         },
                         loading: () => const SizedBox.shrink(),
-                        error: (_, stack) => const SizedBox.shrink(),
+                        error: (_, __) => const SizedBox.shrink(),
                       );
                     },
                     loading: () => const SizedBox.shrink(),

@@ -90,28 +90,6 @@ class _SubjectCard extends ConsumerWidget {
 
   const _SubjectCard({required this.subject});
 
-  IconData _getIcon() {
-    switch (subject.iconName) {
-      case 'science': return Icons.science_rounded;
-      case 'calculate': return Icons.calculate_rounded;
-      case 'history_edu': return Icons.history_edu_rounded;
-      case 'language': return Icons.language_rounded;
-      case 'computer': return Icons.computer_rounded;
-      default: return Icons.book_rounded;
-    }
-  }
-
-  Color _getColor() {
-    final colors = [
-      Colors.indigo.shade400,
-      Colors.teal.shade400,
-      Colors.green.shade400,
-      Colors.orange.shade400,
-      Colors.red.shade400,
-    ];
-    return colors[subject.colorIndex % colors.length];
-  }
-
   String _formatDuration(int seconds) {
     if (seconds == 0) return '0m study time';
     final hours = seconds ~/ 3600;
@@ -122,7 +100,7 @@ class _SubjectCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final baseColor = _getColor();
+    final baseColor = subject.displayColor;
     final statsAsync = ref.watch(subjectStatsProvider(subject.id));
     
     final progress = statsAsync.when(
@@ -157,7 +135,7 @@ class _SubjectCard extends ConsumerWidget {
           children: [
             Padding(
               padding: const EdgeInsets.all(14),
-              child: Icon(_getIcon(), color: baseColor, size: 32),
+              child: Icon(subject.displayIcon, color: baseColor, size: 32),
             ),
             const SizedBox(width: 16),
             Expanded(

@@ -7,6 +7,7 @@ import '../../../data/repositories/topic_repository.dart';
 import '../../../data/repositories/section_repository.dart';
 import '../../../data/repositories/subject_repository.dart';
 import '../../../data/repositories/daily_summary_repository.dart';
+import '../../../data/models/subject.dart';
 import '../providers/home_providers.dart';
 import '../providers/notification_providers.dart';
 import '../../auth/services/auth_service.dart';
@@ -397,43 +398,52 @@ class HomeScreen extends ConsumerWidget {
                     final sectionAsync = ref.watch(sectionFutureProvider(t.sectionId));
                     return sectionAsync.when(
                       data: (s) {
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 16.0),
-                          child: Row(
-                            children: [
-                              Padding(
-                                padding: const EdgeInsets.all(8),
-                                child: Icon(Icons.science_rounded, color: Colors.indigo.shade400, size: 24),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      s?.name ?? 'Section',
-                                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                        if (s == null) return const SizedBox.shrink();
+                        final subjectAsync = ref.watch(subjectFutureProvider(s.subjectId));
+                        return subjectAsync.when(
+                          data: (subject) {
+                            if (subject == null) return const SizedBox.shrink();
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 16.0),
+                              child: Row(
+                                children: [
+                                  Padding(
+                                    padding: const EdgeInsets.all(8),
+                                    child: Icon(subject.displayIcon, color: subject.displayColor, size: 24),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          s.name,
+                                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                                        ),
+                                        Text(
+                                          t.name,
+                                          style: TextStyle(color: Colors.grey.shade600, fontSize: 11),
+                                        ),
+                                      ],
                                     ),
-                                    Text(
-                                      t.name,
-                                      style: TextStyle(color: Colors.grey.shade600, fontSize: 11),
-                                    ),
-                                  ],
-                                ),
+                                  ),
+                                  Text(
+                                    session.activityType.name,
+                                    style: TextStyle(color: Colors.grey.shade600, fontSize: 11),
+                                  ),
+                                  const SizedBox(width: 16),
+                                  Text(
+                                    '${duration}m',
+                                    style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Icon(Icons.check_circle, color: Colors.green.shade400, size: 16),
+                                ],
                               ),
-                              Text(
-                                session.activityType.name,
-                                style: TextStyle(color: Colors.grey.shade600, fontSize: 11),
-                              ),
-                              const SizedBox(width: 16),
-                              Text(
-                                '${duration}m',
-                                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
-                              ),
-                              const SizedBox(width: 12),
-                              Icon(Icons.check_circle, color: Colors.green.shade400, size: 16),
-                            ],
-                          ),
+                            );
+                          },
+                          loading: () => const SizedBox.shrink(),
+                          error: (_, __) => const SizedBox.shrink(),
                         );
                       },
                       loading: () => const SizedBox.shrink(),

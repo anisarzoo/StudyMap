@@ -73,6 +73,7 @@ class _TopicDetailScreenState extends ConsumerState<TopicDetailScreen> with Sing
 
                   return Container(
                     width: double.infinity,
+                    height: double.infinity,
                     decoration: const BoxDecoration(
                       color: Color(0xFFFAFAFA),
                       borderRadius: BorderRadius.vertical(top: Radius.circular(32)),

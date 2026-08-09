@@ -53,6 +53,7 @@ class SubjectDetailScreen extends ConsumerWidget {
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       body: Container(
         width: double.infinity,
+        height: double.infinity,
         decoration: const BoxDecoration(
           color: Color(0xFFFAFAFA),
           borderRadius: BorderRadius.vertical(top: Radius.circular(32)),

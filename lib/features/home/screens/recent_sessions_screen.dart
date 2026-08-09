@@ -119,11 +119,11 @@ class RecentSessionsScreen extends ConsumerWidget {
                               );
                             },
                             loading: () => const SizedBox.shrink(),
-                            error: (_, __) => const SizedBox.shrink(),
+                            error: (e, st) => const SizedBox.shrink(),
                           );
                         },
                         loading: () => const SizedBox.shrink(),
-                        error: (_, __) => const SizedBox.shrink(),
+                        error: (e, st) => const SizedBox.shrink(),
                       );
                     },
                     loading: () => const SizedBox.shrink(),

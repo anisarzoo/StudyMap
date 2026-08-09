@@ -12,6 +12,7 @@ import '../../features/reviews/screens/reviews_screen.dart';
 import '../../features/home/screens/home_screen.dart';
 import '../../features/home/screens/notifications_screen.dart';
 import '../../features/home/screens/recent_sessions_screen.dart';
+import '../../features/home/screens/todays_plan_screen.dart';
 import '../../features/settings/screens/more_screen.dart';
 import '../../features/settings/screens/profile_screen.dart';
 import '../../features/settings/screens/settings_screen.dart';
@@ -55,6 +56,11 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                     path: 'recent-sessions',
                     parentNavigatorKey: _rootNavigatorKey,
                     builder: (context, state) => const RecentSessionsScreen(),
+                  ),
+                  GoRoute(
+                    path: 'todays-plan',
+                    parentNavigatorKey: _rootNavigatorKey,
+                    builder: (context, state) => const TodaysPlanScreen(),
                   ),
                 ],
               ),

@@ -9,6 +9,7 @@ import '../../../data/repositories/subject_repository.dart';
 import '../../../data/repositories/daily_summary_repository.dart';
 import '../../../data/models/subject.dart';
 import '../providers/home_providers.dart';
+import '../providers/todays_plan_provider.dart';
 import '../providers/notification_providers.dart';
 import '../../auth/services/auth_service.dart';
 import '../../settings/providers/settings_provider.dart';
@@ -118,13 +119,20 @@ class HomeScreen extends ConsumerWidget {
                   ),
                   const SizedBox(width: 16),
                   Expanded(
-                    child: _buildInfoCard(
-                      context: context,
-                      title: 'Today\'s Plan',
-                      subtitle1: 'Feature',
-                      subtitle2: 'coming soon',
-                      icon: Icons.format_list_bulleted_rounded,
-                      iconColor: Colors.green.shade400,
+                    child: Consumer(
+                      builder: (context, ref, _) {
+                        final planAsync = ref.watch(todaysPlanProvider);
+                        final count = planAsync.value?.length ?? 0;
+                        return _buildInfoCard(
+                          context: context,
+                          title: 'Today\'s Plan',
+                          subtitle1: count > 0 ? '$count items' : 'All caught up!',
+                          subtitle2: 'to study',
+                          icon: Icons.format_list_bulleted_rounded,
+                          iconColor: Colors.green.shade400,
+                          onTap: () => context.push('/home/todays-plan'),
+                        );
+                      }
                     ),
                   ),
                 ],
@@ -336,15 +344,18 @@ class HomeScreen extends ConsumerWidget {
     required String subtitle2,
     required IconData icon,
     required Color iconColor,
+    VoidCallback? onTap,
   }) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardTheme.color,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.grey.shade200),
-      ),
-      child: Column(
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Theme.of(context).cardTheme.color,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: Colors.grey.shade200),
+        ),
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
@@ -367,7 +378,8 @@ class HomeScreen extends ConsumerWidget {
               ),
             ],
           ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -443,15 +455,15 @@ class HomeScreen extends ConsumerWidget {
                             );
                           },
                           loading: () => const SizedBox.shrink(),
-                          error: (_, __) => const SizedBox.shrink(),
+                          error: (e, st) => const SizedBox.shrink(),
                         );
                       },
                       loading: () => const SizedBox.shrink(),
-                      error: (_, stack) => const SizedBox.shrink(),
+                      error: (e, st) => const SizedBox.shrink(),
                     );
                   },
                   loading: () => const SizedBox.shrink(),
-                  error: (_, stack) => const SizedBox.shrink(),
+                  error: (e, st) => const SizedBox.shrink(),
                 );
               },
             );

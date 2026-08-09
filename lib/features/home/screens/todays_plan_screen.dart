@@ -29,7 +29,7 @@ class TodaysPlanScreen extends ConsumerWidget {
           if (topics.isEmpty) {
             return const Center(
               child: Text(
-                'You\'re all caught up for today! 🎉',
+                'You\'re all caught up for today!',
                 style: TextStyle(fontSize: 16, color: Colors.grey),
               ),
             );

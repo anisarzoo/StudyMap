@@ -49,7 +49,11 @@ class FocusScreen extends ConsumerWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.music_note, color: Colors.white),
-            onPressed: () {},
+            onPressed: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Focus sounds coming soon!')),
+              );
+            },
           ),
         ],
       ),

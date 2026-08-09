@@ -99,13 +99,19 @@ class HomeScreen extends ConsumerWidget {
               Row(
                 children: [
                   Expanded(
-                    child: _buildInfoCard(
-                      context: context,
-                      title: 'Reviews Due',
-                      subtitle1: '3 topics',
-                      subtitle2: '24 flashcards',
-                      icon: Icons.checklist_rtl_rounded,
-                      iconColor: Colors.purple.shade400,
+                    child: Consumer(
+                      builder: (context, ref, _) {
+                        final topicsCount = ref.watch(dueReviewsCountProvider).value ?? 0;
+                        final cardsCount = ref.watch(dueFlashcardsCountProvider).value ?? 0;
+                        return _buildInfoCard(
+                          context: context,
+                          title: 'Reviews Due',
+                          subtitle1: '$topicsCount topics',
+                          subtitle2: '$cardsCount flashcards',
+                          icon: Icons.checklist_rtl_rounded,
+                          iconColor: Colors.purple.shade400,
+                        );
+                      }
                     ),
                   ),
                   const SizedBox(width: 16),
@@ -113,8 +119,8 @@ class HomeScreen extends ConsumerWidget {
                     child: _buildInfoCard(
                       context: context,
                       title: 'Today\'s Plan',
-                      subtitle1: '3 tasks',
-                      subtitle2: '2 remaining',
+                      subtitle1: 'Feature',
+                      subtitle2: 'coming soon',
                       icon: Icons.format_list_bulleted_rounded,
                       iconColor: Colors.green.shade400,
                     ),

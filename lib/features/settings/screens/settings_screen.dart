@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/settings_provider.dart';
 import '../../../core/services/backup_service.dart';
+import '../../../core/services/notification_service.dart';
 import '../../../app/theme/app_colors.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -100,7 +101,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               value: settings.dailyRemindersEnabled,
               activeTrackColor: AppColors.primary.withValues(alpha: 0.5),
               activeThumbColor: AppColors.primary,
-              onChanged: (bool value) {
+              onChanged: (bool value) async {
+                if (value) {
+                  await NotificationService().requestPermissions();
+                }
                 settingsNotifier.updateDailyRemindersEnabled(value);
               },
             ),

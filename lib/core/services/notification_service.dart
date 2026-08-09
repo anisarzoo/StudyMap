@@ -30,8 +30,6 @@ class NotificationService {
     await flutterLocalNotificationsPlugin.initialize(
       settings: initializationSettings,
     );
-    
-    await requestPermissions();
   }
 
   Future<void> requestPermissions() async {

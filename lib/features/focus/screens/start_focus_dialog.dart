@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/enums/study_activity_type.dart';
 import '../../../core/enums/topic_status.dart';
+import '../../../core/services/notification_service.dart';
 import '../../../data/repositories/topic_repository.dart';
 import '../../../data/repositories/section_repository.dart';
 import '../../../data/repositories/study_session_repository.dart';
@@ -77,6 +78,9 @@ class _StartFocusDialogState extends ConsumerState<StartFocusDialog> {
     final sessionWithTarget = session.copyWith(targetDurationSeconds: _selectedDuration);
 
     await ref.read(timerProvider.notifier).startSession(sessionWithTarget);
+    
+    // Request permission to show the timer completion notification
+    await NotificationService().requestPermissions();
     
     // Automatically set the topic status to inProgress if it was notStarted
     if (topic.status == TopicStatus.notStarted) {

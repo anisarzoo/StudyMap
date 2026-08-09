@@ -236,15 +236,16 @@ class HomeScreen extends ConsumerWidget {
   }
 
   Widget _buildNextUpCard(BuildContext context, WidgetRef ref) {
-    final sessionAsync = ref.watch(nextUpSessionProvider);
-    return sessionAsync.when(
-      data: (sessionData) {
-        if (sessionData == null) {
+    final recommendationAsync = ref.watch(recommendationProvider);
+    return recommendationAsync.when(
+      data: (recommendation) {
+        if (recommendation == null) {
           return const SizedBox.shrink();
         }
         return _NextUpCard(
-          topicId: sessionData.topicId,
-          activityName: sessionData.activityType.name,
+          topicId: recommendation.topicId,
+          activityName: recommendation.activityName,
+          reason: recommendation.reason,
         );
       },
       loading: () => const Center(child: CircularProgressIndicator()),
@@ -388,8 +389,9 @@ class HomeScreen extends ConsumerWidget {
 class _NextUpCard extends ConsumerWidget {
   final String topicId;
   final String activityName;
+  final String reason;
 
-  const _NextUpCard({required this.topicId, required this.activityName});
+  const _NextUpCard({required this.topicId, required this.activityName, required this.reason});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -425,9 +427,9 @@ class _NextUpCard extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'NEXT UP',
-                        style: TextStyle(color: Colors.white70, fontSize: 10, letterSpacing: 1.5, fontWeight: FontWeight.bold),
+                       Text(
+                        reason,
+                        style: const TextStyle(color: Colors.white70, fontSize: 10, letterSpacing: 1.5, fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(height: 12),
                       Row(

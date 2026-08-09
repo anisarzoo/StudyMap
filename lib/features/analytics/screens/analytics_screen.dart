@@ -5,7 +5,9 @@ import 'package:intl/intl.dart';
 
 import '../providers/analytics_providers.dart';
 import '../../../data/models/daily_study_summary.dart';
+import '../../../data/models/subject.dart';
 import '../../../app/theme/app_colors.dart';
+import '../../subjects/providers/subject_provider.dart';
 
 class AnalyticsScreen extends ConsumerStatefulWidget {
   const AnalyticsScreen({super.key});
@@ -15,76 +17,76 @@ class AnalyticsScreen extends ConsumerStatefulWidget {
 }
 
 class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
-  String _selectedTab = '30 Days';
-
   @override
   Widget build(BuildContext context) {
-    final weeklyAsync = ref.watch(weeklySummariesProvider);
+    final state = ref.watch(analyticsProvider);
+    final selectedTab = ref.watch(selectedAnalyticsTabProvider);
+    final subjectsAsync = ref.watch(subjectsProvider);
 
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
-        centerTitle: true,
+        centerTitle: false,
         title: const Text(
           'Analytics',
-          style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold, fontSize: 18),
+          style: TextStyle(color: Colors.black87, fontWeight: FontWeight.w500, fontSize: 24),
         ),
         iconTheme: const IconThemeData(color: Colors.black87),
       ),
-      body: weeklyAsync.when(
-        data: (summaries) {
+      body: subjectsAsync.when(
+        data: (subjects) {
+          if (state.isLoading && state.dailySummaries.isEmpty) {
+            return const Center(child: CircularProgressIndicator());
+          }
           return SingleChildScrollView(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildTabs(),
+                _buildTabs(selectedTab),
                 const SizedBox(height: 24),
-                _buildStudyTimeSection(summaries),
+                _buildStudyTimeSection(state, selectedTab),
                 const SizedBox(height: 32),
-                _buildTimeBySubject(),
+                _buildTimeBySubject(state, subjects),
                 const SizedBox(height: 48),
               ],
             ),
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, stack) => const Center(child: Text('Error loading analytics')),
+        error: (err, stack) => const Center(child: Text('Error loading analytics')),
       ),
     );
   }
 
-  Widget _buildTabs() {
+  Widget _buildTabs(String selectedTab) {
     final tabs = ['7 Days', '30 Days', '90 Days', 'All Time'];
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: tabs.map((tab) {
-          final isActive = _selectedTab == tab;
+          final isSelected = tab == selectedTab;
           return GestureDetector(
-            onTap: () => setState(() => _selectedTab = tab),
-            child: Column(
-              children: [
-                Text(
-                  tab,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
-                    color: isActive ? AppColors.primary : Colors.grey.shade500,
-                  ),
+            onTap: () {
+              ref.read(selectedAnalyticsTabProvider.notifier).state = tab;
+            },
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              decoration: BoxDecoration(
+                color: isSelected ? Colors.black87 : Colors.grey.shade100,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                tab,
+                style: TextStyle(
+                  color: isSelected ? Colors.white : Colors.grey.shade600,
+                  fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                  fontSize: 13,
                 ),
-                const SizedBox(height: 8),
-                if (isActive)
-                  Container(
-                    height: 2,
-                    width: 40,
-                    color: AppColors.primary,
-                  )
-                else
-                  const SizedBox(height: 2),
-              ],
+              ),
             ),
           );
         }).toList(),
@@ -92,18 +94,15 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
     );
   }
 
-  Widget _buildStudyTimeSection(List<DailyStudySummary> summaries) {
-    int totalSeconds = 0;
-    int totalSessions = 0;
-    for (var s in summaries) {
-      totalSeconds += s.totalStudySeconds;
-      totalSessions += s.sessionsCompleted;
-    }
-    final h = totalSeconds ~/ 3600;
-    final m = (totalSeconds % 3600) ~/ 60;
-    final avgSeconds = summaries.isNotEmpty ? totalSeconds ~/ summaries.length : 0;
-    final avgH = avgSeconds ~/ 3600;
-    final avgM = (avgSeconds % 3600) ~/ 60;
+  Widget _buildStudyTimeSection(dynamic state, String selectedTab) {
+    final h = state.totalTimeSeconds ~/ 3600;
+    final m = (state.totalTimeSeconds % 3600) ~/ 60;
+    
+    final avgH = state.averageDaySeconds ~/ 3600;
+    final avgM = (state.averageDaySeconds % 3600) ~/ 60;
+    
+    final longH = state.longestDaySeconds ~/ 3600;
+    final longM = (state.longestDaySeconds % 3600) ~/ 60;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -112,7 +111,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
         children: [
           const Text('Study Time', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
           const SizedBox(height: 4),
-          Text('$_selectedTab Total', style: TextStyle(color: Colors.grey.shade500, fontSize: 13)),
+          Text('$selectedTab Total', style: TextStyle(color: Colors.grey.shade500, fontSize: 13)),
           const SizedBox(height: 8),
           Text(
             '${h}h ${m}m',
@@ -121,15 +120,15 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
           const SizedBox(height: 24),
           SizedBox(
             height: 180,
-            child: _buildLineChart(summaries),
+            child: _buildLineChart(state.dailySummaries, selectedTab),
           ),
           const SizedBox(height: 24),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               _buildStatMetric('Daily Average', '${avgH}h ${avgM}m'),
-              _buildStatMetric('Longest Day', '3h 45m'), // mock
-              _buildStatMetric('Sessions', '$totalSessions'),
+              _buildStatMetric('Longest Day', '${longH}h ${longM}m'),
+              _buildStatMetric('Sessions', '${state.totalSessions}'),
             ],
           ),
         ],
@@ -148,23 +147,30 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
     );
   }
 
-  Widget _buildLineChart(List<DailyStudySummary> summaries) {
+  Widget _buildLineChart(List<DailyStudySummary> summaries, String selectedTab) {
+    int days = 7;
+    if (selectedTab == '30 Days') days = 30;
+    if (selectedTab == '90 Days') days = 90;
+    if (selectedTab == 'All Time') days = 365;
+
     final now = DateTime.now();
     final startOfToday = DateTime(now.year, now.month, now.day);
     final List<FlSpot> spots = [];
     double maxY = 0;
 
-    for (int i = 0; i < 7; i++) {
-      final date = startOfToday.subtract(Duration(days: 6 - i));
+    for (int i = 0; i < days; i++) {
+      final date = startOfToday.subtract(Duration(days: (days - 1) - i));
       final summary = summaries.cast<DailyStudySummary?>().firstWhere(
             (s) => s?.date.year == date.year && s?.date.month == date.month && s?.date.day == date.day,
             orElse: () => null,
           );
-      final hours = (summary?.totalStudySeconds ?? 0) / 3600.0;
+
+      final hours = summary != null ? summary.totalStudySeconds / 3600.0 : 0.0;
       if (hours > maxY) maxY = hours;
       spots.add(FlSpot(i.toDouble(), hours));
     }
-    maxY = maxY < 1 ? 1 : maxY * 1.2;
+
+    if (maxY == 0) maxY = 1;
 
     return LineChart(
       LineChartData(
@@ -175,16 +181,16 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
           getDrawingHorizontalLine: (value) => FlLine(color: Colors.grey.shade200, strokeWidth: 1),
         ),
         titlesData: FlTitlesData(
-          show: true,
           rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
           topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
           bottomTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
               reservedSize: 22,
-              interval: 1,
+              interval: days / 4 > 0 ? days / 4 : 1,
               getTitlesWidget: (value, meta) {
-                final date = startOfToday.subtract(Duration(days: 6 - value.toInt()));
+                if (value < 0 || value >= days) return const SizedBox();
+                final date = startOfToday.subtract(Duration(days: (days - 1) - value.toInt()));
                 return Padding(
                   padding: const EdgeInsets.only(top: 8.0),
                   child: Text(
@@ -209,9 +215,9 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
         ),
         borderData: FlBorderData(show: false),
         minX: 0,
-        maxX: 6,
+        maxX: days - 1.0,
         minY: 0,
-        maxY: maxY,
+        maxY: maxY * 1.2,
         lineBarsData: [
           LineChartBarData(
             spots: spots,
@@ -219,7 +225,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
             color: AppColors.primary,
             barWidth: 3,
             isStrokeCapRound: true,
-            dotData: const FlDotData(show: true),
+            dotData: FlDotData(show: days <= 30),
             belowBarData: BarAreaData(
               show: true,
               gradient: LinearGradient(
@@ -237,7 +243,61 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
     );
   }
 
-  Widget _buildTimeBySubject() {
+  Widget _buildTimeBySubject(dynamic state, List<Subject> subjects) {
+    if (state.timeBySubjectId.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 20),
+        child: Text('No subject data for this period.'),
+      );
+    }
+
+    // Prepare pie chart sections
+    final sections = <PieChartSectionData>[];
+    final legendItems = <Widget>[];
+
+    final colors = [
+      Colors.indigo.shade400,
+      Colors.teal.shade400,
+      Colors.orange.shade400,
+      Colors.red.shade400,
+      Colors.purple.shade400,
+      Colors.blue.shade400,
+    ];
+
+    int colorIndex = 0;
+    
+    // Convert to list to sort by time
+    final entries = state.timeBySubjectId.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value)); // descending
+      
+    final totalSec = state.totalTimeSeconds;
+    
+    for (final entry in entries) {
+      if (entry.value == 0) continue;
+      
+      final subjectId = entry.key;
+      final subject = subjects.firstWhere((s) => s.id == subjectId, orElse: () => Subject(id: '', name: 'Unknown', colorIndex: 0, iconName: '', sortOrder: 0, isArchived: false, createdAt: DateTime.now(), updatedAt: DateTime.now()));
+      
+      final color = colors[colorIndex % colors.length];
+      colorIndex++;
+      
+      final percentage = (entry.value / totalSec) * 100;
+      
+      sections.add(
+        PieChartSectionData(
+          color: color,
+          value: percentage,
+          title: '',
+          radius: 20,
+        ),
+      );
+      
+      legendItems.add(_buildSubjectLegend(color, subject.name, '${percentage.toStringAsFixed(1)}%'));
+      legendItems.add(const SizedBox(height: 12));
+    }
+
+    final h = totalSec ~/ 3600;
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Column(
@@ -257,19 +317,14 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                       PieChartData(
                         sectionsSpace: 2,
                         centerSpaceRadius: 40,
-                        sections: [
-                          PieChartSectionData(color: Colors.indigo.shade400, value: 45, title: '', radius: 20),
-                          PieChartSectionData(color: Colors.teal.shade400, value: 25, title: '', radius: 20),
-                          PieChartSectionData(color: Colors.green.shade400, value: 20, title: '', radius: 20),
-                          PieChartSectionData(color: Colors.orange.shade400, value: 10, title: '', radius: 20),
-                        ],
+                        sections: sections,
                       ),
                     ),
-                    const Column(
+                    Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text('42h', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-                        Text('Total', style: TextStyle(fontSize: 10, color: Colors.grey)),
+                        Text('${h}h', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                        const Text('Total', style: TextStyle(fontSize: 10, color: Colors.grey)),
                       ],
                     ),
                   ],
@@ -278,15 +333,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
               const SizedBox(width: 32),
               Expanded(
                 child: Column(
-                  children: [
-                    _buildSubjectLegend(Colors.indigo.shade400, 'Physics', '45%'),
-                    const SizedBox(height: 12),
-                    _buildSubjectLegend(Colors.teal.shade400, 'Chemistry', '25%'),
-                    const SizedBox(height: 12),
-                    _buildSubjectLegend(Colors.green.shade400, 'Biology', '20%'),
-                    const SizedBox(height: 12),
-                    _buildSubjectLegend(Colors.orange.shade400, 'Math', '10%'),
-                  ],
+                  children: legendItems,
                 ),
               ),
             ],

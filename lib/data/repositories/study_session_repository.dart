@@ -97,6 +97,21 @@ class StudySessionRepository {
     return rows.map(_mapRowToDomain).toList();
   }
 
+  Future<List<domain.StudySession>> getCompletedSessionsByDateRange(DateTime? startDate) async {
+    var query = _db.select(_db.studySessions)
+      ..where((t) => t.status.equals(StudySessionStatus.completed.index));
+      
+    if (startDate != null) {
+      final startOfDay = DateTime(startDate.year, startDate.month, startDate.day);
+      query = query..where((t) => t.endedAt.isBiggerOrEqualValue(startOfDay));
+    }
+    
+    query = query..orderBy([(t) => drift.OrderingTerm(expression: t.endedAt, mode: drift.OrderingMode.desc)]);
+    
+    final rows = await query.get();
+    return rows.map(_mapRowToDomain).toList();
+  }
+
   domain.StudySession _mapRowToDomain(dynamic row) {
     return domain.StudySession(
       id: row.id,

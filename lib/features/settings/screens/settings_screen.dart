@@ -198,6 +198,70 @@ class SettingsScreen extends ConsumerWidget {
                 }
               },
             ),
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              leading: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.red.shade50,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(Icons.cloud_upload_rounded, color: Colors.red.shade400, size: 20),
+              ),
+              title: const Text('Import Data', style: TextStyle(fontWeight: FontWeight.w500)),
+              subtitle: Text('Restore from backup file', style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
+              trailing: const Icon(Icons.chevron_right, color: Colors.black26),
+              onTap: () async {
+                final confirm = await showDialog<bool>(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    title: const Text('Import Data?'),
+                    content: const Text('This will PERMANENTLY overwrite all your current data with the backup file. This cannot be undone. \n\nYou will need to restart the app after a successful import.'),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.of(context).pop(false),
+                        child: const Text('Cancel'),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.of(context).pop(true),
+                        style: TextButton.styleFrom(foregroundColor: Colors.red),
+                        child: const Text('Import & Overwrite'),
+                      ),
+                    ],
+                  ),
+                );
+
+                if (confirm != true) return;
+
+                if (!context.mounted) return;
+
+                try {
+                  final success = await ref.read(backupServiceProvider).importDatabase();
+                  if (success && context.mounted) {
+                    showDialog(
+                      context: context,
+                      barrierDismissible: false,
+                      builder: (context) => AlertDialog(
+                        title: const Text('Import Successful 🎉'),
+                        content: const Text('Your data has been restored. Please force close and restart StudyMap to load your data.'),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.of(context).pop(),
+                            child: const Text('OK'),
+                          ),
+                        ],
+                      ),
+                    );
+                  }
+                } catch (e) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Error: $e')),
+                    );
+                  }
+                }
+              },
+            ),
           ]),
         ],
       ),

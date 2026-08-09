@@ -56,6 +56,23 @@ class DailySummaryRepository {
             )).toList());
   }
 
+  Stream<List<domain.DailyStudySummary>> watchSummariesByDateRange(DateTime? startDate) {
+    var query = _db.select(_db.dailyStudySummaries);
+    if (startDate != null) {
+      final start = DateTime(startDate.year, startDate.month, startDate.day);
+      query = query..where((t) => t.date.isBiggerOrEqualValue(start));
+    }
+    query = query..orderBy([(t) => drift.OrderingTerm(expression: t.date)]);
+    
+    return query.watch().map((rows) => rows.map((row) => domain.DailyStudySummary(
+          id: row.id,
+          date: row.date,
+          totalStudySeconds: row.totalStudySeconds,
+          sessionsCompleted: row.sessionsCompleted,
+          flashcardsReviewed: row.flashcardsReviewed,
+        )).toList());
+  }
+
   Future<void> addStudyTime(DateTime date, int seconds) async {
     final startOfDay = DateTime(date.year, date.month, date.day);
     

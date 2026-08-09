@@ -80,4 +80,21 @@ class TopicRepository {
       updatedAt: row.updatedAt,
     );
   }
+
+  Future<List<domain.Topic>> getInProgressTopics() async {
+    final rows = await (_db.select(_db.topics)
+          ..where((tbl) => tbl.status.equals(TopicStatus.inProgress.index))
+          ..orderBy([(t) => drift.OrderingTerm(expression: t.updatedAt, mode: drift.OrderingMode.desc)]))
+        .get();
+
+    return rows.map((row) => domain.Topic(
+      id: row.id,
+      sectionId: row.sectionId,
+      name: row.name,
+      status: TopicStatus.values[row.status],
+      sortOrder: row.sortOrder,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+    )).toList();
+  }
 }

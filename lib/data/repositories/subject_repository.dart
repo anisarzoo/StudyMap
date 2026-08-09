@@ -84,6 +84,24 @@ class SubjectRepository {
         ));
   }
 
+  Future<void> updateSubjectOrders(List<domain.Subject> orderedSubjects) async {
+    await _db.batch((batch) {
+      for (int i = 0; i < orderedSubjects.length; i++) {
+        final subject = orderedSubjects[i].copyWith(sortOrder: i);
+        batch.replace(_db.subjects, SubjectsCompanion.insert(
+          id: subject.id,
+          name: subject.name,
+          colorIndex: subject.colorIndex,
+          iconName: subject.iconName,
+          sortOrder: subject.sortOrder,
+          isArchived: drift.Value(subject.isArchived),
+          createdAt: subject.createdAt,
+          updatedAt: subject.updatedAt,
+        ));
+      }
+    });
+  }
+
   Stream<domain.Subject?> watchSubject(String id) {
     return (_db.select(_db.subjects)..where((t) => t.id.equals(id)))
         .watchSingleOrNull()

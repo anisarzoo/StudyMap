@@ -213,6 +213,7 @@ class _StartFocusDialogState extends ConsumerState<StartFocusDialog> {
                   _buildDurationChip(25 * 60, '25m'),
                   _buildDurationChip(45 * 60, '45m'),
                   _buildDurationChip(60 * 60, '60m'),
+                  _buildCustomDurationChip(),
                 ],
               ),
               
@@ -280,6 +281,101 @@ class _StartFocusDialogState extends ConsumerState<StartFocusDialog> {
         side: BorderSide(color: isSelected ? AppColors.primary : Theme.of(context).dividerColor.withValues(alpha: 0.5)),
       ),
       onSelected: (_) => setState(() => _selectedDuration = duration),
+    );
+  }
+
+  Widget _buildCustomDurationChip() {
+    final isCustomSelected = _selectedDuration != null && 
+        _selectedDuration != 15 * 60 && 
+        _selectedDuration != 25 * 60 && 
+        _selectedDuration != 45 * 60 && 
+        _selectedDuration != 60 * 60;
+
+    String label = isCustomSelected ? '${_selectedDuration! ~/ 60}m' : 'Custom';
+    
+    return ActionChip(
+      label: Text(label, style: TextStyle(color: isCustomSelected ? Colors.white : Theme.of(context).textTheme.bodyMedium?.color, fontWeight: FontWeight.bold)),
+      backgroundColor: isCustomSelected ? AppColors.primary : Colors.transparent,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: isCustomSelected ? AppColors.primary : Theme.of(context).dividerColor.withValues(alpha: 0.5)),
+      ),
+      onPressed: () async {
+        final val = await _showCustomDurationDialog();
+        if (val != null) {
+          setState(() {
+            _selectedDuration = val * 60;
+          });
+        }
+      },
+    );
+  }
+
+  Future<int?> _showCustomDurationDialog() async {
+    final controller = TextEditingController();
+    return showDialog<int>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: const Text('Custom Duration', style: TextStyle(fontWeight: FontWeight.bold)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Enter duration in minutes:', style: TextStyle(fontSize: 14, color: Theme.of(context).textTheme.bodyMedium?.color?.withValues(alpha: 0.8))),
+            const SizedBox(height: 16),
+            TextField(
+              controller: controller,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                hintText: 'e.g. 90',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: Theme.of(context).dividerColor),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: Theme.of(context).dividerColor),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(color: AppColors.primary, width: 2),
+                ),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              ),
+              autofocus: true,
+            ),
+          ],
+        ),
+        actionsPadding: const EdgeInsets.only(left: 24, right: 24, bottom: 24, top: 8),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context), 
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            ),
+            child: const Text('Cancel', style: TextStyle(fontWeight: FontWeight.bold))
+          ),
+          ElevatedButton(
+            onPressed: () {
+              final val = int.tryParse(controller.text);
+              if (val != null && val > 0) {
+                Navigator.pop(context, val);
+              }
+            }, 
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+              elevation: 0,
+            ),
+            child: const Text('Set', style: TextStyle(fontWeight: FontWeight.bold))
+          ),
+        ],
+      ),
     );
   }
 }

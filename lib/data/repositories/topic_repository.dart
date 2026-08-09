@@ -138,4 +138,22 @@ class TopicRepository {
   Future<void> deleteTopic(String id) async {
     await (_db.delete(_db.topics)..where((t) => t.id.equals(id))).go();
   }
+
+  Future<void> updateTopicOrders(List<domain.Topic> orderedTopics) async {
+    await _db.batch((batch) {
+      for (int i = 0; i < orderedTopics.length; i++) {
+        final topic = orderedTopics[i].copyWith(sortOrder: i);
+        batch.replace(_db.topics, TopicsCompanion.insert(
+          id: topic.id,
+          sectionId: topic.sectionId,
+          name: topic.name,
+          status: topic.status.index,
+          notes: drift.Value(topic.notes),
+          sortOrder: topic.sortOrder,
+          createdAt: topic.createdAt,
+          updatedAt: topic.updatedAt,
+        ));
+      }
+    });
+  }
 }

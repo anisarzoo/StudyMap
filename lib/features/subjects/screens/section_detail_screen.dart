@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../data/repositories/section_repository.dart';
+import '../../../data/repositories/topic_repository.dart';
 import '../providers/topic_provider.dart';
 import '../providers/section_stats_provider.dart';
 import '../../topics/providers/topic_stats_provider.dart';
@@ -126,14 +127,23 @@ class SectionDetailScreen extends ConsumerWidget {
                       child: Center(child: Text('No topics yet. Tap + Add Topic to get started.')),
                     );
                   }
-                  return ListView.builder(
+                  return ReorderableListView.builder(
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
                     padding: const EdgeInsets.only(left: 20, right: 20, bottom: 100),
                     itemCount: topics.length,
+                    onReorderItem: (oldIndex, newIndex) {
+                      final list = List<Topic>.from(topics);
+                      final item = list.removeAt(oldIndex);
+                      list.insert(newIndex, item);
+                      ref.read(topicRepositoryProvider).updateTopicOrders(list);
+                    },
                     itemBuilder: (context, index) {
                       final topic = topics[index];
-                      return _buildTopicCard(context, topic);
+                      return Container(
+                        key: ValueKey(topic.id),
+                        child: _buildTopicCard(context, topic),
+                      );
                     },
                   );
                 },

@@ -95,4 +95,20 @@ class SectionRepository {
   Future<void> deleteSection(String id) async {
     await (_db.delete(_db.sections)..where((t) => t.id.equals(id))).go();
   }
+
+  Future<void> updateSectionOrders(List<domain.Section> orderedSections) async {
+    await _db.batch((batch) {
+      for (int i = 0; i < orderedSections.length; i++) {
+        final section = orderedSections[i].copyWith(sortOrder: i);
+        batch.replace(_db.sections, SectionsCompanion.insert(
+          id: section.id,
+          subjectId: section.subjectId,
+          name: section.name,
+          sortOrder: section.sortOrder,
+          createdAt: section.createdAt,
+          updatedAt: section.updatedAt,
+        ));
+      }
+    });
+  }
 }

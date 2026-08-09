@@ -7,6 +7,7 @@ import '../providers/subject_provider.dart';
 import '../providers/subject_stats_provider.dart';
 import '../widgets/create_subject_dialog.dart';
 import '../../../data/models/subject.dart';
+import '../../../data/repositories/subject_repository.dart';
 
 
 class SubjectsScreen extends ConsumerWidget {
@@ -69,12 +70,21 @@ class SubjectsScreen extends ConsumerWidget {
               ),
             );
           }
-          return ListView.builder(
+          return ReorderableListView.builder(
             padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16),
             itemCount: subjects.length,
+            onReorderItem: (oldIndex, newIndex) {
+              final list = List<Subject>.from(subjects);
+              final item = list.removeAt(oldIndex);
+              list.insert(newIndex, item);
+              ref.read(subjectRepositoryProvider).updateSubjectOrders(list);
+            },
             itemBuilder: (context, index) {
               final subject = subjects[index];
-              return _SubjectCard(subject: subject);
+              return _SubjectCard(
+                key: ValueKey(subject.id),
+                subject: subject,
+              );
             },
           );
         },
@@ -88,7 +98,7 @@ class SubjectsScreen extends ConsumerWidget {
 class _SubjectCard extends ConsumerWidget {
   final Subject subject;
 
-  const _SubjectCard({required this.subject});
+  const _SubjectCard({super.key, required this.subject});
 
   String _formatDuration(int seconds) {
     if (seconds == 0) return '0m study time';

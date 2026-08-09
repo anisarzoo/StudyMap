@@ -6,6 +6,7 @@ import '../providers/section_provider.dart';
 import '../providers/section_stats_provider.dart';
 import '../providers/subject_stats_provider.dart';
 import '../../../data/repositories/subject_repository.dart';
+import '../../../data/repositories/section_repository.dart';
 import '../../../data/models/section.dart';
 import '../widgets/create_section_dialog.dart';
 import '../../../app/theme/app_colors.dart';
@@ -119,14 +120,24 @@ class SubjectDetailScreen extends ConsumerWidget {
                       child: Center(child: Text('No sections yet. Tap + Add Section to get started.', style: TextStyle())),
                     );
                   }
-                  return ListView.builder(
+                  return ReorderableListView.builder(
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
                     padding: const EdgeInsets.only(left: 20, right: 20, bottom: 100),
                     itemCount: sections.length,
+                    onReorderItem: (oldIndex, newIndex) {
+                      final list = List<Section>.from(sections);
+                      final item = list.removeAt(oldIndex);
+                      list.insert(newIndex, item);
+                      ref.read(sectionRepositoryProvider).updateSectionOrders(list);
+                    },
                     itemBuilder: (context, index) {
                       final section = sections[index];
-                      return _buildSectionCard(context, section, index);
+                      // Wrap _buildSectionCard in a widget with a key
+                      return Container(
+                        key: ValueKey(section.id),
+                        child: _buildSectionCard(context, section, index),
+                      );
                     },
                   );
                 },

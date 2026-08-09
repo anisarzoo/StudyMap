@@ -30,7 +30,7 @@ class ReviewsScreen extends ConsumerWidget {
         centerTitle: false,
         title: const Text(
           'Reviews Queue',
-          style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold, fontSize: 24),
+          style: TextStyle(color: Colors.black87, fontWeight: FontWeight.w500, fontSize: 24),
         ),
       ),
       body: reviewsAsync.when(

@@ -22,16 +22,12 @@ class HomeScreen extends ConsumerWidget {
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.menu, color: Colors.black87),
-          onPressed: () {},
+          icon: const Icon(Icons.search, color: Colors.black87),
+          onPressed: () {
+            context.push('/search');
+          },
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.search, color: Colors.black87),
-            onPressed: () {
-              context.push('/search');
-            },
-          ),
           Consumer(
             builder: (context, ref, child) {
               final unreadCount = ref.watch(unreadNotificationCountProvider).valueOrNull ?? 0;
@@ -71,8 +67,8 @@ class HomeScreen extends ConsumerWidget {
             children: [
               const SizedBox(height: 8),
               const Text(
-                'Good morning, Alex 👋',
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.black87),
+                'Good morning 👋',
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w500, color: Colors.black87),
               ),
               const SizedBox(height: 4),
               Text(

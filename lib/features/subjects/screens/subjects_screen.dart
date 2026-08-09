@@ -22,15 +22,15 @@ class SubjectsScreen extends ConsumerWidget {
         centerTitle: false,
         title: const Text(
           'Subjects',
-          style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold, fontSize: 24),
+          style: TextStyle(color: Colors.black87, fontWeight: FontWeight.w500, fontSize: 24),
+        ),
+        leading: IconButton(
+          icon: const Icon(Icons.search, color: Colors.black87),
+          onPressed: () {
+            context.push('/search');
+          },
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.search, color: Colors.black87),
-            onPressed: () {
-              context.push('/search');
-            },
-          ),
           IconButton(
             icon: Container(
               padding: const EdgeInsets.all(4),

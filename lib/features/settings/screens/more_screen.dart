@@ -15,7 +15,7 @@ class MoreScreen extends StatelessWidget {
         centerTitle: false,
         title: const Text(
           'More',
-          style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold, fontSize: 24),
+          style: TextStyle(color: Colors.black87, fontWeight: FontWeight.w500, fontSize: 24),
         ),
       ),
       body: ListView(

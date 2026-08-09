@@ -16,7 +16,8 @@ class AppTheme {
         surfaceContainerHighest: AppColors.backgroundLight,
       ),
       scaffoldBackgroundColor: AppColors.backgroundLight,
-      textTheme: GoogleFonts.interTextTheme(ThemeData.light().textTheme),
+      fontFamily: GoogleFonts.nunito().fontFamily,
+      textTheme: GoogleFonts.nunitoTextTheme(ThemeData.light().textTheme),
       cardTheme: CardThemeData(
         color: AppColors.surfaceLight,
         elevation: 2,
@@ -63,7 +64,8 @@ class AppTheme {
         surfaceContainerHighest: AppColors.backgroundDark,
       ),
       scaffoldBackgroundColor: AppColors.backgroundDark,
-      textTheme: GoogleFonts.interTextTheme(ThemeData.dark().textTheme),
+      fontFamily: GoogleFonts.nunito().fontFamily,
+      textTheme: GoogleFonts.nunitoTextTheme(ThemeData.dark().textTheme),
       cardTheme: CardThemeData(
         color: AppColors.surfaceDark,
         elevation: 2,

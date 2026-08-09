@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../core/enums/review_stage.dart';
 import '../../../core/enums/study_activity_type.dart';
 import '../../focus/screens/start_focus_dialog.dart';
 import '../../../data/repositories/review_schedule_repository.dart';
@@ -23,14 +24,14 @@ class ReviewsScreen extends ConsumerWidget {
     final reviewsAsync = ref.watch(allReviewsProvider);
 
     return Scaffold(
-      backgroundColor: Colors.grey.shade50,
+      
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: false,
         title: const Text(
           'Reviews Queue',
-          style: TextStyle(color: Colors.black87, fontWeight: FontWeight.w500, fontSize: 24),
+          style: TextStyle(fontWeight: FontWeight.w500, fontSize: 24),
         ),
       ),
       body: reviewsAsync.when(
@@ -116,7 +117,7 @@ class ReviewsScreen extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 8),
-          const Divider(height: 1, color: Colors.black12),
+          const Divider(height: 1),
         ],
       ),
     );
@@ -154,7 +155,7 @@ class _ReviewCard extends ConsumerWidget {
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
@@ -186,7 +187,7 @@ class _ReviewCard extends ConsumerWidget {
                 ),
               ),
               Text(
-                'Stage: ${review.currentStage.name}',
+                'Stage: ${review.currentStage.displayName}',
                 style: TextStyle(color: Colors.grey.shade500, fontSize: 12),
               ),
             ],
@@ -205,9 +206,7 @@ class _ReviewCard extends ConsumerWidget {
                         t.name,
                         style: const TextStyle(
                           fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black87,
-                        ),
+                          fontWeight: FontWeight.bold, ),
                       ),
                       const SizedBox(height: 4),
                       sectionAsync.when(

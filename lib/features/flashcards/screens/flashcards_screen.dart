@@ -18,11 +18,11 @@ class FlashcardsScreen extends ConsumerWidget {
     final subjectsAsync = ref.watch(subjectsProvider);
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        
         elevation: 0,
-        title: const Text('Flashcards', style: TextStyle(color: Colors.black87, fontWeight: FontWeight.w600)),
+        title: const Text('Flashcards', style: TextStyle(fontWeight: FontWeight.w600)),
         centerTitle: false,
         actions: [
           IconButton(
@@ -90,7 +90,7 @@ class FlashcardsScreen extends ConsumerWidget {
             ),
             
             const SizedBox(height: 32),
-            const Text('Subjects', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87)),
+            const Text('Subjects', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
             const SizedBox(height: 16),
             
             subjectsAsync.when(
@@ -98,7 +98,7 @@ class FlashcardsScreen extends ConsumerWidget {
                 if (subjects.isEmpty) {
                   return const Padding(
                     padding: EdgeInsets.symmetric(vertical: 24.0),
-                    child: Center(child: Text('No subjects yet. Create one to add flashcards.', style: TextStyle(color: Colors.black54))),
+                    child: Center(child: Text('No subjects yet. Create one to add flashcards.', style: TextStyle())),
                   );
                 }
                 return ListView.builder(
@@ -120,7 +120,7 @@ class FlashcardsScreen extends ConsumerWidget {
                         child: ListTile(
                           contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                           title: Text(subject.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                          trailing: const Icon(Icons.chevron_right, color: Colors.black26),
+                          trailing: const Icon(Icons.chevron_right),
                           onTap: () {
                             context.push('/subjects/${subject.id}');
                           },
@@ -177,7 +177,7 @@ class FlashcardsScreen extends ConsumerWidget {
             const SizedBox(height: 16),
             Text(
               value,
-              style: TextStyle(color: Colors.black87, fontSize: 28, fontWeight: FontWeight.bold),
+              style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 4),
             Text(

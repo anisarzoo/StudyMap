@@ -52,15 +52,15 @@ class _TopicNotesScreenState extends ConsumerState<TopicNotesScreen> {
     final topicAsync = ref.watch(topicFutureProvider(widget.topicId));
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black87),
+          icon: const Icon(Icons.arrow_back),
           onPressed: () => context.pop(),
         ),
-        title: const Text('Topic Notes', style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold)),
+        title: const Text('Topic Notes', style: TextStyle(fontWeight: FontWeight.bold)),
         actions: [
           if (_isSaving)
             const Padding(
@@ -99,9 +99,7 @@ class _TopicNotesScreenState extends ConsumerState<TopicNotesScreen> {
               ),
               style: const TextStyle(
                 fontSize: 16,
-                height: 1.5,
-                color: Colors.black87,
-              ),
+                height: 1.5, ),
             ),
           );
         },

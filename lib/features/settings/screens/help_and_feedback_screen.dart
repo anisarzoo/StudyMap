@@ -26,27 +26,29 @@ class HelpAndFeedbackScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.grey.shade50,
+      
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: false,
         title: const Text(
           'Help & Feedback',
-          style: TextStyle(color: Colors.black87, fontWeight: FontWeight.w500, fontSize: 20),
+          style: TextStyle(fontWeight: FontWeight.w500, fontSize: 20),
         ),
-        iconTheme: const IconThemeData(color: Colors.black87),
+        iconTheme: const IconThemeData(),
       ),
       body: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         children: [
           _buildSectionTitle('FAQs'),
           _buildItem(
+            context: context,
             icon: Icons.article_outlined,
             title: 'How to use StudyMap',
             onTap: () => _launchURL(context, 'https://studymap.app/help'),
           ),
           _buildItem(
+            context: context,
             icon: Icons.sync_rounded,
             title: 'Syncing your data',
             onTap: () => _launchURL(context, 'https://studymap.app/help/sync'),
@@ -54,12 +56,14 @@ class HelpAndFeedbackScreen extends StatelessWidget {
           const SizedBox(height: 24),
           _buildSectionTitle('Contact Us'),
           _buildItem(
+            context: context,
             icon: Icons.email_outlined,
             title: 'Email Support',
             subtitle: 'support@studymap.app',
             onTap: () => _launchURL(context, 'mailto:support@studymap.app?subject=StudyMap%20Support'),
           ),
           _buildItem(
+            context: context,
             icon: Icons.chat_bubble_outline_rounded,
             title: 'Send Feedback',
             subtitle: 'Tell us what you think',
@@ -68,11 +72,13 @@ class HelpAndFeedbackScreen extends StatelessWidget {
           const SizedBox(height: 24),
           _buildSectionTitle('Community'),
           _buildItem(
+            context: context,
             icon: Icons.forum_outlined,
             title: 'Join our Discord',
             onTap: () => _launchURL(context, 'https://discord.gg/studymap'),
           ),
           _buildItem(
+            context: context,
             icon: Icons.star_outline_rounded,
             title: 'Rate on App Store',
             onTap: () => _launchURL(context, 'https://studymap.app/rate'),
@@ -90,14 +96,13 @@ class HelpAndFeedbackScreen extends StatelessWidget {
         style: const TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.bold,
-          letterSpacing: 1.2,
-          color: Colors.black54,
-        ),
+          letterSpacing: 1.2, ),
       ),
     );
   }
 
   Widget _buildItem({
+    required BuildContext context,
     required IconData icon,
     required String title,
     String? subtitle,
@@ -106,7 +111,7 @@ class HelpAndFeedbackScreen extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -125,16 +130,16 @@ class HelpAndFeedbackScreen extends StatelessWidget {
             color: Colors.grey.shade100,
             borderRadius: BorderRadius.circular(10),
           ),
-          child: Icon(icon, color: Colors.black87, size: 20),
+          child: Icon(icon, size: 20),
         ),
         title: Text(
           title,
           style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 16),
         ),
         subtitle: subtitle != null
-            ? Text(subtitle, style: TextStyle(color: Colors.grey.shade600, fontSize: 13))
+            ? Text(subtitle, style: TextStyle( fontSize: 13))
             : null,
-        trailing: const Icon(Icons.chevron_right, color: Colors.black26),
+        trailing: const Icon(Icons.chevron_right),
       ),
     );
   }

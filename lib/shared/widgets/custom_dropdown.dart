@@ -25,9 +25,9 @@ class CustomDropdownFormField<T> extends StatelessWidget {
           constraints: BoxConstraints(
             maxHeight: MediaQuery.of(context).size.height * 0.6,
           ),
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          decoration: BoxDecoration(
+            color: Theme.of(context).cardTheme.color,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -37,7 +37,7 @@ class CustomDropdownFormField<T> extends StatelessWidget {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: Colors.grey.shade300,
+                  color: Theme.of(context).dividerColor,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -63,7 +63,7 @@ class CustomDropdownFormField<T> extends StatelessWidget {
                               child: DefaultTextStyle(
                                 style: TextStyle(
                                   fontSize: 16,
-                                  color: isSelected ? AppColors.primary : Colors.black87,
+                                  color: isSelected ? AppColors.primary : Theme.of(context).textTheme.bodyLarge?.color,
                                   fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                                 ),
                                 child: item.child,
@@ -103,24 +103,24 @@ class CustomDropdownFormField<T> extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         decoration: BoxDecoration(
-          color: Colors.grey.shade50,
+          color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.grey.shade200),
+          border: Border.all(color: Theme.of(context).dividerColor.withValues(alpha: 0.5)),
         ),
         child: Row(
           children: [
             Expanded(
               child: displayChild != null
                   ? DefaultTextStyle(
-                      style: const TextStyle(fontSize: 16, color: Colors.black87, fontWeight: FontWeight.w500),
+                      style: TextStyle(fontSize: 16, color: Theme.of(context).textTheme.bodyLarge?.color, fontWeight: FontWeight.w500),
                       child: displayChild,
                     )
                   : Text(
                       hint ?? '',
-                      style: TextStyle(fontSize: 16, color: Colors.grey.shade400, fontWeight: FontWeight.w500),
+                      style: TextStyle(fontSize: 16, color: Theme.of(context).textTheme.bodyMedium?.color?.withValues(alpha: 0.5), fontWeight: FontWeight.w500),
                     ),
             ),
-            const Icon(Icons.expand_more_rounded, color: Colors.black54),
+            Icon(Icons.expand_more_rounded, color: Theme.of(context).iconTheme.color),
           ],
         ),
       ),

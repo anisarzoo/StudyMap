@@ -15,17 +15,17 @@ class SubjectsScreen extends ConsumerWidget {
     final subjectsAsync = ref.watch(subjectsProvider);
 
     return Scaffold(
-      backgroundColor: Colors.grey.shade50,
+      
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: false,
         title: const Text(
           'Subjects',
-          style: TextStyle(color: Colors.black87, fontWeight: FontWeight.w500, fontSize: 24),
+          style: TextStyle(fontWeight: FontWeight.w500, fontSize: 24),
         ),
         leading: IconButton(
-          icon: const Icon(Icons.search, color: Colors.black87),
+          icon: const Icon(Icons.search),
           onPressed: () {
             context.push('/search');
           },
@@ -113,8 +113,8 @@ class _SubjectCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final baseColor = _getColor();
-    const progress = 0.72;
-    const hours = "42h 18m study time";
+    const progress = 0.0;
+    const hours = "0m study time";
 
     return GestureDetector(
       onTap: () => context.go('/subjects/${subject.id}'),
@@ -122,7 +122,7 @@ class _SubjectCard extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 16),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
@@ -151,9 +151,7 @@ class _SubjectCard extends StatelessWidget {
                     subject.name,
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                      color: Colors.black87,
-                    ),
+                      fontSize: 16, ),
                   ),
                   const SizedBox(height: 6),
                   Row(
@@ -169,7 +167,7 @@ class _SubjectCard extends StatelessWidget {
                       const SizedBox(width: 4),
                       Text(
                         'progress',
-                        style: TextStyle(color: Colors.grey.shade500, fontSize: 12),
+                        style: TextStyle( fontSize: 12),
                       ),
                     ],
                   ),
@@ -178,7 +176,7 @@ class _SubjectCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(2),
                     child: LinearProgressIndicator(
                       value: progress,
-                      backgroundColor: Colors.grey.shade200,
+                      
                       valueColor: AlwaysStoppedAnimation<Color>(baseColor),
                       minHeight: 4,
                     ),
@@ -186,13 +184,13 @@ class _SubjectCard extends StatelessWidget {
                   const SizedBox(height: 8),
                   Text(
                     hours,
-                    style: TextStyle(color: Colors.grey.shade500, fontSize: 12),
+                    style: TextStyle( fontSize: 12),
                   ),
                 ],
               ),
             ),
             const SizedBox(width: 16),
-            const Icon(Icons.chevron_right, color: Colors.black26),
+            const Icon(Icons.chevron_right),
           ],
         ),
       ),

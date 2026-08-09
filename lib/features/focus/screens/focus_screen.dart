@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../analytics/providers/analytics_provider.dart';
 import 'package:go_router/go_router.dart';
 import 'package:studymap/app/theme/app_colors.dart';
 import '../providers/timer_provider.dart';
@@ -219,26 +220,52 @@ class FocusScreen extends ConsumerWidget {
             const Spacer(),
             
             // Session Info
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 48.0),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Column(
-                    children: [
-                      Text('Session', style: TextStyle(color: Colors.white70, fontSize: 12)),
-                      SizedBox(height: 4),
-                      Text('1/3', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
-                    ],
-                  ),
-                  Column(
-                    children: [
-                      Text('Today', style: TextStyle(color: Colors.white70, fontSize: 12)),
-                      SizedBox(height: 4),
-                      Text('1h 20m', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
-                    ],
-                  ),
-                ],
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 48.0),
+              child: Consumer(
+                builder: (context, ref, child) {
+                  final todaySummaryAsync = ref.watch(todaySummaryProvider);
+                  return todaySummaryAsync.when(
+                    data: (summary) {
+                      final sessions = summary?.sessionsCompleted ?? 0;
+                      final totalSec = summary?.totalStudySeconds ?? 0;
+                      
+                      String timeStr = '0m';
+                      if (totalSec > 0) {
+                        final h = totalSec ~/ 3600;
+                        final m = (totalSec % 3600) ~/ 60;
+                        timeStr = h > 0 ? '${h}h ${m}m' : '${m}m';
+                      }
+
+                      return Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Column(
+                            children: [
+                              const Text('Sessions', style: TextStyle(color: Colors.white70, fontSize: 12)),
+                              const SizedBox(height: 4),
+                              Text('$sessions', style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                            ],
+                          ),
+                          Column(
+                            children: [
+                              const Text('Today', style: TextStyle(color: Colors.white70, fontSize: 12)),
+                              const SizedBox(height: 4),
+                              Text(timeStr, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                            ],
+                          ),
+                        ],
+                      );
+                    },
+                    loading: () => const Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        CircularProgressIndicator(color: Colors.white70),
+                      ],
+                    ),
+                    error: (error, stackTrace) => const SizedBox(),
+                  );
+                },
               ),
             ),
             
@@ -250,36 +277,43 @@ class FocusScreen extends ConsumerWidget {
               opacity: timerState.hasSession ? 1.0 : 0.5,
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 16.0),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    _BottomAction(
-                      icon: Icons.check_box_outlined,
-                      label: 'Finish',
-                      onTap: () {
-                        if (timerState.hasSession) {
-                          timerNotifier.stop();
-                          context.go('/home');
-                        }
-                      },
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: [
+                        _BottomAction(
+                          icon: Icons.check_box_outlined,
+                          label: 'Finish',
+                          onTap: () {
+                            if (timerState.hasSession) {
+                              timerNotifier.stop();
+                              context.go('/home');
+                            }
+                          },
+                        ),
+                        _BottomAction(
+                          icon: Icons.edit_document,
+                          label: 'Notes',
+                          onTap: () {
+                            if (timerState.hasSession) {
+                              final topicId = timerState.currentSession!.topicId;
+                              context.push('/topic-notes/$topicId');
+                            }
+                          },
+                        ),
+                        _BottomAction(
+                          icon: Icons.style_outlined,
+                          label: 'Flashcards',
+                          onTap: () {
+                            context.push('/more/flashcards');
+                          },
+                        ),
+                      ],
                     ),
-                    _BottomAction(
-                      icon: Icons.edit_document,
-                      label: 'Notes',
-                      onTap: () {
-                        if (timerState.hasSession) {
-                          final topicId = timerState.currentSession!.topicId;
-                          context.push('/topic-notes/$topicId');
-                        }
-                      },
-                    ),
-                    _BottomAction(
-                      icon: Icons.style_outlined,
-                      label: 'Flashcards',
-                      onTap: () {
-                        context.push('/more/flashcards');
-                      },
-                    ),
+                    const SizedBox(height: 8),
+                    const Icon(Icons.keyboard_arrow_up, color: Colors.white54),
                   ],
                 ),
               ),

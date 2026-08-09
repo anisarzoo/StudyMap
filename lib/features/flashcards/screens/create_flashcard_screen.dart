@@ -62,16 +62,16 @@ class _CreateFlashcardScreenState extends ConsumerState<CreateFlashcardScreen> {
     final subjectsAsync = ref.watch(subjectsProvider);
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.black87, size: 20),
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
           onPressed: () => context.pop(),
         ),
-        title: const Text('New Flashcard', style: TextStyle(color: Colors.black87, fontWeight: FontWeight.w600, fontSize: 18)),
+        title: const Text('New Flashcard', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 18)),
       ),
       body: Form(
         key: _formKey,
@@ -80,7 +80,7 @@ class _CreateFlashcardScreenState extends ConsumerState<CreateFlashcardScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Card Contents', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.black87)),
+              const Text('Card Contents', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
               const SizedBox(height: 24),
               _buildTextField(
                 controller: _frontController,
@@ -104,7 +104,7 @@ class _CreateFlashcardScreenState extends ConsumerState<CreateFlashcardScreen> {
                 hint: 'Think about vectors...',
               ),
               const SizedBox(height: 40),
-              const Text('Link to Topic', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.black87)),
+              const Text('Link to Topic', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
               const SizedBox(height: 24),
               
               // Subject Dropdown
@@ -196,7 +196,7 @@ class _CreateFlashcardScreenState extends ConsumerState<CreateFlashcardScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: Colors.black54)),
+        Text(label, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
         const SizedBox(height: 8),
         TextFormField(
           controller: controller,
@@ -235,7 +235,7 @@ class _CreateFlashcardScreenState extends ConsumerState<CreateFlashcardScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: Colors.black54)),
+        Text(label, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
         const SizedBox(height: 8),
         CustomDropdownFormField<String>(
           value: value,

@@ -62,7 +62,7 @@ class SubjectDetailScreen extends ConsumerWidget {
             child: Column(
               children: [
                 const SizedBox(height: 16),
-                _buildProgressCard(),
+                _buildProgressCard(context),
                 const SizedBox(height: 24),
                 Container(
                   width: double.infinity,
@@ -77,7 +77,7 @@ class SubjectDetailScreen extends ConsumerWidget {
                   children: [
                     const Padding(
                       padding: EdgeInsets.symmetric(horizontal: 24.0),
-                      child: Text('Sections', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87)),
+                      child: Text('Sections', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, )),
                     ),
                     const SizedBox(height: 16),
                     sectionsAsync.when(
@@ -85,7 +85,7 @@ class SubjectDetailScreen extends ConsumerWidget {
                         if (sections.isEmpty) {
                           return const Padding(
                             padding: EdgeInsets.all(24),
-                            child: Center(child: Text('No sections yet. Tap + Add Section to get started.', style: TextStyle(color: Colors.black54))),
+                            child: Center(child: Text('No sections yet. Tap + Add Section to get started.', style: TextStyle())),
                           );
                         }
                         return ListView.builder(
@@ -114,12 +114,12 @@ class SubjectDetailScreen extends ConsumerWidget {
 );
   }
 
-  Widget _buildProgressCard() {
+  Widget _buildProgressCard(BuildContext context) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 20),
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).cardTheme.color,
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
@@ -166,7 +166,7 @@ class SubjectDetailScreen extends ConsumerWidget {
   Widget _buildStatMetric(String label, String value) {
     return Column(
       children: [
-        Text(label, style: TextStyle(color: Colors.grey.shade500, fontSize: 11, fontWeight: FontWeight.w600)),
+        Text(label, style: TextStyle( fontSize: 11, fontWeight: FontWeight.w600)),
         const SizedBox(height: 4),
         Text(value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
       ],
@@ -176,7 +176,7 @@ class SubjectDetailScreen extends ConsumerWidget {
   Widget _buildSectionCard(BuildContext context, Section section, int index) {
     final numberStr = (index + 1).toString().padLeft(2, '0');
     return Material(
-      color: Colors.white,
+      color: Theme.of(context).cardTheme.color,
       borderRadius: BorderRadius.circular(16),
       clipBehavior: Clip.hardEdge,
       child: InkWell(
@@ -196,14 +196,14 @@ class SubjectDetailScreen extends ConsumerWidget {
                 ),
                 child: Text(
                   numberStr,
-                  style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.black54, fontSize: 12),
+                  style: const TextStyle(fontWeight: FontWeight.bold,  fontSize: 12),
                 ),
               ),
               const SizedBox(width: 16),
               Expanded(
                 child: Text(
                   section.name,
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.black87),
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, ),
                 ),
               ),
               const SizedBox(width: 12),
@@ -212,7 +212,7 @@ class SubjectDetailScreen extends ConsumerWidget {
                 style: TextStyle(color: Colors.grey.shade700, fontWeight: FontWeight.w600, fontSize: 13),
               ),
               const SizedBox(width: 8),
-              const Icon(Icons.chevron_right, color: Colors.black26, size: 20),
+              const Icon(Icons.chevron_right,  size: 20),
             ],
           ),
         ),

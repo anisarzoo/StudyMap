@@ -19,8 +19,14 @@ class StartFocusDialog extends ConsumerStatefulWidget {
   const StartFocusDialog({super.key, this.topicId, this.initialActivityType});
 
   static Future<void> show(BuildContext context, {String? topicId, StudyActivityType? initialActivityType}) {
-    return showDialog(
+    return showModalBottomSheet(
       context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
       builder: (context) => StartFocusDialog(topicId: topicId, initialActivityType: initialActivityType),
     );
   }
@@ -72,7 +78,7 @@ class _StartFocusDialogState extends ConsumerState<StartFocusDialog> {
     
     if (mounted) {
       context.pop(); // Close dialog
-      context.push('/focus'); // Navigate to focus screen
+      context.go('/focus'); // Navigate to focus screen
     }
   }
 
@@ -81,36 +87,66 @@ class _StartFocusDialogState extends ConsumerState<StartFocusDialog> {
     final subjectsAsync = ref.watch(subjectsProvider);
     final needsTopicSelection = widget.topicId == null;
 
-    return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      child: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Start Focus Session', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.black87)),
-              const SizedBox(height: 24),
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).dividerColor,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 24),
+                const Text('Start Focus Session', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 24),
               
               if (needsTopicSelection) ...[
-                const Text('What do you want to study?', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: Colors.black54)),
+                const Text('What do you want to study?', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                 const SizedBox(height: 12),
                 
                 // Subject Dropdown
                 subjectsAsync.when(
-                  data: (subjects) => _buildDropdown<String>(
-                    value: _selectedSubjectId,
-                    hint: 'Select Subject',
-                    items: subjects.map((s) => DropdownMenuItem(value: s.id, child: Text(s.name))).toList(),
-                    onChanged: (val) {
-                      setState(() {
-                        _selectedSubjectId = val;
-                        _selectedSectionId = null;
-                        _selectedTopicId = null;
-                      });
-                    },
-                  ),
+                  data: (subjects) {
+                    if (subjects.isEmpty) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('You need to create a subject first.', style: TextStyle(color: Colors.red)),
+                          const SizedBox(height: 8),
+                          ElevatedButton(
+                            onPressed: () {
+                              Navigator.pop(context);
+                              context.go('/subjects');
+                            },
+                            child: const Text('Go to Subjects'),
+                          ),
+                        ],
+                      );
+                    }
+                    return _buildDropdown<String>(
+                      value: _selectedSubjectId,
+                      hint: 'Select Subject',
+                      items: subjects.map((s) => DropdownMenuItem(value: s.id, child: Text(s.name))).toList(),
+                      onChanged: (val) {
+                        setState(() {
+                          _selectedSubjectId = val;
+                          _selectedSectionId = null;
+                          _selectedTopicId = null;
+                        });
+                      },
+                    );
+                  },
                   loading: () => const CircularProgressIndicator(),
                   error: (_, stack) => const Text('Failed to load subjects'),
                 ),
@@ -155,18 +191,18 @@ class _StartFocusDialogState extends ConsumerState<StartFocusDialog> {
                 const SizedBox(height: 24),
               ],
 
-              const Text('Activity:', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: Colors.black54)),
+              const Text('Activity:', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
               const SizedBox(height: 12),
               _buildDropdown<StudyActivityType>(
                 value: _selectedActivity,
-                items: StudyActivityType.values.map((t) => DropdownMenuItem(value: t, child: Text(t.name.toUpperCase()))).toList(),
+                items: StudyActivityType.values.map((t) => DropdownMenuItem(value: t, child: Text(t.name[0].toUpperCase() + t.name.substring(1)))).toList(),
                 onChanged: (val) {
                   if (val != null) setState(() => _selectedActivity = val);
                 },
               ),
               
               const SizedBox(height: 24),
-              const Text('Duration:', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: Colors.black54)),
+              const Text('Duration:', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
               const SizedBox(height: 12),
               Wrap(
                 spacing: 8.0,
@@ -187,7 +223,7 @@ class _StartFocusDialogState extends ConsumerState<StartFocusDialog> {
                     child: TextButton(
                       onPressed: () => Navigator.pop(context),
                       style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 16)),
-                      child: const Text('Cancel', style: TextStyle(color: Colors.black54, fontWeight: FontWeight.bold)),
+                      child: const Text('Cancel', style: TextStyle(fontWeight: FontWeight.bold)),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -196,7 +232,9 @@ class _StartFocusDialogState extends ConsumerState<StartFocusDialog> {
                       onPressed: (_selectedTopicId == null) ? null : _start,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primary,
-                        disabledBackgroundColor: Colors.grey.shade300,
+                        foregroundColor: Colors.white,
+                        disabledBackgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+                        disabledForegroundColor: Theme.of(context).textTheme.bodyMedium?.color?.withValues(alpha: 0.5),
                         padding: const EdgeInsets.symmetric(vertical: 16),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                         elevation: 0,
@@ -208,6 +246,7 @@ class _StartFocusDialogState extends ConsumerState<StartFocusDialog> {
               ),
             ],
           ),
+        ),
         ),
       ),
     );
@@ -230,15 +269,15 @@ class _StartFocusDialogState extends ConsumerState<StartFocusDialog> {
   Widget _buildDurationChip(int? duration, String label) {
     final isSelected = _selectedDuration == duration;
     return ChoiceChip(
-      label: Text(label, style: TextStyle(color: isSelected ? Colors.white : Colors.black87, fontWeight: FontWeight.bold)),
+      label: Text(label, style: TextStyle(color: isSelected ? Colors.white : Theme.of(context).textTheme.bodyMedium?.color, fontWeight: FontWeight.bold)),
       selected: isSelected,
       selectedColor: AppColors.primary,
-      backgroundColor: Colors.grey.shade100,
+      
       showCheckmark: false,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: isSelected ? AppColors.primary : Colors.grey.shade300),
+        side: BorderSide(color: isSelected ? AppColors.primary : Theme.of(context).dividerColor.withValues(alpha: 0.5)),
       ),
       onSelected: (_) => setState(() => _selectedDuration = duration),
     );

@@ -37,19 +37,19 @@ class _TopicDetailScreenState extends ConsumerState<TopicDetailScreen> with Sing
     final topicAsync = ref.watch(topicFutureProvider(widget.topicId));
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.black87, size: 20),
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
           onPressed: () => context.pop(),
         ),
-        title: const Text('Topic Details', style: TextStyle(color: Colors.black87, fontWeight: FontWeight.w600, fontSize: 16)),
+        title: const Text('Topic Details', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
         centerTitle: true,
         actions: [
           IconButton(
-            icon: const Icon(Icons.more_vert, color: Colors.black87),
+            icon: const Icon(Icons.more_vert),
             onPressed: () {},
           ),
         ],
@@ -82,7 +82,7 @@ class _TopicDetailScreenState extends ConsumerState<TopicDetailScreen> with Sing
                             const SizedBox(height: 8),
                             Text(
                               topic.name,
-                              style: const TextStyle(color: Colors.black87, fontSize: 28, fontWeight: FontWeight.bold),
+                              style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
                             ),
                             const SizedBox(height: 16),
                             TabBar(
@@ -141,7 +141,7 @@ class _TopicDetailScreenState extends ConsumerState<TopicDetailScreen> with Sing
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('My Notes', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87)),
+              const Text('My Notes', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
               TextButton.icon(
                 onPressed: () => context.push('/topic-notes/${topic.id}'),
                 icon: const Icon(Icons.edit, size: 18, color: AppColors.primary),
@@ -168,7 +168,7 @@ class _TopicDetailScreenState extends ConsumerState<TopicDetailScreen> with Sing
                   ElevatedButton(
                     onPressed: () => context.push('/topic-notes/${topic.id}'),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.white,
+                      
                       foregroundColor: AppColors.primary,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
@@ -184,7 +184,7 @@ class _TopicDetailScreenState extends ConsumerState<TopicDetailScreen> with Sing
           else
             Text(
               topic.notes!,
-              style: const TextStyle(fontSize: 16, height: 1.6, color: Colors.black87),
+              style: const TextStyle(fontSize: 16, height: 1.6),
             ),
         ],
       ),
@@ -226,7 +226,7 @@ class _TopicDetailScreenState extends ConsumerState<TopicDetailScreen> with Sing
           
           const SizedBox(height: 32),
           
-          const Text('Activities', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87)),
+          const Text('Activities', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
           const SizedBox(height: 16),
           
           _buildActivityBar('Reading', '45m', 0.25, Colors.blue),
@@ -305,7 +305,7 @@ class _TopicDetailScreenState extends ConsumerState<TopicDetailScreen> with Sing
           const SizedBox(height: 12),
           Text(title, style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
           const SizedBox(height: 4),
-          Text(value, style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold, fontSize: 16)),
+          Text(value, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
         ],
       ),
     );
@@ -329,7 +329,7 @@ class _TopicDetailScreenState extends ConsumerState<TopicDetailScreen> with Sing
             borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
               value: fraction,
-              backgroundColor: Colors.grey.shade100,
+              
               valueColor: AlwaysStoppedAnimation<Color>(color),
               minHeight: 8,
             ),

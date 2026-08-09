@@ -23,7 +23,7 @@ class _FlashcardReviewScreenState extends ConsumerState<FlashcardReviewScreen> {
     final dueCardsAsync = ref.watch(dueFlashcardsProvider);
 
     return Scaffold(
-      backgroundColor: Colors.grey.shade50,
+      
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -31,16 +31,16 @@ class _FlashcardReviewScreenState extends ConsumerState<FlashcardReviewScreen> {
         title: dueCardsAsync.when(
           data: (cards) {
             if (cards.isEmpty || _currentIndex >= cards.length) {
-              return const Text('Review Session', style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold, fontSize: 16));
+              return const Text('Review Session', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16));
             }
             return Text('Card ${_currentIndex + 1} / ${cards.length}', 
-              style: const TextStyle(color: Colors.black87, fontWeight: FontWeight.bold, fontSize: 16));
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16));
           },
-          loading: () => const Text('Review Session', style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold, fontSize: 16)),
-          error: (_, stack) => const Text('Review Session', style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold, fontSize: 16)),
+          loading: () => const Text('Review Session', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+          error: (_, stack) => const Text('Review Session', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
         ),
         leading: IconButton(
-          icon: const Icon(Icons.close_rounded, color: Colors.black87, size: 24),
+          icon: const Icon(Icons.close_rounded, size: 24),
           onPressed: () => context.pop(),
         ),
       ),
@@ -74,7 +74,7 @@ class _FlashcardReviewScreenState extends ConsumerState<FlashcardReviewScreen> {
           const SizedBox(height: 24),
           const Text(
             "You're all caught up!",
-            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.black87),
+            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 8),
           Text(
@@ -90,7 +90,7 @@ class _FlashcardReviewScreenState extends ConsumerState<FlashcardReviewScreen> {
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
               elevation: 0,
             ),
-            child: const Text('Done', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+            child: Text('Done', style: TextStyle(color: Theme.of(context).colorScheme.surface, fontSize: 16, fontWeight: FontWeight.bold)),
           ),
         ],
       ),
@@ -107,7 +107,7 @@ class _FlashcardReviewScreenState extends ConsumerState<FlashcardReviewScreen> {
               width: double.infinity,
               padding: const EdgeInsets.all(32.0),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: Theme.of(context).colorScheme.surface,
                 borderRadius: BorderRadius.circular(32),
                 boxShadow: [
                   BoxShadow(
@@ -122,7 +122,7 @@ class _FlashcardReviewScreenState extends ConsumerState<FlashcardReviewScreen> {
                 children: [
                   Text(
                     card.front,
-                    style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w600, color: Colors.black87, height: 1.4),
+                    style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w600, height: 1.4),
                     textAlign: TextAlign.center,
                   ),
                   if (_showAnswer) ...[
@@ -156,7 +156,7 @@ class _FlashcardReviewScreenState extends ConsumerState<FlashcardReviewScreen> {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                   elevation: 0,
                 ),
-                child: const Text('Show Answer', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+                child: Text('Show Answer', style: TextStyle(color: Theme.of(context).colorScheme.surface, fontSize: 18, fontWeight: FontWeight.bold)),
               ),
             )
           else

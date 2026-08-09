@@ -143,7 +143,7 @@ class _NotificationTile extends ConsumerWidget {
                       notification.message,
                       style: TextStyle(
                         fontSize: 14,
-                        color: isUnread ? Colors.black87 : Colors.black54,
+                        color: isUnread ? null : Theme.of(context).textTheme.bodySmall?.color,
                       ),
                     ),
                   ],

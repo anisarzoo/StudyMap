@@ -29,16 +29,16 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final settings = ref.watch(settingsProvider);
 
     return Scaffold(
-      backgroundColor: Colors.grey.shade50,
+      
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: false,
         title: const Text(
           'Profile',
-          style: TextStyle(color: Colors.black87, fontWeight: FontWeight.w500, fontSize: 20),
+          style: TextStyle(fontWeight: FontWeight.w500, fontSize: 20),
         ),
-        iconTheme: const IconThemeData(color: Colors.black87),
+        iconTheme: const IconThemeData(),
       ),
       body: ListView(
         padding: const EdgeInsets.all(20),
@@ -66,7 +66,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           Center(
             child: Text(
               userEmail,
-              style: TextStyle(color: Colors.grey.shade600, fontSize: 16),
+              style: TextStyle( fontSize: 16),
             ),
           ),
           const SizedBox(height: 32),
@@ -87,9 +87,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
-                letterSpacing: 1.2,
-                color: Colors.black54,
-              ),
+                letterSpacing: 1.2, ),
             ),
           ),
           _buildSettingsGroup([
@@ -109,7 +107,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 children: [
                   Text('${settings.dailyGoalMinutes} min', style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.primary)),
                   const SizedBox(width: 8),
-                  const Icon(Icons.chevron_right, color: Colors.black26),
+                  const Icon(Icons.chevron_right),
                 ],
               ),
               onTap: () => _showDailyGoalPicker(context, ref, settings.dailyGoalMinutes),
@@ -128,9 +126,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(settings.studentStatus, style: TextStyle(fontWeight: FontWeight.w500, color: Colors.grey.shade600)),
+                  Text(settings.studentStatus, style: TextStyle(fontWeight: FontWeight.w500, )),
                   const SizedBox(width: 8),
-                  const Icon(Icons.chevron_right, color: Colors.black26),
+                  const Icon(Icons.chevron_right),
                 ],
               ),
               onTap: () => _showStudentStatusPicker(context, ref, settings.studentStatus),
@@ -146,9 +144,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
-                letterSpacing: 1.2,
-                color: Colors.black54,
-              ),
+                letterSpacing: 1.2, ),
             ),
           ),
           _buildSettingsGroup([
@@ -264,7 +260,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   Widget _buildSettingsGroup(List<Widget> items) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
@@ -281,7 +277,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             children: [
               entry.value,
               if (!isLast)
-                const Divider(height: 1, indent: 64, color: Colors.black12),
+                const Divider(height: 1, indent: 64),
             ],
           );
         }).toList(),
@@ -390,7 +386,7 @@ class _StatCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
@@ -419,7 +415,7 @@ class _StatCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             label,
-            style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+            style: TextStyle( fontSize: 12),
           ),
         ],
       ),

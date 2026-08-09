@@ -20,16 +20,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final settingsNotifier = ref.read(settingsProvider.notifier);
 
     return Scaffold(
-      backgroundColor: Colors.grey.shade50,
+      
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: false,
         title: const Text(
           'Settings',
-          style: TextStyle(color: Colors.black87, fontWeight: FontWeight.w500, fontSize: 24),
+          style: TextStyle(fontWeight: FontWeight.w500, fontSize: 24),
         ),
-        iconTheme: const IconThemeData(color: Colors.black87),
+        iconTheme: const IconThemeData(),
       ),
       body: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
@@ -43,9 +43,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
-                letterSpacing: 1.2,
-                color: Colors.black54,
-              ),
+                letterSpacing: 1.2, ),
             ),
           ),
           _buildSettingsGroup([
@@ -97,16 +95,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
-                letterSpacing: 1.2,
-                color: Colors.black54,
-              ),
+                letterSpacing: 1.2, ),
             ),
           ),
           _buildSettingsGroup([
             SwitchListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               title: const Text('Daily Reminders', style: TextStyle(fontWeight: FontWeight.w500)),
-              subtitle: Text('Remind me about due reviews', style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
+              subtitle: Text('Remind me about due reviews', style: TextStyle( fontSize: 12)),
               secondary: Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
@@ -174,9 +170,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
-                letterSpacing: 1.2,
-                color: Colors.black54,
-              ),
+                letterSpacing: 1.2, ),
             ),
           ),
           _buildSettingsGroup([
@@ -191,7 +185,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 child: Icon(Icons.cloud_download_rounded, color: Colors.green.shade400, size: 20),
               ),
               title: const Text('Export Data', style: TextStyle(fontWeight: FontWeight.w500)),
-              trailing: const Icon(Icons.chevron_right, color: Colors.black26),
+              trailing: const Icon(Icons.chevron_right),
               onTap: () async {
                 try {
                   ScaffoldMessenger.of(context).showSnackBar(
@@ -218,8 +212,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 child: Icon(Icons.cloud_upload_rounded, color: Colors.red.shade400, size: 20),
               ),
               title: const Text('Import Data', style: TextStyle(fontWeight: FontWeight.w500)),
-              subtitle: Text('Restore from backup file', style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
-              trailing: const Icon(Icons.chevron_right, color: Colors.black26),
+              subtitle: Text('Restore from backup file', style: TextStyle( fontSize: 12)),
+              trailing: const Icon(Icons.chevron_right),
               onTap: () async {
                 final confirm = await showDialog<bool>(
                   context: context,
@@ -280,7 +274,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Widget _buildSettingsGroup(List<Widget> items) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
@@ -297,7 +291,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             children: [
               entry.value,
               if (!isLast)
-                const Divider(height: 1, indent: 64, color: Colors.black12),
+                const Divider(height: 1, indent: 64),
             ],
           );
         }).toList(),
@@ -326,7 +320,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         child: Icon(
           icon,
           size: 20,
-          color: isSelected ? AppColors.primary : Colors.black45,
+          color: isSelected ? AppColors.primary : null,
         ),
       ),
     );

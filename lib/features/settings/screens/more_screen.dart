@@ -16,14 +16,13 @@ class MoreScreen extends ConsumerWidget {
     final rawPhoto = user?.robustPhotoUrl;
 
     return Scaffold(
-      backgroundColor: Colors.grey.shade50,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: false,
         title: const Text(
           'More',
-          style: TextStyle(color: Colors.black87, fontWeight: FontWeight.w500, fontSize: 24),
+          style: TextStyle(fontWeight: FontWeight.w500, fontSize: 24),
         ),
       ),
       body: ListView(
@@ -32,7 +31,7 @@ class MoreScreen extends ConsumerWidget {
           // Profile Section
           Container(
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: Theme.of(context).cardTheme.color,
               borderRadius: BorderRadius.circular(24),
               boxShadow: [
                 BoxShadow(
@@ -75,12 +74,12 @@ class MoreScreen extends ConsumerWidget {
                     const SizedBox(height: 4),
                     Text(
                       'Student Plan',
-                      style: TextStyle(color: Colors.grey.shade600, fontSize: 14),
+                      style: TextStyle(fontSize: 14),
                     ),
                   ],
                 ),
                 const Spacer(),
-                const Icon(Icons.chevron_right, color: Colors.black26),
+                const Icon(Icons.chevron_right, ),
               ],
             ),
           ),
@@ -99,11 +98,11 @@ class MoreScreen extends ConsumerWidget {
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
                 letterSpacing: 1.2,
-                color: Colors.black54,
+                
               ),
             ),
           ),
-          _buildSettingsGroup([
+          _buildSettingsGroup(context, [
             _SettingsItem(
               icon: Icons.bar_chart_rounded,
               iconColor: Colors.blue.shade400,
@@ -129,11 +128,11 @@ class MoreScreen extends ConsumerWidget {
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
                 letterSpacing: 1.2,
-                color: Colors.black54,
+                
               ),
             ),
           ),
-          _buildSettingsGroup([
+          _buildSettingsGroup(context, [
             _SettingsItem(
               icon: Icons.settings_rounded,
               iconColor: Colors.grey.shade600,
@@ -145,7 +144,7 @@ class MoreScreen extends ConsumerWidget {
           const SizedBox(height: 24),
           
           // App Section
-          _buildSettingsGroup([
+          _buildSettingsGroup(context, [
             _SettingsItem(
               icon: Icons.help_outline_rounded,
               iconColor: Colors.teal.shade400,
@@ -184,10 +183,10 @@ class MoreScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildSettingsGroup(List<_SettingsItem> items) {
+  Widget _buildSettingsGroup(BuildContext context, List<_SettingsItem> items) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).cardTheme.color,
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
@@ -256,7 +255,7 @@ class _SettingsItem extends StatelessWidget {
             ),
             ?trailing,
             if (showChevron)
-              const Icon(Icons.chevron_right, color: Colors.black26, size: 20),
+              const Icon(Icons.chevron_right, size: 20),
           ],
         ),
       ),

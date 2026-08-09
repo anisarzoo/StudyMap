@@ -31,12 +31,12 @@ class HomeScreen extends ConsumerWidget {
     }
 
     return Scaffold(
-      backgroundColor: Colors.grey.shade50,
+      
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.search, color: Colors.black87),
+          icon: const Icon(Icons.search, ),
           onPressed: () {
             context.push('/search');
           },
@@ -48,7 +48,7 @@ class HomeScreen extends ConsumerWidget {
               return IconButton(
                 icon: Stack(
                   children: [
-                    const Icon(Icons.notifications_outlined, color: Colors.black87),
+                    const Icon(Icons.notifications_outlined, ),
                     if (unreadCount > 0)
                       Positioned(
                         right: 2,
@@ -82,7 +82,7 @@ class HomeScreen extends ConsumerWidget {
               const SizedBox(height: 8),
               Text(
                 greeting,
-                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w500, color: Colors.black87),
+                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w500, ),
               ),
               const SizedBox(height: 4),
               Text(
@@ -100,6 +100,7 @@ class HomeScreen extends ConsumerWidget {
                 children: [
                   Expanded(
                     child: _buildInfoCard(
+                      context: context,
                       title: 'Reviews Due',
                       subtitle1: '3 topics',
                       subtitle2: '24 flashcards',
@@ -110,6 +111,7 @@ class HomeScreen extends ConsumerWidget {
                   const SizedBox(width: 16),
                   Expanded(
                     child: _buildInfoCard(
+                      context: context,
                       title: 'Today\'s Plan',
                       subtitle1: '3 tasks',
                       subtitle2: '2 remaining',
@@ -150,7 +152,7 @@ class HomeScreen extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).cardTheme.color,
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
@@ -312,6 +314,7 @@ class HomeScreen extends ConsumerWidget {
   }
 
   Widget _buildInfoCard({
+    required BuildContext context,
     required String title,
     required String subtitle1,
     required String subtitle2,
@@ -321,7 +324,7 @@ class HomeScreen extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).cardTheme.color,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: Colors.grey.shade200),
       ),

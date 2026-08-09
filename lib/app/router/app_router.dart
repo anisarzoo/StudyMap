@@ -25,7 +25,6 @@ import '../../features/topics/screens/topic_notes_screen.dart';
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
 final _homeNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'home');
 final _subjectsNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'subjects');
-final _focusNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'focus');
 final _reviewsNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'reviews');
 final _moreNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'more');
 
@@ -93,15 +92,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
-          StatefulShellBranch(
-            navigatorKey: _focusNavigatorKey,
-            routes: [
-              GoRoute(
-                path: '/focus',
-                builder: (context, state) => const FocusScreen(),
-              ),
-            ],
-          ),
+
           StatefulShellBranch(
             navigatorKey: _reviewsNavigatorKey,
             routes: [
@@ -153,6 +144,11 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             ],
           ),
         ],
+      ),
+      GoRoute(
+        path: '/focus',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const FocusScreen(),
       ),
       GoRoute(
         path: '/search',

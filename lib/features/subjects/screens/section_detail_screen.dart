@@ -68,7 +68,7 @@ class SectionDetailScreen extends ConsumerWidget {
             child: Column(
               children: [
                 const SizedBox(height: 16),
-                _buildProgressCard(),
+                _buildProgressCard(context),
                 const SizedBox(height: 24),
                 Container(
                   width: double.infinity,
@@ -83,7 +83,7 @@ class SectionDetailScreen extends ConsumerWidget {
                       children: [
                         const Padding(
                           padding: EdgeInsets.symmetric(horizontal: 24.0),
-                          child: Text('Topics', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87)),
+                          child: Text('Topics', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, )),
                         ),
                         const SizedBox(height: 16),
                         topicsAsync.when(
@@ -91,7 +91,7 @@ class SectionDetailScreen extends ConsumerWidget {
                             if (topics.isEmpty) {
                               return const Padding(
                                 padding: EdgeInsets.all(24),
-                                child: Center(child: Text('No topics yet. Tap + Add Topic to get started.', style: TextStyle(color: Colors.black54))),
+                                child: Center(child: Text('No topics yet. Tap + Add Topic to get started.', style: TextStyle())),
                               );
                             }
                             return ListView.builder(
@@ -119,12 +119,12 @@ class SectionDetailScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildProgressCard() {
+  Widget _buildProgressCard(BuildContext context) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 20),
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).cardTheme.color,
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
@@ -141,14 +141,14 @@ class SectionDetailScreen extends ConsumerWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               const Text('Progress', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-              const Text('72%', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+              const Text('0%', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
             ],
           ),
           const SizedBox(height: 12),
           ClipRRect(
             borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
-              value: 0.72,
+              value: 0.0,
               backgroundColor: Colors.grey.shade200,
               valueColor: AlwaysStoppedAnimation<Color>(Colors.green.shade400),
               minHeight: 8,
@@ -172,7 +172,7 @@ class SectionDetailScreen extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: TextStyle(color: Colors.grey.shade500, fontSize: 11, fontWeight: FontWeight.w600)),
+        Text(label, style: TextStyle( fontSize: 11, fontWeight: FontWeight.w600)),
         const SizedBox(height: 4),
         Text(value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
       ],
@@ -191,7 +191,7 @@ class SectionDetailScreen extends ConsumerWidget {
     final color = colors[topic.id.hashCode.abs() % colors.length];
 
     return Material(
-      color: Colors.white,
+      color: Theme.of(context).cardTheme.color,
       borderRadius: BorderRadius.circular(16),
       clipBehavior: Clip.hardEdge,
       child: InkWell(
@@ -220,12 +220,12 @@ class SectionDetailScreen extends ConsumerWidget {
                   children: [
                     Text(
                       topic.name,
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.black87),
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       '8/10 items', // Mocked, representing subtopics or flashcards
-                      style: TextStyle(color: Colors.grey.shade500, fontSize: 12),
+                      style: TextStyle( fontSize: 12),
                     ),
                   ],
                 ),
@@ -236,7 +236,7 @@ class SectionDetailScreen extends ConsumerWidget {
                 style: TextStyle(color: Colors.grey.shade700, fontWeight: FontWeight.w600, fontSize: 13),
               ),
               const SizedBox(width: 8),
-              const Icon(Icons.chevron_right, color: Colors.black26, size: 20),
+              const Icon(Icons.chevron_right,  size: 20),
             ],
           ),
         ),

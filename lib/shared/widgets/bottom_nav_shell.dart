@@ -33,13 +33,14 @@ class BottomNavShell extends StatelessWidget {
     final currentIndex = navigationShell.currentIndex;
 
     return Scaffold(
+      extendBody: false,
       body: navigationShell,
       floatingActionButton: FloatingActionButton(
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
         shape: const CircleBorder(),
         elevation: 2,
-        onPressed: () => _goBranch(2),
+        onPressed: () => context.push('/focus'),
         child: const Icon(Icons.timer, size: 28),
       ),
       floatingActionButtonLocation: const LoweredCenterDockedFabLocation(),
@@ -73,15 +74,15 @@ class BottomNavShell extends StatelessWidget {
                 icon: Icons.fact_check_outlined,
                 activeIcon: Icons.fact_check,
                 label: 'Reviews',
-                isSelected: currentIndex == 3,
-                onTap: () => _goBranch(3),
+                isSelected: currentIndex == 2,
+                onTap: () => _goBranch(2),
               ),
               _NavBarItem(
                 icon: Icons.menu_outlined,
                 activeIcon: Icons.menu,
                 label: 'More',
-                isSelected: currentIndex == 4,
-                onTap: () => _goBranch(4),
+                isSelected: currentIndex == 3,
+                onTap: () => _goBranch(3),
               ),
             ],
           ),
@@ -108,7 +109,7 @@ class _NavBarItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = isSelected ? AppColors.primary : Colors.grey.shade600;
+    final color = isSelected ? AppColors.primary : Theme.of(context).iconTheme.color?.withValues(alpha: 0.6) ?? Colors.grey.shade600;
     return Expanded(
       child: InkWell(
         onTap: onTap,

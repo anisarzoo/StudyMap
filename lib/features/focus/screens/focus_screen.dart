@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../analytics/providers/analytics_provider.dart';
+import '../../../data/repositories/daily_summary_repository.dart';
 import 'package:go_router/go_router.dart';
 import 'package:studymap/app/theme/app_colors.dart';
 import '../providers/timer_provider.dart';

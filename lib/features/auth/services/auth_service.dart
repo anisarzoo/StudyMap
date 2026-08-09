@@ -16,7 +16,7 @@ class AuthService {
 
   AuthService(this._auth, this._googleSignIn);
 
-  Stream<User?> get authStateChanges => _auth.authStateChanges();
+  Stream<User?> get authStateChanges => _auth.userChanges();
 
   User? get currentUser => _auth.currentUser;
 
@@ -45,7 +45,15 @@ class AuthService {
       );
 
       // Link the credential to the current anonymous account
-      await currentUser!.linkWithCredential(credential);
+      final userCredential = await currentUser!.linkWithCredential(credential);
+      
+      // Update the user profile if needed
+      if (userCredential.user != null) {
+        if (userCredential.user!.displayName == null || userCredential.user!.displayName!.isEmpty) {
+          await userCredential.user!.updateDisplayName(googleUser.displayName);
+        }
+        await userCredential.user!.reload();
+      }
     } on FirebaseAuthException catch (e) {
       if (e.code == 'credential-already-in-use') {
         // If the Google account is already linked to another Firebase account,
@@ -83,5 +91,31 @@ class AuthService {
     // After sign out, we usually want to immediately sign in anonymously again 
     // to maintain the "local-first" offline requirement
     await signInAnonymouslyIfNeeded();
+  }
+}
+
+extension UserExtensions on User {
+  String get robustDisplayName {
+    if (displayName != null && displayName!.trim().isNotEmpty) {
+      return displayName!;
+    }
+    for (final info in providerData) {
+      if (info.displayName != null && info.displayName!.trim().isNotEmpty) {
+        return info.displayName!;
+      }
+    }
+    return '';
+  }
+
+  String get robustEmail {
+    if (email != null && email!.trim().isNotEmpty) {
+      return email!;
+    }
+    for (final info in providerData) {
+      if (info.email != null && info.email!.trim().isNotEmpty) {
+        return info.email!;
+      }
+    }
+    return '';
   }
 }

@@ -1,12 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/theme/app_colors.dart';
+import '../../auth/services/auth_service.dart';
 
-class MoreScreen extends StatelessWidget {
+class MoreScreen extends ConsumerWidget {
   const MoreScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final user = ref.watch(authStateProvider).valueOrNull;
+    final rawName = user?.robustDisplayName;
+    final userName = (rawName == null || rawName.trim().isEmpty) ? 'Guest' : rawName;
+    final userInitial = userName.isNotEmpty ? userName[0].toUpperCase() : 'G';
+
     return Scaffold(
       backgroundColor: Colors.grey.shade50,
       appBar: AppBar(
@@ -23,7 +30,6 @@ class MoreScreen extends StatelessWidget {
         children: [
           // Profile Section
           Container(
-            padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(24),
@@ -35,13 +41,20 @@ class MoreScreen extends StatelessWidget {
                 ),
               ],
             ),
-            child: Row(
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(24),
+                onTap: () => context.go('/more/profile'),
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Row(
               children: [
                 CircleAvatar(
                   radius: 32,
                   backgroundColor: AppColors.primary.withValues(alpha: 0.1),
                   child: Text(
-                    'A',
+                    userInitial,
                     style: TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.bold,
@@ -53,9 +66,9 @@ class MoreScreen extends StatelessWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Alex',
-                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                    Text(
+                      userName,
+                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 4),
                     Text(
@@ -69,6 +82,9 @@ class MoreScreen extends StatelessWidget {
               ],
             ),
           ),
+        ),
+      ),
+    ),
           
           const SizedBox(height: 32),
           
@@ -132,13 +148,26 @@ class MoreScreen extends StatelessWidget {
               icon: Icons.help_outline_rounded,
               iconColor: Colors.teal.shade400,
               title: 'Help & Feedback',
-              onTap: () {},
+              onTap: () => context.go('/more/help-feedback'),
             ),
             _SettingsItem(
               icon: Icons.info_outline_rounded,
               iconColor: Colors.indigo.shade400,
               title: 'About StudyMap',
-              onTap: () {},
+              onTap: () {
+                showAboutDialog(
+                  context: context,
+                  applicationName: 'StudyMap',
+                  applicationVersion: 'v1.0.0',
+                  applicationIcon: ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: Image.asset('assets/images/logo.png', width: 48, height: 48),
+                  ),
+                  children: [
+                    const Text('StudyMap is a personal learning operating system.'),
+                  ],
+                );
+              },
               showChevron: false,
               trailing: const Text(
                 'v1.0.0',

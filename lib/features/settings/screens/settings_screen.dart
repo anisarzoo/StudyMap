@@ -6,11 +6,18 @@ import '../../auth/services/auth_service.dart';
 import '../../../core/services/backup_service.dart';
 import '../../../app/theme/app_colors.dart';
 
-class SettingsScreen extends ConsumerWidget {
+class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+  bool _isLinking = false;
+
+  @override
+  Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider);
     final settingsNotifier = ref.read(settingsProvider.notifier);
 
@@ -60,45 +67,64 @@ class SettingsScreen extends ConsumerWidget {
                         ),
                         child: Icon(Icons.person_rounded, color: Colors.blue.shade400, size: 20),
                       ),
-                      title: Text(isAnonymous ? 'Guest Account' : (user?.displayName ?? 'Google Account'), style: const TextStyle(fontWeight: FontWeight.w500)),
-                      subtitle: Text(isAnonymous ? 'Tap to link with Google' : (user?.email ?? 'Linked'), style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
-                      trailing: Icon(isAnonymous ? Icons.link_rounded : Icons.logout_rounded, color: isAnonymous ? Colors.blue : Colors.red),
-                      onTap: () async {
-                        final authService = ref.read(authServiceProvider);
-                        try {
-                          if (isAnonymous) {
-                            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Linking with Google...')));
-                            await authService.linkWithGoogle();
-                          } else {
-                            final confirm = await showDialog<bool>(
-                              context: context,
-                              builder: (context) => AlertDialog(
-                                title: const Text('Unlink Google?'),
-                                content: const Text('This will sign you out and convert your account back to a Guest account.'),
-                                actions: [
-                                  TextButton(
-                                    onPressed: () => Navigator.of(context).pop(false),
-                                    child: const Text('Cancel'),
-                                  ),
-                                  TextButton(
-                                    onPressed: () => Navigator.of(context).pop(true),
-                                    style: TextButton.styleFrom(foregroundColor: Colors.red),
-                                    child: const Text('Sign Out'),
-                                  ),
-                                ],
-                              ),
-                            );
+                      title: Text(isAnonymous ? 'Guest Account' : (user?.robustDisplayName ?? 'Google Account'), style: const TextStyle(fontWeight: FontWeight.w500)),
+                      subtitle: Text(isAnonymous ? 'Tap to link with Google' : (user?.robustEmail ?? 'Linked'), style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
+                      trailing: _isLinking
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Icon(isAnonymous ? Icons.link_rounded : Icons.logout_rounded, color: isAnonymous ? Colors.blue : Colors.red),
+                      onTap: _isLinking
+                          ? null
+                          : () async {
+                              final authService = ref.read(authServiceProvider);
+                              try {
+                                if (isAnonymous) {
+                                  setState(() {
+                                    _isLinking = true;
+                                  });
+                                  await authService.linkWithGoogle();
+                                } else {
+                                  final confirm = await showDialog<bool>(
+                                    context: context,
+                                    builder: (context) => AlertDialog(
+                                      title: const Text('Unlink Google?'),
+                                      content: const Text('This will sign you out and convert your account back to a Guest account.'),
+                                      actions: [
+                                        TextButton(
+                                          onPressed: () => Navigator.of(context).pop(false),
+                                          child: const Text('Cancel'),
+                                        ),
+                                        TextButton(
+                                          onPressed: () => Navigator.of(context).pop(true),
+                                          style: TextButton.styleFrom(foregroundColor: Colors.red),
+                                          child: const Text('Sign Out'),
+                                        ),
+                                      ],
+                                    ),
+                                  );
 
-                            if (confirm == true) {
-                              await authService.signOut();
-                            }
-                          }
-                        } catch (e) {
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
-                          }
-                        }
-                      },
+                                  if (confirm == true) {
+                                    setState(() {
+                                      _isLinking = true;
+                                    });
+                                    await authService.signOut();
+                                  }
+                                }
+                              } catch (e) {
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+                                }
+                              } finally {
+                                if (mounted) {
+                                  setState(() {
+                                    _isLinking = false;
+                                  });
+                                }
+                              }
+                            },
                     );
                   },
                   loading: () => const ListTile(title: Text('Loading account...')),

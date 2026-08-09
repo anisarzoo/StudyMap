@@ -12,7 +12,9 @@ import '../../features/reviews/screens/reviews_screen.dart';
 import '../../features/home/screens/home_screen.dart';
 import '../../features/home/screens/notifications_screen.dart';
 import '../../features/settings/screens/more_screen.dart';
+import '../../features/settings/screens/profile_screen.dart';
 import '../../features/settings/screens/settings_screen.dart';
+import '../../features/settings/screens/help_and_feedback_screen.dart';
 import '../../features/flashcards/screens/flashcards_screen.dart';
 import '../../features/flashcards/screens/flashcard_review_screen.dart';
 import '../../features/flashcards/screens/create_flashcard_screen.dart';
@@ -119,6 +121,14 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'settings',
                     builder: (context, state) => const SettingsScreen(),
+                  ),
+                  GoRoute(
+                    path: 'profile',
+                    builder: (context, state) => const ProfileScreen(),
+                  ),
+                  GoRoute(
+                    path: 'help-feedback',
+                    builder: (context, state) => const HelpAndFeedbackScreen(),
                   ),
                   GoRoute(
                     path: 'flashcards',

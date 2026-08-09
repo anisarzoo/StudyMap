@@ -9,6 +9,7 @@ import '../../../data/repositories/subject_repository.dart';
 import '../../../data/repositories/daily_summary_repository.dart';
 import '../providers/home_providers.dart';
 import '../providers/notification_providers.dart';
+import '../../auth/services/auth_service.dart';
 import '../../focus/screens/start_focus_dialog.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -16,6 +17,19 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final user = ref.watch(authStateProvider).valueOrNull;
+    final rawName = user?.robustDisplayName;
+    final userName = (rawName == null || rawName.trim().isEmpty) ? 'Guest' : rawName;
+    final firstName = userName.split(' ').first;
+
+    final hour = DateTime.now().hour;
+    String greeting = 'Good morning, $firstName 👋';
+    if (hour >= 12 && hour < 17) {
+      greeting = 'Good afternoon, $firstName 👋';
+    } else if (hour >= 17) {
+      greeting = 'Good evening, $firstName 👋';
+    }
+
     return Scaffold(
       backgroundColor: Colors.grey.shade50,
       appBar: AppBar(
@@ -66,9 +80,9 @@ class HomeScreen extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const SizedBox(height: 8),
-              const Text(
-                'Good morning 👋',
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w500, color: Colors.black87),
+              Text(
+                greeting,
+                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w500, color: Colors.black87),
               ),
               const SizedBox(height: 4),
               Text(

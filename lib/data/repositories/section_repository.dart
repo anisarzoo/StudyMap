@@ -36,6 +36,22 @@ class SectionRepository {
             )).toList());
   }
 
+  Future<List<domain.Section>> getSectionsBySubject(String subjectId) async {
+    final rows = await (_db.select(_db.sections)
+          ..where((tbl) => tbl.subjectId.equals(subjectId))
+          ..orderBy([(t) => drift.OrderingTerm(expression: t.sortOrder)]))
+        .get();
+
+    return rows.map((row) => domain.Section(
+      id: row.id,
+      subjectId: row.subjectId,
+      name: row.name,
+      sortOrder: row.sortOrder,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+    )).toList();
+  }
+
   Future<domain.Section> createSection({
     required String subjectId,
     required String name,
@@ -74,5 +90,9 @@ class SectionRepository {
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
     );
+  }
+
+  Future<void> deleteSection(String id) async {
+    await (_db.delete(_db.sections)..where((t) => t.id.equals(id))).go();
   }
 }

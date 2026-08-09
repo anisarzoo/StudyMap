@@ -39,6 +39,24 @@ class TopicRepository {
             )).toList());
   }
 
+  Future<List<domain.Topic>> getTopicsBySection(String sectionId) async {
+    final rows = await (_db.select(_db.topics)
+          ..where((tbl) => tbl.sectionId.equals(sectionId))
+          ..orderBy([(t) => drift.OrderingTerm(expression: t.sortOrder)]))
+        .get();
+
+    return rows.map((row) => domain.Topic(
+      id: row.id,
+      sectionId: row.sectionId,
+      name: row.name,
+      status: TopicStatus.values[row.status],
+      notes: row.notes,
+      sortOrder: row.sortOrder,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+    )).toList();
+  }
+
   Future<domain.Topic> createTopic({
     required String sectionId,
     required String name,
@@ -115,5 +133,9 @@ class TopicRepository {
         updatedAt: drift.Value(updatedTopic.updatedAt),
       ),
     );
+  }
+
+  Future<void> deleteTopic(String id) async {
+    await (_db.delete(_db.topics)..where((t) => t.id.equals(id))).go();
   }
 }

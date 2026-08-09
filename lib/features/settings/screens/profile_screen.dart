@@ -93,14 +93,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           _buildSettingsGroup([
             ListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              leading: Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.orange.shade50,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(Icons.track_changes_rounded, color: Colors.orange.shade400, size: 20),
-              ),
+              leading: Icon(Icons.track_changes_rounded, color: Colors.orange.shade400, size: 28),
               title: const Text('Daily Goal', style: TextStyle(fontWeight: FontWeight.w500)),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -114,14 +107,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ),
             ListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              leading: Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.blue.shade50,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(Icons.school_rounded, color: Colors.blue.shade400, size: 20),
-              ),
+              leading: Icon(Icons.school_rounded, color: Colors.blue.shade400, size: 28),
               title: const Text('Student Status', style: TextStyle(fontWeight: FontWeight.w500)),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -150,14 +136,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           _buildSettingsGroup([
             ListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              leading: Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: (user?.isAnonymous ?? true) ? Colors.blue.shade50 : Colors.red.shade50,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon((user?.isAnonymous ?? true) ? Icons.link_rounded : Icons.logout_rounded, color: (user?.isAnonymous ?? true) ? Colors.blue.shade400 : Colors.red.shade400, size: 20),
-              ),
+              leading: Icon((user?.isAnonymous ?? true) ? Icons.link_rounded : Icons.logout_rounded, color: (user?.isAnonymous ?? true) ? Colors.blue.shade400 : Colors.red.shade400, size: 28),
               title: Text((user?.isAnonymous ?? true) ? 'Link Google Account' : 'Sign Out', style: TextStyle(fontWeight: FontWeight.w500, color: (user?.isAnonymous ?? true) ? Colors.blue : Colors.red)),
               trailing: _isLinking
                   ? const SizedBox(
@@ -399,14 +378,7 @@ class _StatCard extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: iconColor.withValues(alpha: 0.1),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, color: iconColor, size: 24),
-          ),
+          Icon(icon, color: iconColor, size: 32),
           const SizedBox(height: 12),
           Text(
             value,

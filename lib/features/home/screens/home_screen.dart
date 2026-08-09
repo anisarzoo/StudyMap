@@ -345,13 +345,9 @@ class HomeScreen extends ConsumerWidget {
                   Text(subtitle2, style: TextStyle(color: Colors.grey.shade700, fontSize: 11)),
                 ],
               ),
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: iconColor.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(icon, color: iconColor, size: 20),
+              Padding(
+                padding: const EdgeInsets.all(6),
+                child: Icon(icon, color: iconColor, size: 24),
               ),
             ],
           ),
@@ -390,13 +386,9 @@ class HomeScreen extends ConsumerWidget {
                           padding: const EdgeInsets.only(bottom: 16.0),
                           child: Row(
                             children: [
-                              Container(
-                                padding: const EdgeInsets.all(10),
-                                decoration: BoxDecoration(
-                                  color: Colors.indigo.shade50,
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Icon(Icons.science_rounded, color: Colors.indigo.shade400, size: 20),
+                              Padding(
+                                padding: const EdgeInsets.all(8),
+                                child: Icon(Icons.science_rounded, color: Colors.indigo.shade400, size: 24),
                               ),
                               const SizedBox(width: 12),
                               Expanded(

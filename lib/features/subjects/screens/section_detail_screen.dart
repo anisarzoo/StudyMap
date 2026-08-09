@@ -5,6 +5,9 @@ import 'package:go_router/go_router.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../data/repositories/section_repository.dart';
 import '../providers/topic_provider.dart';
+import '../providers/section_stats_provider.dart';
+import '../../topics/providers/topic_stats_provider.dart';
+import '../../../core/enums/topic_status.dart';
 import '../../topics/widgets/create_topic_dialog.dart';
 import '../../../data/models/topic.dart';
 
@@ -22,6 +25,7 @@ class SectionDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final sectionAsync = ref.watch(sectionFutureProvider(sectionId));
     final topicsAsync = ref.watch(topicsProvider(sectionId));
+    final sectionStatsAsync = ref.watch(sectionStatsProvider(sectionId));
 
     return Scaffold(
       backgroundColor: AppColors.primary,
@@ -39,9 +43,43 @@ class SectionDetailScreen extends ConsumerWidget {
         ),
         centerTitle: true,
         actions: [
-          IconButton(
+          PopupMenuButton<String>(
             icon: const Icon(Icons.more_vert, color: Colors.white),
-            onPressed: () {},
+            onSelected: (value) async {
+              if (value == 'delete') {
+                final confirm = await showDialog<bool>(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    title: const Text('Delete Section?'),
+                    content: const Text('This will permanently delete this section. Continue?'),
+                    actions: [
+                      TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+                      TextButton(
+                        onPressed: () => Navigator.pop(context, true), 
+                        style: TextButton.styleFrom(foregroundColor: Colors.red),
+                        child: const Text('Delete'),
+                      ),
+                    ],
+                  ),
+                );
+                if (confirm == true) {
+                  await ref.read(sectionRepositoryProvider).deleteSection(sectionId);
+                  if (context.mounted) context.pop();
+                }
+              }
+            },
+            itemBuilder: (context) => [
+              const PopupMenuItem(
+                value: 'delete',
+                child: Row(
+                  children: [
+                    Icon(Icons.delete_outline, color: Colors.red, size: 20),
+                    SizedBox(width: 12),
+                    Text('Delete', style: TextStyle(color: Colors.red)),
+                  ],
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -69,7 +107,11 @@ class SectionDetailScreen extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const SizedBox(height: 24),
-              _buildProgressCard(context),
+              sectionStatsAsync.when(
+                data: (stats) => _buildProgressCard(context, stats),
+                loading: () => const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
+                error: (e, _) => Padding(padding: const EdgeInsets.all(24), child: Center(child: Text('Error loading stats: $e'))),
+              ),
               const SizedBox(height: 32),
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 24.0),
@@ -105,7 +147,16 @@ class SectionDetailScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildProgressCard(BuildContext context) {
+  String _formatDuration(int seconds) {
+    if (seconds == 0) return '0m';
+    final hours = seconds ~/ 3600;
+    final minutes = (seconds % 3600) ~/ 60;
+    if (hours > 0) return '${hours}h ${minutes}m';
+    return '${minutes}m';
+  }
+
+  Widget _buildProgressCard(BuildContext context, SectionStats stats) {
+    final progressPct = (stats.progress * 100).toInt();
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24.0),
       child: Column(
@@ -115,14 +166,14 @@ class SectionDetailScreen extends ConsumerWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               const Text('Progress', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-              const Text('72%', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+              Text('$progressPct%', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
             ],
           ),
           const SizedBox(height: 12),
           ClipRRect(
             borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
-              value: 0.72,
+              value: stats.progress,
               backgroundColor: Colors.grey.shade200,
               valueColor: AlwaysStoppedAnimation<Color>(Colors.green.shade400),
               minHeight: 8,
@@ -132,11 +183,11 @@ class SectionDetailScreen extends ConsumerWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _buildStatMetric('Study Time', '18h 45m'),
+              _buildStatMetric('Study Time', _formatDuration(stats.totalStudyTimeSeconds)),
               Container(width: 1, height: 32, color: Colors.grey.shade300),
-              _buildStatMetric('Topics', '8'),
+              _buildStatMetric('Topics', '${stats.totalTopics}'),
               Container(width: 1, height: 32, color: Colors.grey.shade300),
-              _buildStatMetric('Reviews Due', '5'),
+              _buildStatMetric('Reviews Due', '${stats.reviewsDue}'),
             ],
           ),
         ],
@@ -163,60 +214,70 @@ class SectionDetailScreen extends ConsumerWidget {
       Colors.purple.shade400,
       Colors.red.shade400,
     ];
-    // Hash id to get a stable color
     final color = colors[topic.id.hashCode.abs() % colors.length];
 
-    return Material(
-      color: Theme.of(context).cardTheme.color,
-      borderRadius: BorderRadius.circular(16),
-      clipBehavior: Clip.hardEdge,
-      child: InkWell(
-        onTap: () => context.push('/subjects/$subjectId/topics/${topic.id}'),
-        child: Container(
-          margin: const EdgeInsets.only(bottom: 2), // Spacing is handled by padding between items typically, but this gives a visual separation
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-          decoration: BoxDecoration(
-            border: Border.all(color: Colors.grey.shade100),
-            borderRadius: BorderRadius.circular(16), // Match inner container to clip correctly
-          ),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(Icons.bookmark_rounded, color: color, size: 20),
+    return Consumer(
+      builder: (context, ref, child) {
+        final statsAsync = ref.watch(topicStatsProvider(topic.id));
+        
+        final progressText = statsAsync.when(
+          data: (stats) => stats.status == TopicStatus.completed ? '100%' : (stats.status == TopicStatus.inProgress ? '50%' : '0%'),
+          loading: () => '...',
+          error: (_, _) => '!',
+        );
+        
+        final itemsText = statsAsync.when(
+          data: (stats) => '${stats.flashcardCount} cards',
+          loading: () => '...',
+          error: (_, _) => 'Error',
+        );
+
+        return Material(
+          color: Theme.of(context).cardTheme.color,
+          borderRadius: BorderRadius.circular(16),
+          clipBehavior: Clip.hardEdge,
+          child: InkWell(
+            onTap: () => context.push('/subjects/$subjectId/topics/${topic.id}'),
+            child: Container(
+              margin: const EdgeInsets.only(bottom: 2),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+              decoration: BoxDecoration(
+                border: Border.all(color: Colors.grey.shade100),
+                borderRadius: BorderRadius.circular(16),
               ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      topic.name,
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, ),
+              child: Row(
+                children: [
+                  Icon(Icons.bookmark_rounded, color: color, size: 28),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          topic.name,
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          itemsText,
+                          style: const TextStyle( fontSize: 12),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '8/10 items', // Mocked, representing subtopics or flashcards
-                      style: TextStyle( fontSize: 12),
-                    ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 12),
+                  Text(
+                    progressText,
+                    style: TextStyle(color: Colors.grey.shade700, fontWeight: FontWeight.w600, fontSize: 13),
+                  ),
+                  const SizedBox(width: 8),
+                  const Icon(Icons.chevron_right,  size: 20),
+                ],
               ),
-              const SizedBox(width: 12),
-              Text(
-                '75%', // Mock progress
-                style: TextStyle(color: Colors.grey.shade700, fontWeight: FontWeight.w600, fontSize: 13),
-              ),
-              const SizedBox(width: 8),
-              const Icon(Icons.chevron_right,  size: 20),
-            ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

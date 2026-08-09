@@ -49,14 +49,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           _buildSettingsGroup([
             ListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              leading: Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.purple.shade50,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(Icons.dark_mode_rounded, color: Colors.purple.shade400, size: 20),
-              ),
+              leading: Icon(Icons.dark_mode_rounded, color: Colors.purple.shade400, size: 28),
               title: const Text('Theme', style: TextStyle(fontWeight: FontWeight.w500)),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -103,14 +96,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               title: const Text('Daily Reminders', style: TextStyle(fontWeight: FontWeight.w500)),
               subtitle: Text('Remind me about due reviews', style: TextStyle( fontSize: 12)),
-              secondary: Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.orange.shade50,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(Icons.notifications_active_rounded, color: Colors.orange.shade400, size: 20),
-              ),
+              secondary: Icon(Icons.notifications_active_rounded, color: Colors.orange.shade400, size: 28),
               value: settings.dailyRemindersEnabled,
               activeTrackColor: AppColors.primary.withValues(alpha: 0.5),
               activeThumbColor: AppColors.primary,
@@ -176,14 +162,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           _buildSettingsGroup([
             ListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              leading: Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.green.shade50,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(Icons.cloud_download_rounded, color: Colors.green.shade400, size: 20),
-              ),
+              leading: Icon(Icons.cloud_download_rounded, color: Colors.green.shade400, size: 28),
               title: const Text('Export Data', style: TextStyle(fontWeight: FontWeight.w500)),
               trailing: const Icon(Icons.chevron_right),
               onTap: () async {
@@ -203,14 +182,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
             ListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              leading: Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.red.shade50,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(Icons.cloud_upload_rounded, color: Colors.red.shade400, size: 20),
-              ),
+              leading: Icon(Icons.cloud_upload_rounded, color: Colors.red.shade400, size: 28),
               title: const Text('Import Data', style: TextStyle(fontWeight: FontWeight.w500)),
               subtitle: Text('Restore from backup file', style: TextStyle( fontSize: 12)),
               trailing: const Icon(Icons.chevron_right),

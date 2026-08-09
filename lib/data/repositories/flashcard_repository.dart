@@ -75,6 +75,29 @@ class FlashcardRepository {
     });
   }
 
+  Stream<int> watchFlashcardsCountForTopic(String topicId) {
+    final countExp = _db.flashcards.id.count();
+    final query = _db.selectOnly(_db.flashcards)
+      ..addColumns([countExp])
+      ..where(_db.flashcards.topicId.equals(topicId));
+      
+    return query.watch().map((rows) {
+      if (rows.isEmpty) return 0;
+      return rows.first.read(countExp) ?? 0;
+    });
+  }
+
+  Future<int> getFlashcardsCountForTopic(String topicId) async {
+    final countExp = _db.flashcards.id.count();
+    final query = _db.selectOnly(_db.flashcards)
+      ..addColumns([countExp])
+      ..where(_db.flashcards.topicId.equals(topicId));
+      
+    final rows = await query.get();
+    if (rows.isEmpty) return 0;
+    return rows.first.read(countExp) ?? 0;
+  }
+
   Stream<List<domain.Flashcard>> watchFlashcardsByStatus(FlashcardStatus status) {
     return (_db.select(_db.flashcards)..where((t) => t.status.equals(status.index)))
         .watch()

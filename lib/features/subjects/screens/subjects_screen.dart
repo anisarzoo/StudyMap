@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../providers/subject_provider.dart';
+import '../providers/subject_stats_provider.dart';
 import '../widgets/create_subject_dialog.dart';
 import '../../../data/models/subject.dart';
 
@@ -83,7 +84,7 @@ class SubjectsScreen extends ConsumerWidget {
   }
 }
 
-class _SubjectCard extends StatelessWidget {
+class _SubjectCard extends ConsumerWidget {
   final Subject subject;
 
   const _SubjectCard({required this.subject});
@@ -110,11 +111,30 @@ class _SubjectCard extends StatelessWidget {
     return colors[subject.colorIndex % colors.length];
   }
 
+  String _formatDuration(int seconds) {
+    if (seconds == 0) return '0m study time';
+    final hours = seconds ~/ 3600;
+    final minutes = (seconds % 3600) ~/ 60;
+    if (hours > 0) return '${hours}h ${minutes}m study time';
+    return '${minutes}m study time';
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final baseColor = _getColor();
-    const progress = 0.0;
-    const hours = "0m study time";
+    final statsAsync = ref.watch(subjectStatsProvider(subject.id));
+    
+    final progress = statsAsync.when(
+      data: (stats) => stats.progress,
+      loading: () => 0.0,
+      error: (_, _) => 0.0,
+    );
+    
+    final hours = statsAsync.when(
+      data: (stats) => _formatDuration(stats.totalStudyTimeSeconds),
+      loading: () => '...',
+      error: (_, _) => 'Error',
+    );
 
     return GestureDetector(
       onTap: () => context.go('/subjects/${subject.id}'),
@@ -134,13 +154,9 @@ class _SubjectCard extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: baseColor.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Icon(_getIcon(), color: baseColor, size: 28),
+            Padding(
+              padding: const EdgeInsets.all(14),
+              child: Icon(_getIcon(), color: baseColor, size: 32),
             ),
             const SizedBox(width: 16),
             Expanded(

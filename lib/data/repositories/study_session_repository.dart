@@ -112,6 +112,16 @@ class StudySessionRepository {
     return rows.map(_mapRowToDomain).toList();
   }
 
+  Future<List<domain.StudySession>> getCompletedSessionsForTopic(String topicId) async {
+    final rows = await (_db.select(_db.studySessions)
+          ..where((t) => t.status.equals(StudySessionStatus.completed.index))
+          ..where((t) => t.topicId.equals(topicId))
+          ..orderBy([(t) => drift.OrderingTerm(expression: t.endedAt, mode: drift.OrderingMode.desc)]))
+        .get();
+
+    return rows.map(_mapRowToDomain).toList();
+  }
+
   domain.StudySession _mapRowToDomain(dynamic row) {
     return domain.StudySession(
       id: row.id,

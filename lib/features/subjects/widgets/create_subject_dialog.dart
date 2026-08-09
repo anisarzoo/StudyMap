@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../data/repositories/subject_repository.dart';
+import '../../../shared/widgets/premium_dialog.dart';
 
 class CreateSubjectDialog extends ConsumerStatefulWidget {
   const CreateSubjectDialog({super.key});
@@ -51,28 +52,27 @@ class _CreateSubjectDialogState extends ConsumerState<CreateSubjectDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('New Subject'),
-      content: TextField(
+    return PremiumDialog(
+      title: 'New Subject',
+      content: PremiumDialogTextField(
         controller: _nameController,
-        decoration: const InputDecoration(
-          labelText: 'Subject Name',
-          hintText: 'e.g., Physics',
-        ),
+        labelText: 'Subject Name',
+        hintText: 'e.g., Physics',
         autofocus: true,
         textInputAction: TextInputAction.done,
         onSubmitted: (_) => _submit(),
       ),
       actions: [
-        TextButton(
+        PremiumDialogButton(
+          text: 'Cancel',
+          isPrimary: false,
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
         ),
-        ElevatedButton(
+        PremiumDialogButton(
+          text: 'Create',
+          isPrimary: true,
+          isLoading: _isLoading,
           onPressed: _isLoading ? null : _submit,
-          child: _isLoading 
-            ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-            : const Text('Create'),
         ),
       ],
     );

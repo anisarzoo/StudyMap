@@ -1,8 +1,8 @@
 import 'dart:io';
+import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
 import 'package:share_plus/share_plus.dart';
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 final backupServiceProvider = Provider<BackupService>((ref) {
@@ -10,6 +10,8 @@ final backupServiceProvider = Provider<BackupService>((ref) {
 });
 
 class BackupService {
+  static const _channel = MethodChannel('studymap/file_picker');
+
   /// Exports the local Drift SQLite database using the native OS Share Sheet.
   Future<void> exportDatabase() async {
     try {
@@ -30,34 +32,33 @@ class BackupService {
     }
   }
 
-  /// Imports a local Drift SQLite database backup.
+  /// Imports a local Drift SQLite database backup using native file picker intent.
   Future<bool> importDatabase() async {
     try {
-      FilePickerResult? result = await FilePicker.pickFiles(
-        type: FileType.any,
-      );
-
-      if (result != null && result.files.single.path != null) {
-        final importedFile = File(result.files.single.path!);
-        
-        // Very basic validation - check if it's a sqlite database by extension or name
-        // (In a real app, you might want to open it and verify the schema)
-        if (!importedFile.path.endsWith('.sqlite') && !importedFile.path.endsWith('.db')) {
-           // We'll allow it anyway in case it lost extension, but it's risky
-        }
-
-        final dbFolder = await getApplicationDocumentsDirectory();
-        final dbFile = File(p.join(dbFolder.path, 'studymap.sqlite'));
-        
-        // Overwrite existing database
-        await importedFile.copy(dbFile.path);
-        
-        return true;
+      // Invoke the native Android file picker via MethodChannel
+      final String? pickedPath = await _channel.invokeMethod<String>('pickFile');
+      
+      if (pickedPath == null) {
+        return false; // User cancelled
       }
-      return false;
+
+      final importedFile = File(pickedPath);
+      if (!await importedFile.exists()) {
+        return false;
+      }
+
+      final dbFolder = await getApplicationDocumentsDirectory();
+      final dbFile = File(p.join(dbFolder.path, 'studymap.sqlite'));
+      
+      // Overwrite existing database
+      await importedFile.copy(dbFile.path);
+      
+      return true;
+    } on PlatformException {
+      // Fallback: if the native channel isn't available, return false gracefully
+      throw Exception('File picker is not available on this platform.');
     } catch (e) {
       throw Exception('Failed to import database: $e');
     }
   }
 }
-

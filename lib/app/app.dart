@@ -12,7 +12,12 @@ class StudyMapApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // Initialize notification controller to listen for background state
-    ref.watch(notificationControllerProvider);
+    // Wrapped in try-catch so a failure here doesn't block the entire app
+    try {
+      ref.watch(notificationControllerProvider);
+    } catch (e) {
+      debugPrint('Notification controller failed to initialize: $e');
+    }
 
     final goRouter = ref.watch(goRouterProvider);
     final settings = ref.watch(settingsProvider);

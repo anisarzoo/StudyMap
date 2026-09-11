@@ -1,9 +1,16 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/foundation.dart';
 
 final authServiceProvider = Provider<AuthService>((ref) {
-  return AuthService(FirebaseAuth.instance, GoogleSignIn());
+  FirebaseAuth? auth;
+  try {
+    auth = FirebaseAuth.instance;
+  } catch (e) {
+    debugPrint('FirebaseAuth.instance error: $e');
+  }
+  return AuthService(auth, GoogleSignIn());
 });
 
 final authStateProvider = StreamProvider<User?>((ref) {
@@ -11,22 +18,28 @@ final authStateProvider = StreamProvider<User?>((ref) {
 });
 
 class AuthService {
-  final FirebaseAuth _auth;
+  final FirebaseAuth? _auth;
   final GoogleSignIn _googleSignIn;
 
   AuthService(this._auth, this._googleSignIn);
 
-  Stream<User?> get authStateChanges => _auth.userChanges();
+  Stream<User?> get authStateChanges => _auth?.userChanges() ?? const Stream.empty();
 
-  User? get currentUser => _auth.currentUser;
+  User? get currentUser => _auth?.currentUser;
 
   Future<void> signInAnonymouslyIfNeeded() async {
-    if (currentUser == null) {
-      await _auth.signInAnonymously();
+    if (_auth == null) return;
+    try {
+      if (currentUser == null) {
+        await _auth.signInAnonymously();
+      }
+    } catch (e) {
+      debugPrint('signInAnonymously error: $e');
     }
   }
 
   Future<void> linkWithGoogle() async {
+    if (_auth == null) return;
     if (currentUser == null) {
       await signInAnonymouslyIfNeeded();
     }
@@ -87,7 +100,7 @@ class AuthService {
 
   Future<void> signOut() async {
     await _googleSignIn.signOut();
-    await _auth.signOut();
+    await _auth?.signOut();
     // After sign out, we usually want to immediately sign in anonymously again 
     // to maintain the "local-first" offline requirement
     await signInAnonymouslyIfNeeded();

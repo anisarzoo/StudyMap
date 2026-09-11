@@ -14,7 +14,7 @@ class NotificationService {
   static const int focusTimerId = 100;
 
   Future<void> init() async {
-    _configureLocalTimeZone();
+    await _configureLocalTimeZone();
     
     const AndroidInitializationSettings initializationSettingsAndroid = AndroidInitializationSettings('ic_launcher');
     final DarwinInitializationSettings initializationSettingsDarwin = DarwinInitializationSettings(

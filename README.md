@@ -2,7 +2,7 @@
 *Your Personal Learning Operating System*
 
 [![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter)](https://flutter.dev)
-[![Version](https://img.shields.io/badge/version-1.3.0%2B6-blue.svg)](pubspec.yaml)
+[![Version](https://img.shields.io/badge/version-1.3.1%2B7-blue.svg)](pubspec.yaml)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Android%20%7C%20iOS-lightgrey.svg)](https://flutter.dev)
 

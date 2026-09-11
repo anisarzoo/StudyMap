@@ -15,19 +15,52 @@ import 'core/services/notification_service.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   
-  await Firebase.initializeApp();
-  FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterFatalError;
-  PlatformDispatcher.instance.onError = (error, stack) {
-    FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
-    return true;
-  };
+  // Initialize Firebase — wrapped in try-catch so the app always starts
+  try {
+    await Firebase.initializeApp();
+    FlutterError.onError = (details) {
+      try {
+        FirebaseCrashlytics.instance.recordFlutterFatalError(details);
+      } catch (_) {
+        FlutterError.presentError(details);
+      }
+    };
+    PlatformDispatcher.instance.onError = (error, stack) {
+      try {
+        FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
+      } catch (_) {}
+      return true;
+    };
+  } catch (e) {
+    debugPrint('Firebase initialization failed: $e');
+    // Still set a global error handler even without Crashlytics
+    FlutterError.onError = (details) {
+      FlutterError.presentError(details);
+    };
+  }
 
   final sharedPreferences = await SharedPreferences.getInstance();
-  await NotificationService().init();
+
+  // Initialize notifications — must not block app startup
+  try {
+    await NotificationService().init();
+  } catch (e) {
+    debugPrint('Notification service initialization failed: $e');
+  }
 
   // Sign in anonymously if no user is signed in (don't await so we don't block runApp)
-  final authService = AuthService(FirebaseAuth.instance, GoogleSignIn());
-  authService.signInAnonymouslyIfNeeded();
+  try {
+    FirebaseAuth? auth;
+    try {
+      auth = FirebaseAuth.instance;
+    } catch (_) {}
+    if (auth != null) {
+      final authService = AuthService(auth, GoogleSignIn());
+      authService.signInAnonymouslyIfNeeded();
+    }
+  } catch (e) {
+    debugPrint('Auth initialization failed: $e');
+  }
 
   runApp(
     ProviderScope(

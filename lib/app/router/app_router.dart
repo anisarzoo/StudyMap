@@ -157,7 +157,10 @@ final goRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'review',
             parentNavigatorKey: _rootNavigatorKey,
-            builder: (context, state) => const FlashcardReviewScreen(),
+            builder: (context, state) {
+              final topicId = state.uri.queryParameters['topicId'];
+              return FlashcardReviewScreen(topicId: topicId);
+            },
           ),
           GoRoute(
             path: 'create',
@@ -165,6 +168,14 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => const CreateFlashcardScreen(),
           ),
         ],
+      ),
+      GoRoute(
+        path: '/topics/:topicId',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) {
+          final topicId = state.pathParameters['topicId']!;
+          return TopicDetailScreen(topicId: topicId);
+        },
       ),
       GoRoute(
         path: '/search',

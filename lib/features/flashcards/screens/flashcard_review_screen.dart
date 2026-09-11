@@ -4,11 +4,13 @@ import 'package:go_router/go_router.dart';
 
 import '../../../data/models/flashcard.dart';
 import '../../../data/repositories/flashcard_repository.dart';
+import '../../../data/repositories/topic_repository.dart';
 import '../providers/flashcards_provider.dart';
 import '../../../app/theme/app_colors.dart';
 
 class FlashcardReviewScreen extends ConsumerStatefulWidget {
-  const FlashcardReviewScreen({super.key});
+  final String? topicId;
+  const FlashcardReviewScreen({super.key, this.topicId});
 
   @override
   ConsumerState<FlashcardReviewScreen> createState() => _FlashcardReviewScreenState();
@@ -20,31 +22,44 @@ class _FlashcardReviewScreenState extends ConsumerState<FlashcardReviewScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final dueCardsAsync = ref.watch(dueFlashcardsProvider);
+    final cardsAsync = widget.topicId != null
+        ? ref.watch(topicFlashcardsProvider(widget.topicId!))
+        : ref.watch(dueFlashcardsProvider);
+    final topic = widget.topicId != null
+        ? ref.watch(topicFutureProvider(widget.topicId!)).valueOrNull
+        : null;
 
     return Scaffold(
-      
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
-        title: dueCardsAsync.when(
-          data: (cards) {
-            if (cards.isEmpty || _currentIndex >= cards.length) {
-              return const Text('Review Session', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16));
-            }
-            return Text('Card ${_currentIndex + 1} / ${cards.length}', 
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16));
-          },
-          loading: () => const Text('Review Session', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-          error: (_, stack) => const Text('Review Session', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+        title: Column(
+          children: [
+            if (topic != null)
+              Text(
+                topic.name,
+                style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
+              ),
+            cardsAsync.when(
+              data: (cards) {
+                if (cards.isEmpty || _currentIndex >= cards.length) {
+                  return const Text('Review Session', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16));
+                }
+                return Text('Card ${_currentIndex + 1} / ${cards.length}', 
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16));
+              },
+              loading: () => const Text('Review Session', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+              error: (_, stack) => const Text('Review Session', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            ),
+          ],
         ),
         leading: IconButton(
           icon: const Icon(Icons.close_rounded, size: 24),
           onPressed: () => context.pop(),
         ),
       ),
-      body: dueCardsAsync.when(
+      body: cardsAsync.when(
         data: (cards) {
           if (cards.isEmpty || _currentIndex >= cards.length) {
             return _buildCompleteState();
@@ -181,7 +196,9 @@ class _FlashcardReviewScreenState extends ConsumerState<FlashcardReviewScreen> {
     return Expanded(
       child: GestureDetector(
         onTap: () async {
-          final cards = ref.read(dueFlashcardsProvider).value;
+          final cards = widget.topicId != null
+              ? ref.read(topicFlashcardsProvider(widget.topicId!)).value
+              : ref.read(dueFlashcardsProvider).value;
           if (cards != null && _currentIndex < cards.length) {
             final card = cards[_currentIndex];
             await ref.read(flashcardRepositoryProvider).reviewFlashcard(card, rating);

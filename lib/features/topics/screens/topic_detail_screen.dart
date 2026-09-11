@@ -375,7 +375,7 @@ class _TopicDetailScreenState extends ConsumerState<TopicDetailScreen> with Sing
                 children: [
                   Expanded(
                     child: OutlinedButton.icon(
-                      onPressed: () => context.push('/flashcards/review'),
+                      onPressed: () => context.push('/flashcards/review?topicId=$topicId'),
                       icon: const Icon(Icons.style, color: AppColors.primary, size: 20),
                       label: const Text('Review', style: TextStyle(color: AppColors.primary)),
                       style: OutlinedButton.styleFrom(
@@ -388,7 +388,7 @@ class _TopicDetailScreenState extends ConsumerState<TopicDetailScreen> with Sing
                   const SizedBox(width: 12),
                   Expanded(
                     child: OutlinedButton.icon(
-                      onPressed: () => context.push('/flashcards/create'),
+                      onPressed: () => _showCreateFlashcardDialog(context, topicId),
                       icon: const Icon(Icons.add, color: AppColors.primary, size: 20),
                       label: const Text('Add Card', style: TextStyle(color: AppColors.primary)),
                       style: OutlinedButton.styleFrom(
@@ -972,10 +972,22 @@ class _TopicDetailScreenState extends ConsumerState<TopicDetailScreen> with Sing
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text('Flashcards (${cards.length})', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                TextButton.icon(
-                  onPressed: () => _showCreateFlashcardDialog(context, topic.id),
-                  icon: const Icon(Icons.add_rounded, size: 20, color: AppColors.primary),
-                  label: const Text('Add Card', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold)),
+                Row(
+                  children: [
+                    if (cards.isNotEmpty) ...[
+                      TextButton.icon(
+                        onPressed: () => context.push('/flashcards/review?topicId=${topic.id}'),
+                        icon: const Icon(Icons.play_circle_fill_rounded, size: 18, color: AppColors.primary),
+                        label: const Text('Practice', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold)),
+                      ),
+                      const SizedBox(width: 4),
+                    ],
+                    TextButton.icon(
+                      onPressed: () => _showCreateFlashcardDialog(context, topic.id),
+                      icon: const Icon(Icons.add_rounded, size: 18, color: AppColors.primary),
+                      label: const Text('Add Card', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold)),
+                    ),
+                  ],
                 ),
               ],
             ),

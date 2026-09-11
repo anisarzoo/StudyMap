@@ -36,24 +36,82 @@ class FocusScreen extends ConsumerWidget {
       if (progress > 1.0) progress = 1.0;
     }
 
-    return Scaffold(
-      backgroundColor: AppColors.primary,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: true,
-        iconTheme: const IconThemeData(color: Colors.white),
-        title: const Text(
-          'Focus Session',
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 18),
+    final isSessionActive = timerState.hasSession;
+
+    Future<bool> confirmLeave() async {
+      final leave = await showDialog<bool>(
+        context: context,
+        builder: (dialogCtx) => AlertDialog(
+          title: const Text('Focus session is running'),
+          content: const Text('Are you sure you want to leave? Your timer will keep running in the background.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogCtx, false),
+              child: const Text('Continue Session'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(dialogCtx, true),
+              style: TextButton.styleFrom(foregroundColor: Colors.red),
+              child: const Text('Leave'),
+            ),
+          ],
         ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.music_note, color: Colors.white),
-            onPressed: () => _showAmbientSoundPicker(context, ref),
+      );
+      return leave == true;
+    }
+
+    return PopScope(
+      canPop: !isSessionActive,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop) return;
+        final leave = await confirmLeave();
+        if (leave && context.mounted) {
+          if (context.canPop()) {
+            context.pop();
+          } else {
+            context.go('/home');
+          }
+        }
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.primary,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          centerTitle: true,
+          iconTheme: const IconThemeData(color: Colors.white),
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
+            onPressed: () async {
+              if (isSessionActive) {
+                final leave = await confirmLeave();
+                if (leave && context.mounted) {
+                  if (context.canPop()) {
+                    context.pop();
+                  } else {
+                    context.go('/home');
+                  }
+                }
+              } else {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/home');
+                }
+              }
+            },
           ),
-        ],
-      ),
+          title: const Text(
+            'Focus Session',
+            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 18),
+          ),
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.music_note, color: Colors.white),
+              onPressed: () => _showAmbientSoundPicker(context, ref),
+            ),
+          ],
+        ),
       body: SafeArea(
         child: Column(
           children: [
@@ -314,12 +372,24 @@ class FocusScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 8),
                     IconButton(
-                      icon: const Icon(Icons.keyboard_arrow_up, color: Colors.white54),
-                      onPressed: () {
-                        if (context.canPop()) {
-                          context.pop();
+                      icon: const Icon(Icons.keyboard_arrow_down, color: Colors.white54),
+                      tooltip: 'Leave session',
+                      onPressed: () async {
+                        if (isSessionActive) {
+                          final leave = await confirmLeave();
+                          if (leave && context.mounted) {
+                            if (context.canPop()) {
+                              context.pop();
+                            } else {
+                              context.go('/home');
+                            }
+                          }
                         } else {
-                          context.go('/home');
+                          if (context.canPop()) {
+                            context.pop();
+                          } else {
+                            context.go('/home');
+                          }
                         }
                       },
                     ),
@@ -330,8 +400,9 @@ class FocusScreen extends ConsumerWidget {
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
   void _onFinishSession(BuildContext context, WidgetRef ref, TimerState timerState) async {
     final session = timerState.currentSession;

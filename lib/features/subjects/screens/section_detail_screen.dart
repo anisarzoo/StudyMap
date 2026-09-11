@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../data/repositories/section_repository.dart';
 import '../../../data/repositories/topic_repository.dart';
+import '../providers/section_provider.dart';
 import '../providers/topic_provider.dart';
 import '../providers/section_stats_provider.dart';
 import '../../topics/providers/topic_stats_provider.dart';
@@ -27,6 +28,9 @@ class SectionDetailScreen extends ConsumerWidget {
     final sectionAsync = ref.watch(sectionFutureProvider(sectionId));
     final topicsAsync = ref.watch(topicsProvider(sectionId));
     final sectionStatsAsync = ref.watch(sectionStatsProvider(sectionId));
+    final sections = ref.watch(sectionsProvider(subjectId)).valueOrNull ?? [];
+    final sectionIdx = sections.indexWhere((s) => s.id == sectionId);
+    final sectionPrefix = (sectionIdx >= 0 ? sectionIdx + 1 : 1).toString().padLeft(2, '0');
 
     return Scaffold(
       backgroundColor: AppColors.primary,
@@ -140,9 +144,10 @@ class SectionDetailScreen extends ConsumerWidget {
                     },
                     itemBuilder: (context, index) {
                       final topic = topics[index];
+                      final topicIndexStr = '$sectionPrefix.${(index + 1).toString().padLeft(2, '0')}';
                       return Container(
                         key: ValueKey(topic.id),
-                        child: _buildTopicCard(context, topic),
+                        child: _buildTopicCard(context, topic, topicIndexStr),
                       );
                     },
                   );
@@ -209,23 +214,14 @@ class SectionDetailScreen extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: TextStyle( fontSize: 11, fontWeight: FontWeight.w600)),
+        Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
         const SizedBox(height: 4),
         Text(value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
       ],
     );
   }
 
-  Widget _buildTopicCard(BuildContext context, Topic topic) {
-    final colors = [
-      Colors.teal.shade400,
-      Colors.orange.shade400,
-      Colors.green.shade400,
-      Colors.purple.shade400,
-      Colors.red.shade400,
-    ];
-    final color = colors[topic.id.hashCode.abs() % colors.length];
-
+  Widget _buildTopicCard(BuildContext context, Topic topic, String indexStr) {
     return Consumer(
       builder: (context, ref, child) {
         final statsAsync = ref.watch(topicStatsProvider(topic.id));
@@ -242,6 +238,15 @@ class SectionDetailScreen extends ConsumerWidget {
           error: (_, _) => 'Error',
         );
 
+        Widget statusIcon = const Icon(Icons.radio_button_unchecked, size: 16, color: Colors.grey);
+        statsAsync.whenData((stats) {
+          if (stats.status == TopicStatus.completed) {
+            statusIcon = const Icon(Icons.check_circle_rounded, size: 18, color: Colors.green);
+          } else if (stats.status == TopicStatus.inProgress) {
+            statusIcon = Icon(Icons.timelapse_rounded, size: 18, color: Colors.amber.shade700);
+          }
+        });
+
         return Material(
           color: Theme.of(context).cardTheme.color,
           borderRadius: BorderRadius.circular(16),
@@ -250,38 +255,56 @@ class SectionDetailScreen extends ConsumerWidget {
             onTap: () => context.push('/subjects/$subjectId/topics/${topic.id}'),
             child: Container(
               margin: const EdgeInsets.only(bottom: 2),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               decoration: BoxDecoration(
-                border: Border.all(color: Colors.grey.shade100),
+                border: Border.all(color: Colors.grey.withValues(alpha: 0.15)),
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Row(
                 children: [
-                  Icon(Icons.bookmark_rounded, color: color, size: 28),
-                  const SizedBox(width: 16),
+                  Container(
+                    width: 44,
+                    height: 32,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      indexStr,
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 11,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 14),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           topic.name,
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, ),
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                         ),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: 3),
                         Text(
                           itemsText,
-                          style: const TextStyle( fontSize: 12),
+                          style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 10),
+                  statusIcon,
+                  const SizedBox(width: 8),
                   Text(
                     progressText,
                     style: TextStyle(color: Colors.grey.shade700, fontWeight: FontWeight.w600, fontSize: 13),
                   ),
-                  const SizedBox(width: 8),
-                  const Icon(Icons.chevron_right,  size: 20),
+                  const SizedBox(width: 6),
+                  const Icon(Icons.chevron_right, size: 20),
                 ],
               ),
             ),

@@ -14,6 +14,7 @@ import 'tables/review_schedules_table.dart';
 import 'tables/review_attempts_table.dart';
 import 'tables/daily_study_summaries_table.dart';
 import 'tables/app_notifications_table.dart';
+import 'tables/study_materials_table.dart';
 
 part 'app_database.g.dart';
 
@@ -27,12 +28,13 @@ part 'app_database.g.dart';
   ReviewAttempts,
   DailyStudySummaries,
   AppNotifications,
+  StudyMaterials,
 ])
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -45,6 +47,9 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 3) {
             await m.addColumn(topics, topics.notes);
+          }
+          if (from < 4) {
+            await m.createTable(studyMaterials);
           }
         },
       );

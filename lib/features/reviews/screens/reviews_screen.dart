@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../core/enums/review_stage.dart';
+import '../services/review_service.dart';
 import '../../../core/enums/study_activity_type.dart';
 import '../../focus/screens/start_focus_dialog.dart';
 import '../../../data/repositories/review_schedule_repository.dart';
@@ -199,58 +201,118 @@ class _ReviewCard extends ConsumerWidget {
               return Consumer(
                 builder: (context, ref, _) {
                   final sectionAsync = ref.watch(sectionFutureProvider(t.sectionId));
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        t.name,
-                        style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold, ),
+                  final s = sectionAsync.valueOrNull;
+                  return InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () {
+                      if (s != null) {
+                        context.push('/subjects/${s.subjectId}/topics/${t.id}');
+                      }
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4.0),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  t.name,
+                                  style: const TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  s?.name ?? 'Section',
+                                  style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            size: 20,
+                            color: Colors.grey.shade500,
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 4),
-                      sectionAsync.when(
-                        data: (s) => Text(
-                          s?.name ?? 'Section',
-                          style: TextStyle(color: Colors.grey.shade600, fontSize: 14),
-                        ),
-                        loading: () => const SizedBox(),
-                        error: (_, stack) => const SizedBox(),
-                      ),
-                    ],
+                    ),
                   );
                 },
               );
             },
-            loading: () => const Text('Loading...', style: TextStyle(fontSize: 20)),
+            loading: () => const Text('Loading...', style: TextStyle(fontSize: 18)),
             error: (err, stack) => const Text('Error loading topic'),
           ),
-          const SizedBox(height: 24),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              onPressed: () {
-                StartFocusDialog.show(
-                  context, 
-                  topicId: review.topicId,
-                  initialActivityType: StudyActivityType.revision,
-                );
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                elevation: 0,
+          const SizedBox(height: 20),
+          Row(
+            children: [
+              Expanded(
+                flex: 3,
+                child: ElevatedButton.icon(
+                  onPressed: () {
+                    StartFocusDialog.show(
+                      context, 
+                      topicId: review.topicId,
+                      initialActivityType: StudyActivityType.revision,
+                    );
+                  },
+                  icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                  label: const Text(
+                    'Focus Review',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    elevation: 0,
+                  ),
+                ),
               ),
-              child: const Text(
-                'Start Review',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              const SizedBox(width: 10),
+              Expanded(
+                flex: 2,
+                child: OutlinedButton.icon(
+                  onPressed: () => _markReviewComplete(context, ref),
+                  icon: const Icon(Icons.check_rounded, size: 18),
+                  label: const Text(
+                    'Done',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.green.shade700,
+                    side: BorderSide(color: Colors.green.shade300),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
         ],
       ),
     );
+  }
+
+  Future<void> _markReviewComplete(BuildContext context, WidgetRef ref) async {
+    final reviewService = ref.read(reviewServiceProvider);
+    final reviewRepo = ref.read(reviewScheduleRepositoryProvider);
+    final nextStage = reviewService.getNextStage(review.currentStage);
+    final nextDate = reviewService.calculateNextReviewDate(DateTime.now(), nextStage);
+    await reviewRepo.advanceSchedule(review.id, review.currentStage, nextStage, nextDate);
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Review marked complete! Next review in ${nextStage.displayName}.'),
+          backgroundColor: Colors.green.shade700,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 }

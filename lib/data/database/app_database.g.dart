@@ -4830,6 +4830,579 @@ class AppNotificationsCompanion extends UpdateCompanion<AppNotification> {
   }
 }
 
+class $StudyMaterialsTable extends StudyMaterials
+    with TableInfo<$StudyMaterialsTable, StudyMaterial> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $StudyMaterialsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _topicIdMeta = const VerificationMeta(
+    'topicId',
+  );
+  @override
+  late final GeneratedColumn<String> topicId = GeneratedColumn<String>(
+    'topic_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES topics (id)',
+    ),
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _typeMeta = const VerificationMeta('type');
+  @override
+  late final GeneratedColumn<int> type = GeneratedColumn<int>(
+    'type',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _uriMeta = const VerificationMeta('uri');
+  @override
+  late final GeneratedColumn<String> uri = GeneratedColumn<String>(
+    'uri',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fileSizeBytesMeta = const VerificationMeta(
+    'fileSizeBytes',
+  );
+  @override
+  late final GeneratedColumn<int> fileSizeBytes = GeneratedColumn<int>(
+    'file_size_bytes',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _fileExtensionMeta = const VerificationMeta(
+    'fileExtension',
+  );
+  @override
+  late final GeneratedColumn<String> fileExtension = GeneratedColumn<String>(
+    'file_extension',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    topicId,
+    title,
+    type,
+    uri,
+    fileSizeBytes,
+    fileExtension,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'study_materials';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<StudyMaterial> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('topic_id')) {
+      context.handle(
+        _topicIdMeta,
+        topicId.isAcceptableOrUnknown(data['topic_id']!, _topicIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_topicIdMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('type')) {
+      context.handle(
+        _typeMeta,
+        type.isAcceptableOrUnknown(data['type']!, _typeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_typeMeta);
+    }
+    if (data.containsKey('uri')) {
+      context.handle(
+        _uriMeta,
+        uri.isAcceptableOrUnknown(data['uri']!, _uriMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_uriMeta);
+    }
+    if (data.containsKey('file_size_bytes')) {
+      context.handle(
+        _fileSizeBytesMeta,
+        fileSizeBytes.isAcceptableOrUnknown(
+          data['file_size_bytes']!,
+          _fileSizeBytesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('file_extension')) {
+      context.handle(
+        _fileExtensionMeta,
+        fileExtension.isAcceptableOrUnknown(
+          data['file_extension']!,
+          _fileExtensionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  StudyMaterial map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return StudyMaterial(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      topicId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}topic_id'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      type: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}type'],
+      )!,
+      uri: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uri'],
+      )!,
+      fileSizeBytes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}file_size_bytes'],
+      ),
+      fileExtension: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}file_extension'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $StudyMaterialsTable createAlias(String alias) {
+    return $StudyMaterialsTable(attachedDatabase, alias);
+  }
+}
+
+class StudyMaterial extends DataClass implements Insertable<StudyMaterial> {
+  final String id;
+  final String topicId;
+  final String title;
+  final int type;
+  final String uri;
+  final int? fileSizeBytes;
+  final String? fileExtension;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const StudyMaterial({
+    required this.id,
+    required this.topicId,
+    required this.title,
+    required this.type,
+    required this.uri,
+    this.fileSizeBytes,
+    this.fileExtension,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['topic_id'] = Variable<String>(topicId);
+    map['title'] = Variable<String>(title);
+    map['type'] = Variable<int>(type);
+    map['uri'] = Variable<String>(uri);
+    if (!nullToAbsent || fileSizeBytes != null) {
+      map['file_size_bytes'] = Variable<int>(fileSizeBytes);
+    }
+    if (!nullToAbsent || fileExtension != null) {
+      map['file_extension'] = Variable<String>(fileExtension);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  StudyMaterialsCompanion toCompanion(bool nullToAbsent) {
+    return StudyMaterialsCompanion(
+      id: Value(id),
+      topicId: Value(topicId),
+      title: Value(title),
+      type: Value(type),
+      uri: Value(uri),
+      fileSizeBytes: fileSizeBytes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fileSizeBytes),
+      fileExtension: fileExtension == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fileExtension),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory StudyMaterial.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return StudyMaterial(
+      id: serializer.fromJson<String>(json['id']),
+      topicId: serializer.fromJson<String>(json['topicId']),
+      title: serializer.fromJson<String>(json['title']),
+      type: serializer.fromJson<int>(json['type']),
+      uri: serializer.fromJson<String>(json['uri']),
+      fileSizeBytes: serializer.fromJson<int?>(json['fileSizeBytes']),
+      fileExtension: serializer.fromJson<String?>(json['fileExtension']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'topicId': serializer.toJson<String>(topicId),
+      'title': serializer.toJson<String>(title),
+      'type': serializer.toJson<int>(type),
+      'uri': serializer.toJson<String>(uri),
+      'fileSizeBytes': serializer.toJson<int?>(fileSizeBytes),
+      'fileExtension': serializer.toJson<String?>(fileExtension),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  StudyMaterial copyWith({
+    String? id,
+    String? topicId,
+    String? title,
+    int? type,
+    String? uri,
+    Value<int?> fileSizeBytes = const Value.absent(),
+    Value<String?> fileExtension = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => StudyMaterial(
+    id: id ?? this.id,
+    topicId: topicId ?? this.topicId,
+    title: title ?? this.title,
+    type: type ?? this.type,
+    uri: uri ?? this.uri,
+    fileSizeBytes: fileSizeBytes.present
+        ? fileSizeBytes.value
+        : this.fileSizeBytes,
+    fileExtension: fileExtension.present
+        ? fileExtension.value
+        : this.fileExtension,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  StudyMaterial copyWithCompanion(StudyMaterialsCompanion data) {
+    return StudyMaterial(
+      id: data.id.present ? data.id.value : this.id,
+      topicId: data.topicId.present ? data.topicId.value : this.topicId,
+      title: data.title.present ? data.title.value : this.title,
+      type: data.type.present ? data.type.value : this.type,
+      uri: data.uri.present ? data.uri.value : this.uri,
+      fileSizeBytes: data.fileSizeBytes.present
+          ? data.fileSizeBytes.value
+          : this.fileSizeBytes,
+      fileExtension: data.fileExtension.present
+          ? data.fileExtension.value
+          : this.fileExtension,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StudyMaterial(')
+          ..write('id: $id, ')
+          ..write('topicId: $topicId, ')
+          ..write('title: $title, ')
+          ..write('type: $type, ')
+          ..write('uri: $uri, ')
+          ..write('fileSizeBytes: $fileSizeBytes, ')
+          ..write('fileExtension: $fileExtension, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    topicId,
+    title,
+    type,
+    uri,
+    fileSizeBytes,
+    fileExtension,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is StudyMaterial &&
+          other.id == this.id &&
+          other.topicId == this.topicId &&
+          other.title == this.title &&
+          other.type == this.type &&
+          other.uri == this.uri &&
+          other.fileSizeBytes == this.fileSizeBytes &&
+          other.fileExtension == this.fileExtension &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class StudyMaterialsCompanion extends UpdateCompanion<StudyMaterial> {
+  final Value<String> id;
+  final Value<String> topicId;
+  final Value<String> title;
+  final Value<int> type;
+  final Value<String> uri;
+  final Value<int?> fileSizeBytes;
+  final Value<String?> fileExtension;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const StudyMaterialsCompanion({
+    this.id = const Value.absent(),
+    this.topicId = const Value.absent(),
+    this.title = const Value.absent(),
+    this.type = const Value.absent(),
+    this.uri = const Value.absent(),
+    this.fileSizeBytes = const Value.absent(),
+    this.fileExtension = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  StudyMaterialsCompanion.insert({
+    required String id,
+    required String topicId,
+    required String title,
+    required int type,
+    required String uri,
+    this.fileSizeBytes = const Value.absent(),
+    this.fileExtension = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       topicId = Value(topicId),
+       title = Value(title),
+       type = Value(type),
+       uri = Value(uri),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<StudyMaterial> custom({
+    Expression<String>? id,
+    Expression<String>? topicId,
+    Expression<String>? title,
+    Expression<int>? type,
+    Expression<String>? uri,
+    Expression<int>? fileSizeBytes,
+    Expression<String>? fileExtension,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (topicId != null) 'topic_id': topicId,
+      if (title != null) 'title': title,
+      if (type != null) 'type': type,
+      if (uri != null) 'uri': uri,
+      if (fileSizeBytes != null) 'file_size_bytes': fileSizeBytes,
+      if (fileExtension != null) 'file_extension': fileExtension,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  StudyMaterialsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? topicId,
+    Value<String>? title,
+    Value<int>? type,
+    Value<String>? uri,
+    Value<int?>? fileSizeBytes,
+    Value<String?>? fileExtension,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return StudyMaterialsCompanion(
+      id: id ?? this.id,
+      topicId: topicId ?? this.topicId,
+      title: title ?? this.title,
+      type: type ?? this.type,
+      uri: uri ?? this.uri,
+      fileSizeBytes: fileSizeBytes ?? this.fileSizeBytes,
+      fileExtension: fileExtension ?? this.fileExtension,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (topicId.present) {
+      map['topic_id'] = Variable<String>(topicId.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (type.present) {
+      map['type'] = Variable<int>(type.value);
+    }
+    if (uri.present) {
+      map['uri'] = Variable<String>(uri.value);
+    }
+    if (fileSizeBytes.present) {
+      map['file_size_bytes'] = Variable<int>(fileSizeBytes.value);
+    }
+    if (fileExtension.present) {
+      map['file_extension'] = Variable<String>(fileExtension.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StudyMaterialsCompanion(')
+          ..write('id: $id, ')
+          ..write('topicId: $topicId, ')
+          ..write('title: $title, ')
+          ..write('type: $type, ')
+          ..write('uri: $uri, ')
+          ..write('fileSizeBytes: $fileSizeBytes, ')
+          ..write('fileExtension: $fileExtension, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -4847,6 +5420,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $AppNotificationsTable appNotifications = $AppNotificationsTable(
     this,
   );
+  late final $StudyMaterialsTable studyMaterials = $StudyMaterialsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -4861,6 +5435,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     reviewAttempts,
     dailyStudySummaries,
     appNotifications,
+    studyMaterials,
   ];
 }
 
@@ -5973,6 +6548,24 @@ final class $$TopicsTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$StudyMaterialsTable, List<StudyMaterial>>
+  _studyMaterialsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.studyMaterials,
+    aliasName: 'topics__id__study_materials__topic_id',
+  );
+
+  $$StudyMaterialsTableProcessedTableManager get studyMaterialsRefs {
+    final manager = $$StudyMaterialsTableTableManager(
+      $_db,
+      $_db.studyMaterials,
+    ).filter((f) => f.topicId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_studyMaterialsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$TopicsTableFilterComposer
@@ -6133,6 +6726,31 @@ class $$TopicsTableFilterComposer
           }) => $$ReviewAttemptsTableFilterComposer(
             $db: $db,
             $table: $db.reviewAttempts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> studyMaterialsRefs(
+    Expression<bool> Function($$StudyMaterialsTableFilterComposer f) f,
+  ) {
+    final $$StudyMaterialsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.studyMaterials,
+      getReferencedColumn: (t) => t.topicId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$StudyMaterialsTableFilterComposer(
+            $db: $db,
+            $table: $db.studyMaterials,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -6363,6 +6981,31 @@ class $$TopicsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> studyMaterialsRefs<T extends Object>(
+    Expression<T> Function($$StudyMaterialsTableAnnotationComposer a) f,
+  ) {
+    final $$StudyMaterialsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.studyMaterials,
+      getReferencedColumn: (t) => t.topicId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$StudyMaterialsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.studyMaterials,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$TopicsTableTableManager
@@ -6384,6 +7027,7 @@ class $$TopicsTableTableManager
             bool studySessionsRefs,
             bool reviewSchedulesRefs,
             bool reviewAttemptsRefs,
+            bool studyMaterialsRefs,
           })
         > {
   $$TopicsTableTableManager(_$AppDatabase db, $TopicsTable table)
@@ -6454,6 +7098,7 @@ class $$TopicsTableTableManager
                 studySessionsRefs = false,
                 reviewSchedulesRefs = false,
                 reviewAttemptsRefs = false,
+                studyMaterialsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -6462,6 +7107,7 @@ class $$TopicsTableTableManager
                     if (studySessionsRefs) db.studySessions,
                     if (reviewSchedulesRefs) db.reviewSchedules,
                     if (reviewAttemptsRefs) db.reviewAttempts,
+                    if (studyMaterialsRefs) db.studyMaterials,
                   ],
                   addJoins:
                       <
@@ -6581,6 +7227,27 @@ class $$TopicsTableTableManager
                               ),
                           typedResults: items,
                         ),
+                      if (studyMaterialsRefs)
+                        await $_getPrefetchedData<
+                          Topic,
+                          $TopicsTable,
+                          StudyMaterial
+                        >(
+                          currentTable: table,
+                          referencedTable: $$TopicsTableReferences
+                              ._studyMaterialsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$TopicsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).studyMaterialsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.topicId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -6607,6 +7274,7 @@ typedef $$TopicsTableProcessedTableManager =
         bool studySessionsRefs,
         bool reviewSchedulesRefs,
         bool reviewAttemptsRefs,
+        bool studyMaterialsRefs,
       })
     >;
 typedef $$FlashcardsTableCreateCompanionBuilder =
@@ -9150,6 +9818,410 @@ typedef $$AppNotificationsTableProcessedTableManager =
       AppNotification,
       PrefetchHooks Function()
     >;
+typedef $$StudyMaterialsTableCreateCompanionBuilder =
+    StudyMaterialsCompanion Function({
+      required String id,
+      required String topicId,
+      required String title,
+      required int type,
+      required String uri,
+      Value<int?> fileSizeBytes,
+      Value<String?> fileExtension,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<int> rowid,
+    });
+typedef $$StudyMaterialsTableUpdateCompanionBuilder =
+    StudyMaterialsCompanion Function({
+      Value<String> id,
+      Value<String> topicId,
+      Value<String> title,
+      Value<int> type,
+      Value<String> uri,
+      Value<int?> fileSizeBytes,
+      Value<String?> fileExtension,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+final class $$StudyMaterialsTableReferences
+    extends BaseReferences<_$AppDatabase, $StudyMaterialsTable, StudyMaterial> {
+  $$StudyMaterialsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $TopicsTable _topicIdTable(_$AppDatabase db) =>
+      db.topics.createAlias('study_materials__topic_id__topics__id');
+
+  $$TopicsTableProcessedTableManager get topicId {
+    final $_column = $_itemColumn<String>('topic_id')!;
+
+    final manager = $$TopicsTableTableManager(
+      $_db,
+      $_db.topics,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_topicIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$StudyMaterialsTableFilterComposer
+    extends Composer<_$AppDatabase, $StudyMaterialsTable> {
+  $$StudyMaterialsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get uri => $composableBuilder(
+    column: $table.uri,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get fileSizeBytes => $composableBuilder(
+    column: $table.fileSizeBytes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fileExtension => $composableBuilder(
+    column: $table.fileExtension,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$TopicsTableFilterComposer get topicId {
+    final $$TopicsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.topicId,
+      referencedTable: $db.topics,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TopicsTableFilterComposer(
+            $db: $db,
+            $table: $db.topics,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$StudyMaterialsTableOrderingComposer
+    extends Composer<_$AppDatabase, $StudyMaterialsTable> {
+  $$StudyMaterialsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get uri => $composableBuilder(
+    column: $table.uri,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get fileSizeBytes => $composableBuilder(
+    column: $table.fileSizeBytes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fileExtension => $composableBuilder(
+    column: $table.fileExtension,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$TopicsTableOrderingComposer get topicId {
+    final $$TopicsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.topicId,
+      referencedTable: $db.topics,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TopicsTableOrderingComposer(
+            $db: $db,
+            $table: $db.topics,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$StudyMaterialsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $StudyMaterialsTable> {
+  $$StudyMaterialsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<int> get type =>
+      $composableBuilder(column: $table.type, builder: (column) => column);
+
+  GeneratedColumn<String> get uri =>
+      $composableBuilder(column: $table.uri, builder: (column) => column);
+
+  GeneratedColumn<int> get fileSizeBytes => $composableBuilder(
+    column: $table.fileSizeBytes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get fileExtension => $composableBuilder(
+    column: $table.fileExtension,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  $$TopicsTableAnnotationComposer get topicId {
+    final $$TopicsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.topicId,
+      referencedTable: $db.topics,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TopicsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.topics,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$StudyMaterialsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $StudyMaterialsTable,
+          StudyMaterial,
+          $$StudyMaterialsTableFilterComposer,
+          $$StudyMaterialsTableOrderingComposer,
+          $$StudyMaterialsTableAnnotationComposer,
+          $$StudyMaterialsTableCreateCompanionBuilder,
+          $$StudyMaterialsTableUpdateCompanionBuilder,
+          (StudyMaterial, $$StudyMaterialsTableReferences),
+          StudyMaterial,
+          PrefetchHooks Function({bool topicId})
+        > {
+  $$StudyMaterialsTableTableManager(
+    _$AppDatabase db,
+    $StudyMaterialsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$StudyMaterialsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$StudyMaterialsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$StudyMaterialsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> topicId = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<int> type = const Value.absent(),
+                Value<String> uri = const Value.absent(),
+                Value<int?> fileSizeBytes = const Value.absent(),
+                Value<String?> fileExtension = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => StudyMaterialsCompanion(
+                id: id,
+                topicId: topicId,
+                title: title,
+                type: type,
+                uri: uri,
+                fileSizeBytes: fileSizeBytes,
+                fileExtension: fileExtension,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String topicId,
+                required String title,
+                required int type,
+                required String uri,
+                Value<int?> fileSizeBytes = const Value.absent(),
+                Value<String?> fileExtension = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => StudyMaterialsCompanion.insert(
+                id: id,
+                topicId: topicId,
+                title: title,
+                type: type,
+                uri: uri,
+                fileSizeBytes: fileSizeBytes,
+                fileExtension: fileExtension,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$StudyMaterialsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({topicId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (topicId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.topicId,
+                                referencedTable: $$StudyMaterialsTableReferences
+                                    ._topicIdTable(db),
+                                referencedColumn:
+                                    $$StudyMaterialsTableReferences
+                                        ._topicIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$StudyMaterialsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $StudyMaterialsTable,
+      StudyMaterial,
+      $$StudyMaterialsTableFilterComposer,
+      $$StudyMaterialsTableOrderingComposer,
+      $$StudyMaterialsTableAnnotationComposer,
+      $$StudyMaterialsTableCreateCompanionBuilder,
+      $$StudyMaterialsTableUpdateCompanionBuilder,
+      (StudyMaterial, $$StudyMaterialsTableReferences),
+      StudyMaterial,
+      PrefetchHooks Function({bool topicId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -9172,4 +10244,6 @@ class $AppDatabaseManager {
       $$DailyStudySummariesTableTableManager(_db, _db.dailyStudySummaries);
   $$AppNotificationsTableTableManager get appNotifications =>
       $$AppNotificationsTableTableManager(_db, _db.appNotifications);
+  $$StudyMaterialsTableTableManager get studyMaterials =>
+      $$StudyMaterialsTableTableManager(_db, _db.studyMaterials);
 }

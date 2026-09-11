@@ -119,6 +119,21 @@ class SubjectRepository {
               ));
   }
 
+  Future<domain.Subject?> getSubject(String id) async {
+    final row = await (_db.select(_db.subjects)..where((t) => t.id.equals(id))).getSingleOrNull();
+    if (row == null) return null;
+    return domain.Subject(
+      id: row.id,
+      name: row.name,
+      colorIndex: row.colorIndex,
+      iconName: row.iconName,
+      sortOrder: row.sortOrder,
+      isArchived: row.isArchived,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+    );
+  }
+
   Future<void> archiveSubject(String id) async {
     await (_db.update(_db.subjects)..where((t) => t.id.equals(id))).write(
       SubjectsCompanion(

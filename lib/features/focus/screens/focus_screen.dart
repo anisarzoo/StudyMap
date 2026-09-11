@@ -289,8 +289,7 @@ class FocusScreen extends ConsumerWidget {
                           label: 'Finish',
                           onTap: () {
                             if (timerState.hasSession) {
-                              timerNotifier.stop();
-                              context.go('/home');
+                              _onFinishSession(context, ref, timerState);
                             }
                           },
                         ),
@@ -333,6 +332,146 @@ class FocusScreen extends ConsumerWidget {
       ),
     );
   }
+
+  void _onFinishSession(BuildContext context, WidgetRef ref, TimerState timerState) async {
+    final session = timerState.currentSession;
+    final elapsed = timerState.elapsedSeconds;
+    if (session == null) return;
+
+    final topic = await ref.read(topicRepositoryProvider).getTopic(session.topicId);
+    final section = topic != null ? await ref.read(sectionRepositoryProvider).getSection(topic.sectionId) : null;
+    final subject = section != null ? await ref.read(subjectRepositoryProvider).getSubject(section.subjectId) : null;
+
+    // Stop timer and persist session
+    await ref.read(timerProvider.notifier).stop();
+
+    if (!context.mounted) return;
+
+    final minutes = (elapsed / 60).round();
+    final timeDisplay = minutes > 0 ? '$minutes minutes' : '$elapsed seconds';
+
+    await showModalBottomSheet(
+      context: context,
+      isDismissible: false,
+      enableDrag: false,
+      backgroundColor: Colors.transparent,
+      builder: (sheetCtx) => Container(
+        padding: const EdgeInsets.all(28),
+        decoration: BoxDecoration(
+          color: Theme.of(sheetCtx).colorScheme.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(
+                color: Colors.amber.shade50,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.celebration_rounded, size: 38, color: Colors.amber),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Session Complete! 🎉',
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Great work staying focused.',
+              style: TextStyle(color: Colors.grey.shade600, fontSize: 14),
+            ),
+            const SizedBox(height: 20),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.grey.shade50,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: Colors.grey.shade200),
+              ),
+              child: Column(
+                children: [
+                  if (subject != null)
+                    Text(
+                      subject.name.toUpperCase(),
+                      style: const TextStyle(color: AppColors.primary, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1),
+                    ),
+                  const SizedBox(height: 4),
+                  Text(
+                    topic?.name ?? 'Study Topic',
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          session.activityType.name,
+                          style: const TextStyle(color: AppColors.primary, fontSize: 12, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text('•', style: TextStyle(color: Colors.grey.shade400)),
+                      const SizedBox(width: 8),
+                      Text(
+                        timeDisplay,
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+            Row(
+              children: [
+                if (topic != null && subject != null)
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () {
+                        Navigator.pop(sheetCtx);
+                        context.push('/subjects/${subject.id}/topics/${topic.id}');
+                      },
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                      child: const Text('View Topic', style: TextStyle(fontWeight: FontWeight.bold)),
+                    ),
+                  ),
+                if (topic != null && subject != null) const SizedBox(width: 12),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: () {
+                      Navigator.pop(sheetCtx);
+                      context.go('/home');
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    child: const Text('Done', style: TextStyle(fontWeight: FontWeight.bold)),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   void _showAmbientSoundPicker(BuildContext context, WidgetRef ref) {
     showModalBottomSheet(
       context: context,

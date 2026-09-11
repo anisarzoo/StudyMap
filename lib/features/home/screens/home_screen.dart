@@ -113,6 +113,7 @@ class HomeScreen extends ConsumerWidget {
                           subtitle2: '$cardsCount flashcards',
                           icon: Icons.checklist_rtl_rounded,
                           iconColor: Colors.purple.shade400,
+                          onTap: () => context.go('/reviews'),
                         );
                       }
                     ),

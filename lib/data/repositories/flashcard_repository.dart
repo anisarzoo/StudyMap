@@ -98,6 +98,18 @@ class FlashcardRepository {
     return rows.first.read(countExp) ?? 0;
   }
 
+  Stream<List<domain.Flashcard>> watchFlashcardsForTopic(String topicId) {
+    return (_db.select(_db.flashcards)
+          ..where((t) => t.topicId.equals(topicId))
+          ..orderBy([(t) => drift.OrderingTerm(expression: t.createdAt, mode: drift.OrderingMode.desc)]))
+        .watch()
+        .map(_mapRowsToDomain);
+  }
+
+  Future<void> deleteFlashcard(String id) async {
+    await (_db.delete(_db.flashcards)..where((t) => t.id.equals(id))).go();
+  }
+
   Stream<List<domain.Flashcard>> watchFlashcardsByStatus(FlashcardStatus status) {
     return (_db.select(_db.flashcards)..where((t) => t.status.equals(status.index)))
         .watch()

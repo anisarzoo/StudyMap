@@ -8,7 +8,12 @@ import '../providers/subject_stats_provider.dart';
 import '../../../data/repositories/subject_repository.dart';
 import '../../../data/repositories/section_repository.dart';
 import '../../../data/models/section.dart';
+import '../../../data/models/topic.dart';
 import '../widgets/create_section_dialog.dart';
+import '../../topics/widgets/create_topic_dialog.dart';
+import '../providers/topic_provider.dart';
+import '../../topics/providers/topic_stats_provider.dart';
+import '../../../core/enums/topic_status.dart';
 import '../../../app/theme/app_colors.dart';
 
 class SubjectDetailScreen extends ConsumerWidget {
@@ -136,7 +141,11 @@ class SubjectDetailScreen extends ConsumerWidget {
                       // Wrap _buildSectionCard in a widget with a key
                       return Container(
                         key: ValueKey(section.id),
-                        child: _buildSectionCard(context, section, index),
+                        child: _ExpandableSectionCard(
+                          subjectId: subjectId,
+                          section: section,
+                          index: index,
+                        ),
                       );
                     },
                   );
@@ -200,73 +209,300 @@ class SubjectDetailScreen extends ConsumerWidget {
   Widget _buildStatMetric(String label, String value) {
     return Column(
       children: [
-        Text(label, style: TextStyle( fontSize: 11, fontWeight: FontWeight.w600)),
+        Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
         const SizedBox(height: 4),
         Text(value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
       ],
     );
   }
+}
 
-  Widget _buildSectionCard(BuildContext context, Section section, int index) {
-    final numberStr = (index + 1).toString().padLeft(2, '0');
-    return Consumer(
-      builder: (context, ref, child) {
-        final statsAsync = ref.watch(sectionStatsProvider(section.id));
-        
-        final progressText = statsAsync.when(
-          data: (stats) => '${(stats.progress * 100).toInt()}%',
-          loading: () => '...',
-          error: (_, _) => '!',
-        );
+class _ExpandableSectionCard extends ConsumerStatefulWidget {
+  final String subjectId;
+  final Section section;
+  final int index;
 
-        return Material(
-          color: Theme.of(context).cardTheme.color,
-          borderRadius: BorderRadius.circular(16),
-          clipBehavior: Clip.hardEdge,
-          child: InkWell(
-            onTap: () => context.push('/subjects/$subjectId/sections/${section.id}'),
-            child: Container(
-              margin: const EdgeInsets.only(bottom: 2),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+  const _ExpandableSectionCard({
+    required this.subjectId,
+    required this.section,
+    required this.index,
+  });
+
+  @override
+  ConsumerState<_ExpandableSectionCard> createState() => _ExpandableSectionCardState();
+}
+
+class _ExpandableSectionCardState extends ConsumerState<_ExpandableSectionCard> {
+  bool _isExpanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final numberStr = (widget.index + 1).toString().padLeft(2, '0');
+    final statsAsync = ref.watch(sectionStatsProvider(widget.section.id));
+    final topicsAsync = ref.watch(topicsProvider(widget.section.id));
+
+    final progressText = statsAsync.when(
+      data: (stats) => '${(stats.progress * 100).toInt()}%',
+      loading: () => '...',
+      error: (_, _) => '!',
+    );
+
+    final topicsCountText = topicsAsync.when(
+      data: (topics) => '${topics.length} ${topics.length == 1 ? 'topic' : 'topics'}',
+      loading: () => '...',
+      error: (_, _) => '',
+    );
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: Theme.of(context).cardTheme.color,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: _isExpanded
+              ? AppColors.primary.withValues(alpha: 0.3)
+              : Colors.grey.withValues(alpha: 0.15),
+          width: _isExpanded ? 1.5 : 1.0,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          // Section Header Row
+          InkWell(
+            borderRadius: BorderRadius.vertical(
+              top: const Radius.circular(16),
+              bottom: Radius.circular(_isExpanded ? 0 : 16),
+            ),
+            onTap: () {
+              setState(() {
+                _isExpanded = !_isExpanded;
+              });
+            },
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               child: Row(
                 children: [
                   Container(
-                    width: 32,
-                    height: 32,
+                    width: 34,
+                    height: 34,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(8),
+                      color: _isExpanded
+                          ? AppColors.primary
+                          : Theme.of(context).colorScheme.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
                       numberStr,
                       style: TextStyle(
-                        fontWeight: FontWeight.bold,  
-                        fontSize: 12,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                        color: _isExpanded
+                            ? Colors.white
+                            : Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                   ),
-                  const SizedBox(width: 16),
+                  const SizedBox(width: 14),
                   Expanded(
-                    child: Text(
-                      section.name,
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          widget.section.name,
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '$topicsCountText • $progressText',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Text(
-                    progressText,
-                    style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontWeight: FontWeight.w600, fontSize: 13),
+                  IconButton(
+                    icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                    tooltip: 'Open section details',
+                    visualDensity: VisualDensity.compact,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    onPressed: () {
+                      context.push('/subjects/${widget.subjectId}/sections/${widget.section.id}');
+                    },
                   ),
-                  const SizedBox(width: 8),
-                  const Icon(Icons.chevron_right,  size: 20),
+                  const SizedBox(width: 4),
+                  AnimatedRotation(
+                    turns: _isExpanded ? 0.5 : 0.0,
+                    duration: const Duration(milliseconds: 200),
+                    child: Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
                 ],
               ),
             ),
           ),
-        );
-      },
+
+          // Collapsible Topics Tree
+          if (_isExpanded) ...[
+            Divider(height: 1, color: Colors.grey.withValues(alpha: 0.15)),
+            topicsAsync.when(
+              data: (topics) {
+                if (topics.isEmpty) {
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                    child: Row(
+                      children: [
+                        Text(
+                          'No topics in this section yet.',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const Spacer(),
+                        TextButton.icon(
+                          onPressed: () {
+                            showDialog(
+                              context: context,
+                              builder: (context) => CreateTopicDialog(sectionId: widget.section.id),
+                            );
+                          },
+                          icon: const Icon(Icons.add, size: 16),
+                          label: const Text('Add Topic', style: TextStyle(fontSize: 12)),
+                        ),
+                      ],
+                    ),
+                  );
+                }
+                return Column(
+                  children: [
+                    ListView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      itemCount: topics.length,
+                      itemBuilder: (context, topicIndex) {
+                        final topic = topics[topicIndex];
+                        final topicIndexStr = '$numberStr.${(topicIndex + 1).toString().padLeft(2, '0')}';
+
+                        return _TopicTreeItem(
+                          subjectId: widget.subjectId,
+                          topic: topic,
+                          topicIndexStr: topicIndexStr,
+                        );
+                      },
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          onPressed: () {
+                            showDialog(
+                              context: context,
+                              builder: (context) => CreateTopicDialog(sectionId: widget.section.id),
+                            );
+                          },
+                          icon: const Icon(Icons.add, size: 16),
+                          label: const Text('Add Topic', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+              loading: () => const Padding(
+                padding: EdgeInsets.all(16.0),
+                child: Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))),
+              ),
+              error: (err, _) => Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Center(child: Text('Error loading topics', style: TextStyle(color: Colors.red.shade400, fontSize: 13))),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _TopicTreeItem extends ConsumerWidget {
+  final String subjectId;
+  final Topic topic;
+  final String topicIndexStr;
+
+  const _TopicTreeItem({
+    required this.subjectId,
+    required this.topic,
+    required this.topicIndexStr,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final statsAsync = ref.watch(topicStatsProvider(topic.id));
+
+    Widget statusIcon = const Icon(Icons.radio_button_unchecked, size: 16, color: Colors.grey);
+    statsAsync.whenData((stats) {
+      if (stats.status == TopicStatus.completed) {
+        statusIcon = const Icon(Icons.check_circle_rounded, size: 18, color: Colors.green);
+      } else if (stats.status == TopicStatus.inProgress) {
+        statusIcon = Icon(Icons.timelapse_rounded, size: 18, color: Colors.amber.shade700);
+      }
+    });
+
+    return InkWell(
+      onTap: () => context.push('/subjects/$subjectId/topics/${topic.id}'),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Text(
+                topicIndexStr,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                topic.name,
+                style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 14),
+              ),
+            ),
+            const SizedBox(width: 8),
+            statusIcon,
+            const SizedBox(width: 6),
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 18,
+              color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

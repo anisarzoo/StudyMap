@@ -2,11 +2,13 @@ import 'package:drift/drift.dart' as drift;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../core/utils/date_utils.dart';
 import '../database/app_database.dart';
-import '../models/app_notification.dart' as domain;
 import '../database/database_provider.dart';
+import '../models/app_notification.dart' as domain;
 
-final appNotificationRepositoryProvider = Provider<AppNotificationRepository>((ref) {
+final appNotificationRepositoryProvider =
+    Provider<AppNotificationRepository>((ref) {
   final db = ref.watch(databaseProvider);
   return AppNotificationRepository(db);
 });
@@ -19,17 +21,22 @@ class AppNotificationRepository {
 
   Stream<List<domain.AppNotification>> watchAllNotifications() {
     return (_db.select(_db.appNotifications)
-          ..orderBy([(t) => drift.OrderingTerm(expression: t.createdAt, mode: drift.OrderingMode.desc)]))
+          ..orderBy([
+            (t) => drift.OrderingTerm(
+                expression: t.createdAt, mode: drift.OrderingMode.desc)
+          ]))
         .watch()
-        .map((rows) => rows.map((row) => domain.AppNotification(
-              id: row.id,
-              title: row.title,
-              message: row.message,
-              type: row.type,
-              relatedId: row.relatedId,
-              isRead: row.isRead,
-              createdAt: row.createdAt,
-            )).toList());
+        .map((rows) => rows
+            .map((row) => domain.AppNotification(
+                  id: row.id,
+                  title: row.title,
+                  message: row.message,
+                  type: row.type,
+                  relatedId: row.relatedId,
+                  isRead: row.isRead,
+                  createdAt: row.createdAt,
+                ))
+            .toList());
   }
 
   Stream<int> watchUnreadCount() {
@@ -41,12 +48,15 @@ class AppNotificationRepository {
   }
 
   Future<bool> hasNotificationForToday(String type) async {
-    final now = DateTime.now();
-    final startOfDay = DateTime(now.year, now.month, now.day);
-    
+    final startOfDay = startOfLocalDay(DateTime.now());
+    final endOfDay = addCalendarDays(startOfDay, 1);
+
     final query = _db.select(_db.appNotifications)
-      ..where((t) => t.type.equals(type) & t.createdAt.isBiggerOrEqualValue(startOfDay));
-      
+      ..where((t) =>
+          t.type.equals(type) &
+          t.createdAt.isBiggerOrEqualValue(startOfDay) &
+          t.createdAt.isSmallerThanValue(endOfDay));
+
     final result = await query.get();
     return result.isNotEmpty;
   }
@@ -67,7 +77,9 @@ class AppNotificationRepository {
       createdAt: DateTime.now(),
     );
 
-    await _db.into(_db.appNotifications).insert(AppNotificationsCompanion.insert(
+    await _db
+        .into(_db.appNotifications)
+        .insert(AppNotificationsCompanion.insert(
           id: notification.id,
           title: notification.title,
           message: notification.message,
@@ -80,23 +92,37 @@ class AppNotificationRepository {
     return notification;
   }
 
+  Future<void> restoreNotification(domain.AppNotification notification) async {
+    await _db.into(_db.appNotifications).insertOnConflictUpdate(
+          AppNotificationsCompanion.insert(
+            id: notification.id,
+            title: notification.title,
+            message: notification.message,
+            type: notification.type,
+            relatedId: drift.Value(notification.relatedId),
+            isRead: drift.Value(notification.isRead),
+            createdAt: notification.createdAt,
+          ),
+        );
+  }
+
   Future<void> markAsRead(String id) async {
-    await (_db.update(_db.appNotifications)..where((t) => t.id.equals(id))).write(
-      const AppNotificationsCompanion(
-        isRead: drift.Value(true),
-      ),
-    );
+    await (_db.update(_db.appNotifications)..where((t) => t.id.equals(id)))
+        .write(const AppNotificationsCompanion(isRead: drift.Value(true)));
   }
 
   Future<void> markAllAsRead() async {
-    await (_db.update(_db.appNotifications)..where((t) => t.isRead.equals(false))).write(
-      const AppNotificationsCompanion(
-        isRead: drift.Value(true),
-      ),
-    );
+    await (_db.update(_db.appNotifications)
+          ..where((t) => t.isRead.equals(false)))
+        .write(const AppNotificationsCompanion(isRead: drift.Value(true)));
   }
 
   Future<void> deleteNotification(String id) async {
-    await (_db.delete(_db.appNotifications)..where((t) => t.id.equals(id))).go();
+    await (_db.delete(_db.appNotifications)..where((t) => t.id.equals(id)))
+        .go();
+  }
+
+  Future<void> deleteAllNotifications() async {
+    await _db.delete(_db.appNotifications).go();
   }
 }

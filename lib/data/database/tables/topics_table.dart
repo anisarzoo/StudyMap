@@ -3,7 +3,8 @@ import 'sections_table.dart';
 
 class Topics extends Table {
   TextColumn get id => text()();
-  TextColumn get sectionId => text().references(Sections, #id)();
+  TextColumn get sectionId =>
+      text().references(Sections, #id, onDelete: KeyAction.cascade)();
   TextColumn get name => text()();
   IntColumn get status => integer()(); // Map TopicStatus enum
   IntColumn get sortOrder => integer()();

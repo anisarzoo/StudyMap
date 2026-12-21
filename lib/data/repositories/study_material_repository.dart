@@ -13,13 +13,17 @@ import '../database/app_database.dart';
 import '../database/database_provider.dart';
 import '../models/study_material.dart' as domain;
 
-final studyMaterialRepositoryProvider = Provider<StudyMaterialRepository>((ref) {
+final studyMaterialRepositoryProvider =
+    Provider<StudyMaterialRepository>((ref) {
   final db = ref.watch(databaseProvider);
   return StudyMaterialRepository(db);
 });
 
-final topicMaterialsStreamProvider = StreamProvider.family<List<domain.StudyMaterial>, String>((ref, topicId) {
-  return ref.watch(studyMaterialRepositoryProvider).watchMaterialsForTopic(topicId);
+final topicMaterialsStreamProvider =
+    StreamProvider.family<List<domain.StudyMaterial>, String>((ref, topicId) {
+  return ref
+      .watch(studyMaterialRepositoryProvider)
+      .watchMaterialsForTopic(topicId);
 });
 
 class StudyMaterialRepository {
@@ -31,18 +35,48 @@ class StudyMaterialRepository {
   Stream<List<domain.StudyMaterial>> watchMaterialsForTopic(String topicId) {
     return (_db.select(_db.studyMaterials)
           ..where((tbl) => tbl.topicId.equals(topicId))
-          ..orderBy([(t) => drift.OrderingTerm(expression: t.createdAt, mode: drift.OrderingMode.desc)]))
+          ..orderBy([
+            (t) => drift.OrderingTerm(
+                expression: t.createdAt, mode: drift.OrderingMode.desc)
+          ]))
         .watch()
         .map((rows) => rows.map(_mapToDomain).toList());
   }
 
-  Future<List<domain.StudyMaterial>> getMaterialsForTopic(String topicId) async {
+  Future<List<domain.StudyMaterial>> getMaterialsForTopic(
+      String topicId) async {
     final rows = await (_db.select(_db.studyMaterials)
           ..where((tbl) => tbl.topicId.equals(topicId))
-          ..orderBy([(t) => drift.OrderingTerm(expression: t.createdAt, mode: drift.OrderingMode.desc)]))
+          ..orderBy([
+            (t) => drift.OrderingTerm(
+                expression: t.createdAt, mode: drift.OrderingMode.desc)
+          ]))
         .get();
 
     return rows.map(_mapToDomain).toList();
+  }
+
+  /// Validates and normalizes a web URL string. Throws [FormatException] if invalid.
+  static String normalizeAndValidateUrl(String rawUrl) {
+    var formattedUrl = rawUrl.trim();
+    if (formattedUrl.isEmpty) {
+      throw const FormatException('Please enter a valid URL.');
+    }
+    if (!formattedUrl.startsWith('http://') &&
+        !formattedUrl.startsWith('https://')) {
+      if (formattedUrl.contains('://')) {
+        throw const FormatException('Only http:// and https:// links are supported.');
+      }
+      formattedUrl = 'https://$formattedUrl';
+    }
+    final uri = Uri.tryParse(formattedUrl);
+    if (uri == null ||
+        (uri.scheme != 'http' && uri.scheme != 'https') ||
+        uri.host.isEmpty ||
+        !uri.host.contains('.')) {
+      throw const FormatException('Please enter a valid web address.');
+    }
+    return uri.toString();
   }
 
   Future<domain.StudyMaterial> addLocalFile({
@@ -52,7 +86,7 @@ class StudyMaterialRepository {
   }) async {
     final sourceFile = File(sourceFilePath);
     if (!await sourceFile.exists()) {
-      throw Exception('Source file does not exist: $sourceFilePath');
+      throw Exception('Source file does not exist.');
     }
 
     final id = _uuid.v4();
@@ -69,28 +103,37 @@ class StudyMaterialRepository {
       await targetDir.create(recursive: true);
     }
 
-    // Save with unique prefix to avoid collision
     final safeFileName = '${id}_$fileName';
     final targetPath = p.join(targetDir.path, safeFileName);
     await sourceFile.copy(targetPath);
 
-    // Store relative path so it remains valid across app lifecycle/updates
     final relativeUri = p.join('materials', topicId, safeFileName);
     final now = DateTime.now();
 
-    final companion = StudyMaterialsCompanion.insert(
-      id: id,
-      topicId: topicId,
-      title: title,
-      type: StudyMaterialType.localFile.index,
-      uri: relativeUri,
-      fileSizeBytes: drift.Value(fileSize),
-      fileExtension: drift.Value(ext),
-      createdAt: now,
-      updatedAt: now,
-    );
-
-    await _db.into(_db.studyMaterials).insert(companion);
+    try {
+      await _db.into(_db.studyMaterials).insert(
+            StudyMaterialsCompanion.insert(
+              id: id,
+              topicId: topicId,
+              title: title,
+              type: StudyMaterialType.localFile.index,
+              uri: relativeUri,
+              fileSizeBytes: drift.Value(fileSize),
+              fileExtension: drift.Value(ext),
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+    } catch (_) {
+      // Avoid leaving an orphaned file if the DB insert fails.
+      final copied = File(targetPath);
+      if (await copied.exists()) {
+        try {
+          await copied.delete();
+        } catch (_) {}
+      }
+      rethrow;
+    }
 
     return domain.StudyMaterial(
       id: id,
@@ -110,27 +153,23 @@ class StudyMaterialRepository {
     required String title,
     required String url,
   }) async {
-    var formattedUrl = url.trim();
-    if (!formattedUrl.startsWith('http://') && !formattedUrl.startsWith('https://')) {
-      formattedUrl = 'https://$formattedUrl';
-    }
-
+    final formattedUrl = normalizeAndValidateUrl(url);
     final id = _uuid.v4();
     final now = DateTime.now();
 
-    final companion = StudyMaterialsCompanion.insert(
-      id: id,
-      topicId: topicId,
-      title: title.trim(),
-      type: StudyMaterialType.webLink.index,
-      uri: formattedUrl,
-      fileSizeBytes: const drift.Value(null),
-      fileExtension: const drift.Value(null),
-      createdAt: now,
-      updatedAt: now,
-    );
-
-    await _db.into(_db.studyMaterials).insert(companion);
+    await _db.into(_db.studyMaterials).insert(
+          StudyMaterialsCompanion.insert(
+            id: id,
+            topicId: topicId,
+            title: title.trim(),
+            type: StudyMaterialType.webLink.index,
+            uri: formattedUrl,
+            fileSizeBytes: const drift.Value(null),
+            fileExtension: const drift.Value(null),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
 
     return domain.StudyMaterial(
       id: id,
@@ -143,30 +182,48 @@ class StudyMaterialRepository {
     );
   }
 
-  Future<void> deleteMaterial(domain.StudyMaterial material) async {
-    if (material.type == StudyMaterialType.localFile) {
-      try {
-        final appDocDir = await getApplicationDocumentsDirectory();
-        final fullPath = p.join(appDocDir.path, material.uri);
-        final file = File(fullPath);
-        if (await file.exists()) {
-          await file.delete();
-        }
-      } catch (_) {
-        // Silently ignore if file already missing on disk
-      }
-    }
+  Future<void> renameMaterial(String id, String newTitle) async {
+    await (_db.update(_db.studyMaterials)..where((t) => t.id.equals(id))).write(
+      StudyMaterialsCompanion(
+        title: drift.Value(newTitle.trim()),
+        updatedAt: drift.Value(DateTime.now()),
+      ),
+    );
+  }
 
-    await (_db.delete(_db.studyMaterials)..where((tbl) => tbl.id.equals(material.id))).go();
+  Future<void> deleteMaterial(domain.StudyMaterial material) async {
+    // Delete DB row first so a DB failure never leaves a broken DB pointer.
+    await (_db.delete(_db.studyMaterials)
+          ..where((tbl) => tbl.id.equals(material.id)))
+        .go();
+
+    if (material.type == StudyMaterialType.localFile) {
+      await deleteLocalFiles([material.uri]);
+    }
+  }
+
+  Future<void> deleteLocalFiles(List<String> relativeUris) async {
+    if (relativeUris.isEmpty) return;
+    try {
+      final appDocDir = await getApplicationDocumentsDirectory();
+      for (final relativeUri in relativeUris) {
+        try {
+          final file = File(p.join(appDocDir.path, relativeUri));
+          if (await file.exists()) {
+            await file.delete();
+          }
+        } catch (_) {}
+      }
+    } catch (_) {}
   }
 
   Future<OpenResult?> openMaterial(domain.StudyMaterial material) async {
     if (material.type == StudyMaterialType.webLink) {
       final uri = Uri.parse(material.uri);
-      if (await canLaunchUrl(uri)) {
-        await launchUrl(uri, mode: LaunchMode.externalApplication);
-      } else {
-        throw Exception('Could not launch URL: ${material.uri}');
+      final launched =
+          await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!launched) {
+        throw Exception('Could not open link.');
       }
       return null;
     } else {

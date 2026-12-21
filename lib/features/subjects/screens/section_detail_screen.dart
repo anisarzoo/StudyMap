@@ -3,15 +3,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../core/enums/topic_status.dart';
+import '../../../core/utils/duration_utils.dart';
+import '../../../core/utils/error_utils.dart';
+import '../../../data/models/topic.dart';
 import '../../../data/repositories/section_repository.dart';
 import '../../../data/repositories/topic_repository.dart';
-import '../providers/section_provider.dart';
-import '../providers/topic_provider.dart';
-import '../providers/section_stats_provider.dart';
 import '../../topics/providers/topic_stats_provider.dart';
-import '../../../core/enums/topic_status.dart';
 import '../../topics/widgets/create_topic_dialog.dart';
-import '../../../data/models/topic.dart';
+import '../providers/section_provider.dart';
+import '../providers/section_stats_provider.dart';
+import '../providers/topic_provider.dart';
+import '../widgets/create_section_dialog.dart';
 
 class SectionDetailScreen extends ConsumerWidget {
   final String subjectId;
@@ -23,6 +26,68 @@ class SectionDetailScreen extends ConsumerWidget {
     required this.sectionId,
   });
 
+  Future<void> _confirmDeleteSection(BuildContext context, WidgetRef ref) async {
+    try {
+      final repo = ref.read(sectionRepositoryProvider);
+      final impact = await repo.getDeleteImpact(sectionId);
+      if (!context.mounted) return;
+
+      final lines = <String>[
+        'This will permanently remove:',
+        if (impact.topicCount > 0) '• ${pluralize(impact.topicCount, 'topic')}',
+        if (impact.flashcardCount > 0)
+          '• ${pluralize(impact.flashcardCount, 'flashcard')}',
+        if (impact.materialCount > 0)
+          '• ${pluralize(impact.materialCount, 'study material')}',
+        if (impact.sessionCount > 0)
+          '• ${pluralize(impact.sessionCount, 'study session')}',
+      ];
+
+      final content = (impact.topicCount == 0 &&
+              impact.flashcardCount == 0 &&
+              impact.materialCount == 0 &&
+              impact.sessionCount == 0)
+          ? 'This will permanently delete this empty section. Continue?'
+          : '${lines.join('\n')}\n\nThis cannot be undone.';
+
+      final confirm = await showDialog<bool>(
+        context: context,
+        builder: (dialogCtx) => AlertDialog(
+          title: const Text('Delete Section?'),
+          content: Text(content),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogCtx, false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(dialogCtx, true),
+              style: TextButton.styleFrom(foregroundColor: AppColors.error),
+              child: const Text('Delete'),
+            ),
+          ],
+        ),
+      );
+      if (confirm == true) {
+        await repo.deleteSection(sectionId);
+        if (context.mounted) context.pop();
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              userFriendlyError(
+                e,
+                fallback: 'Could not delete section. Please try again.',
+              ),
+            ),
+          ),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final sectionAsync = ref.watch(sectionFutureProvider(sectionId));
@@ -30,7 +95,9 @@ class SectionDetailScreen extends ConsumerWidget {
     final sectionStatsAsync = ref.watch(sectionStatsProvider(sectionId));
     final sections = ref.watch(sectionsProvider(subjectId)).valueOrNull ?? [];
     final sectionIdx = sections.indexWhere((s) => s.id == sectionId);
-    final sectionPrefix = (sectionIdx >= 0 ? sectionIdx + 1 : 1).toString().padLeft(2, '0');
+    final sectionPrefix =
+        (sectionIdx >= 0 ? sectionIdx + 1 : 1).toString().padLeft(2, '0');
+    final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
       backgroundColor: AppColors.primary,
@@ -38,49 +105,63 @@ class SectionDetailScreen extends ConsumerWidget {
         backgroundColor: AppColors.primary,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
+          icon: const Icon(
+            Icons.arrow_back_ios_new_rounded,
+            color: Colors.white,
+            size: 20,
+          ),
           onPressed: () => context.pop(),
         ),
         title: sectionAsync.when(
-          data: (s) => Text(s?.name ?? 'Section', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 18)),
-          loading: () => const Text('Loading...', style: TextStyle(color: Colors.white)),
-          error: (_, stack) => const Text('Error', style: TextStyle(color: Colors.white)),
+          data: (s) => Text(
+            s?.name ?? 'Section',
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w600,
+              fontSize: 18,
+            ),
+          ),
+          loading: () =>
+              const Text('Loading...', style: TextStyle(color: Colors.white)),
+          error: (_, _) =>
+              const Text('Section', style: TextStyle(color: Colors.white)),
         ),
         centerTitle: true,
         actions: [
           PopupMenuButton<String>(
             icon: const Icon(Icons.more_vert, color: Colors.white),
             onSelected: (value) async {
-              if (value == 'delete') {
-                final confirm = await showDialog<bool>(
+              final section = sectionAsync.valueOrNull;
+              if (value == 'rename' && section != null) {
+                showDialog(
                   context: context,
-                  builder: (context) => AlertDialog(
-                    title: const Text('Delete Section?'),
-                    content: const Text('This will permanently delete this section. Continue?'),
-                    actions: [
-                      TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-                      TextButton(
-                        onPressed: () => Navigator.pop(context, true), 
-                        style: TextButton.styleFrom(foregroundColor: Colors.red),
-                        child: const Text('Delete'),
-                      ),
-                    ],
+                  builder: (_) => CreateSectionDialog(
+                    subjectId: subjectId,
+                    existingSection: section,
                   ),
                 );
-                if (confirm == true) {
-                  await ref.read(sectionRepositoryProvider).deleteSection(sectionId);
-                  if (context.mounted) context.pop();
-                }
+              } else if (value == 'delete') {
+                await _confirmDeleteSection(context, ref);
               }
             },
-            itemBuilder: (context) => [
-              const PopupMenuItem(
+            itemBuilder: (_) => const [
+              PopupMenuItem(
+                value: 'rename',
+                child: Row(
+                  children: [
+                    Icon(Icons.edit_outlined, size: 20),
+                    SizedBox(width: 12),
+                    Text('Rename Section'),
+                  ],
+                ),
+              ),
+              PopupMenuItem(
                 value: 'delete',
                 child: Row(
                   children: [
-                    Icon(Icons.delete_outline, color: Colors.red, size: 20),
+                    Icon(Icons.delete_outline, color: AppColors.error, size: 20),
                     SizedBox(width: 12),
-                    Text('Delete', style: TextStyle(color: Colors.red)),
+                    Text('Delete', style: TextStyle(color: AppColors.error)),
                   ],
                 ),
               ),
@@ -92,86 +173,111 @@ class SectionDetailScreen extends ConsumerWidget {
         onPressed: () {
           showDialog(
             context: context,
-            builder: (context) => CreateTopicDialog(sectionId: sectionId),
+            builder: (_) => CreateTopicDialog(sectionId: sectionId),
           );
         },
         backgroundColor: AppColors.primary,
         icon: const Icon(Icons.add, color: Colors.white),
-        label: const Text('Add Topic', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        label: const Text(
+          'Add Topic',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        ),
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       body: Container(
         width: double.infinity,
         height: double.infinity,
         decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surface,
+          color: colorScheme.surface,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
         ),
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 24),
-              sectionStatsAsync.when(
-                data: (stats) => _buildProgressCard(context, stats),
-                loading: () => const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
-                error: (e, _) => Padding(padding: const EdgeInsets.all(24), child: Center(child: Text('Error loading stats: $e'))),
-              ),
-              const SizedBox(height: 32),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 24.0),
-                child: Text('Topics', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-              ),
-              const SizedBox(height: 16),
-              topicsAsync.when(
-                data: (topics) {
-                  if (topics.isEmpty) {
-                    return const Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Center(child: Text('No topics yet. Tap + Add Topic to get started.')),
-                    );
-                  }
-                  return ReorderableListView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    padding: const EdgeInsets.only(left: 20, right: 20, bottom: 100),
-                    itemCount: topics.length,
-                    onReorderItem: (oldIndex, newIndex) {
-                      final list = List<Topic>.from(topics);
-                      final item = list.removeAt(oldIndex);
-                      list.insert(newIndex, item);
-                      ref.read(topicRepositoryProvider).updateTopicOrders(list);
-                    },
-                    itemBuilder: (context, index) {
-                      final topic = topics[index];
-                      final topicIndexStr = '$sectionPrefix.${(index + 1).toString().padLeft(2, '0')}';
-                      return Container(
-                        key: ValueKey(topic.id),
-                        child: _buildTopicCard(context, topic, topicIndexStr),
-                      );
-                    },
-                  );
-                },
-                loading: () => const Center(child: CircularProgressIndicator()),
-                error: (err, _) => const Center(child: Text('Error loading topics', style: TextStyle(color: Colors.red))),
-              ),
-            ],
+        child: topicsAsync.when(
+          data: (topics) {
+            final header = Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 24),
+                sectionStatsAsync.when(
+                  data: (stats) => _buildProgressCard(context, stats),
+                  loading: () => const Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Center(child: CircularProgressIndicator()),
+                  ),
+                  error: (_, _) => const Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Center(
+                      child: Text('Could not load section statistics.'),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 32),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 24.0),
+                  child: Text(
+                    'Topics',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
+            );
+
+            if (topics.isEmpty) {
+              return ListView(
+                padding: const EdgeInsets.only(bottom: 100),
+                children: [
+                  header,
+                  Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Center(
+                      child: Text(
+                        'No topics yet. Tap + Add Topic to get started.',
+                        style: TextStyle(color: colorScheme.onSurfaceVariant),
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            }
+
+            return ReorderableListView.builder(
+              header: header,
+              padding: const EdgeInsets.only(left: 20, right: 20, bottom: 100),
+              itemCount: topics.length,
+              onReorderItem: (oldIndex, newIndex) {
+                final list = List<Topic>.from(topics);
+                final item = list.removeAt(oldIndex);
+                list.insert(newIndex, item);
+                ref.read(topicRepositoryProvider).updateTopicOrders(list);
+              },
+              itemBuilder: (context, index) {
+                final topic = topics[index];
+                final topicIndexStr =
+                    '$sectionPrefix.${(index + 1).toString().padLeft(2, '0')}';
+                return _TopicListCard(
+                  key: ValueKey(topic.id),
+                  subjectId: subjectId,
+                  topic: topic,
+                  indexStr: topicIndexStr,
+                );
+              },
+            );
+          },
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (_, _) => const Center(
+            child: Text(
+              'Could not load topics. Please try again.',
+              style: TextStyle(color: AppColors.error),
+            ),
           ),
         ),
       ),
     );
   }
 
-  String _formatDuration(int seconds) {
-    if (seconds == 0) return '0m';
-    final hours = seconds ~/ 3600;
-    final minutes = (seconds % 3600) ~/ 60;
-    if (hours > 0) return '${hours}h ${minutes}m';
-    return '${minutes}m';
-  }
-
   Widget _buildProgressCard(BuildContext context, SectionStats stats) {
     final progressPct = (stats.progress * 100).toInt();
+    final dividerColor = Theme.of(context).dividerColor.withValues(alpha: 0.35);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24.0),
       child: Column(
@@ -180,8 +286,17 @@ class SectionDetailScreen extends ConsumerWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('Progress', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-              Text('$progressPct%', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+              const Text(
+                'Progress',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+              ),
+              Text(
+                '$progressPct%',
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 12),
@@ -189,8 +304,9 @@ class SectionDetailScreen extends ConsumerWidget {
             borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
               value: stats.progress,
-              backgroundColor: Colors.grey.shade200,
-              valueColor: AlwaysStoppedAnimation<Color>(Colors.green.shade400),
+              backgroundColor: AppColors.success.withValues(alpha: 0.16),
+              valueColor:
+                  const AlwaysStoppedAnimation<Color>(AppColors.success),
               minHeight: 8,
             ),
           ),
@@ -198,10 +314,16 @@ class SectionDetailScreen extends ConsumerWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _buildStatMetric('Study Time', _formatDuration(stats.totalStudyTimeSeconds)),
-              Container(width: 1, height: 32, color: Colors.grey.shade300),
-              _buildStatMetric('Topics', '${stats.totalTopics}'),
-              Container(width: 1, height: 32, color: Colors.grey.shade300),
+              _buildStatMetric(
+                'Study Time',
+                formatStudyDuration(stats.totalStudyTimeSeconds),
+              ),
+              Container(width: 1, height: 32, color: dividerColor),
+              _buildStatMetric(
+                'Completed',
+                '${stats.completedTopics}/${stats.totalTopics}',
+              ),
+              Container(width: 1, height: 32, color: dividerColor),
               _buildStatMetric('Reviews Due', '${stats.reviewsDue}'),
             ],
           ),
@@ -212,105 +334,138 @@ class SectionDetailScreen extends ConsumerWidget {
 
   Widget _buildStatMetric(String label, String value) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+        Text(
+          label,
+          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+        ),
         const SizedBox(height: 4),
-        Text(value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+        Text(
+          value,
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+        ),
       ],
     );
   }
+}
 
-  Widget _buildTopicCard(BuildContext context, Topic topic, String indexStr) {
-    return Consumer(
-      builder: (context, ref, child) {
-        final statsAsync = ref.watch(topicStatsProvider(topic.id));
-        
-        final progressText = statsAsync.when(
-          data: (stats) => stats.status == TopicStatus.completed ? '100%' : (stats.status == TopicStatus.inProgress ? '50%' : '0%'),
-          loading: () => '...',
-          error: (_, _) => '!',
-        );
-        
-        final itemsText = statsAsync.when(
-          data: (stats) => '${stats.flashcardCount} cards',
-          loading: () => '...',
-          error: (_, _) => 'Error',
-        );
+class _TopicListCard extends ConsumerWidget {
+  final String subjectId;
+  final Topic topic;
+  final String indexStr;
 
-        Widget statusIcon = const Icon(Icons.radio_button_unchecked, size: 16, color: Colors.grey);
-        statsAsync.whenData((stats) {
-          if (stats.status == TopicStatus.completed) {
-            statusIcon = const Icon(Icons.check_circle_rounded, size: 18, color: Colors.green);
-          } else if (stats.status == TopicStatus.inProgress) {
-            statusIcon = Icon(Icons.timelapse_rounded, size: 18, color: Colors.amber.shade700);
-          }
-        });
+  const _TopicListCard({
+    super.key,
+    required this.subjectId,
+    required this.topic,
+    required this.indexStr,
+  });
 
-        return Material(
-          color: Theme.of(context).cardTheme.color,
-          borderRadius: BorderRadius.circular(16),
-          clipBehavior: Clip.hardEdge,
-          child: InkWell(
-            onTap: () => context.push('/subjects/$subjectId/topics/${topic.id}'),
-            child: Container(
-              margin: const EdgeInsets.only(bottom: 2),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              decoration: BoxDecoration(
-                border: Border.all(color: Colors.grey.withValues(alpha: 0.15)),
-                borderRadius: BorderRadius.circular(16),
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final statsAsync = ref.watch(topicStatsProvider(topic.id));
+    final colorScheme = Theme.of(context).colorScheme;
+
+    String statusLabel = 'Not Started';
+    Color statusColor = colorScheme.onSurfaceVariant;
+    IconData statusIconData = Icons.radio_button_unchecked;
+
+    statsAsync.whenData((stats) {
+      if (stats.status == TopicStatus.completed) {
+        statusLabel = 'Completed';
+        statusColor = AppColors.success;
+        statusIconData = Icons.check_circle_rounded;
+      } else if (stats.status == TopicStatus.inProgress) {
+        statusLabel = 'In Progress';
+        statusColor = AppColors.warning;
+        statusIconData = Icons.timelapse_rounded;
+      }
+    });
+
+    final itemsText = statsAsync.when(
+      data: (stats) =>
+          '${pluralize(stats.flashcardCount, 'card')} • ${formatStudyDuration(stats.totalStudyTimeSeconds)}',
+      loading: () => '...',
+      error: (_, _) => 'Unavailable',
+    );
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: Material(
+        color: Theme.of(context).cardTheme.color,
+        borderRadius: BorderRadius.circular(16),
+        clipBehavior: Clip.hardEdge,
+        child: InkWell(
+          onTap: () =>
+              context.push('/subjects/$subjectId/topics/${topic.id}'),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            decoration: BoxDecoration(
+              border: Border.all(
+                color: Theme.of(context).dividerColor.withValues(alpha: 0.25),
               ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 44,
-                    height: 32,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 32,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: colorScheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    indexStr,
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 11,
+                      color: colorScheme.onSurfaceVariant,
                     ),
-                    child: Text(
-                      indexStr,
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 11,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        topic.name,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 15,
+                        ),
                       ),
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          topic.name,
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                      const SizedBox(height: 3),
+                      Text(
+                        itemsText,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: colorScheme.onSurfaceVariant,
                         ),
-                        const SizedBox(height: 3),
-                        Text(
-                          itemsText,
-                          style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 10),
-                  statusIcon,
-                  const SizedBox(width: 8),
-                  Text(
-                    progressText,
-                    style: TextStyle(color: Colors.grey.shade700, fontWeight: FontWeight.w600, fontSize: 13),
+                ),
+                const SizedBox(width: 8),
+                Icon(statusIconData, size: 18, color: statusColor),
+                const SizedBox(width: 6),
+                Text(
+                  statusLabel,
+                  style: TextStyle(
+                    color: statusColor,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 11,
                   ),
-                  const SizedBox(width: 6),
-                  const Icon(Icons.chevron_right, size: 20),
-                ],
-              ),
+                ),
+                const SizedBox(width: 4),
+                const Icon(Icons.chevron_right, size: 20),
+              ],
             ),
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 }

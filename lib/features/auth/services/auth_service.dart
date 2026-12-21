@@ -1,7 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:google_sign_in/google_sign_in.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 final authServiceProvider = Provider<AuthService>((ref) {
   FirebaseAuth? auth;
@@ -23,7 +23,8 @@ class AuthService {
 
   AuthService(this._auth, this._googleSignIn);
 
-  Stream<User?> get authStateChanges => _auth?.userChanges() ?? const Stream.empty();
+  Stream<User?> get authStateChanges =>
+      _auth?.userChanges() ?? const Stream.empty();
 
   User? get currentUser => _auth?.currentUser;
 
@@ -38,71 +39,88 @@ class AuthService {
     }
   }
 
-  Future<void> linkWithGoogle() async {
-    if (_auth == null) return;
+  /// Links Google credentials to the current anonymous user, or signs in
+  /// directly if anonymous sign-in is unavailable or the credential is already
+  /// linked to another account. Returns `true` if sign-in/link completed.
+  Future<bool> linkWithGoogle() async {
+    if (_auth == null) {
+      throw Exception('Account services are unavailable right now.');
+    }
+
     if (currentUser == null) {
       await signInAnonymouslyIfNeeded();
     }
 
+    final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
+    if (googleUser == null) {
+      return false; // User cancelled
+    }
+
+    final GoogleSignInAuthentication googleAuth =
+        await googleUser.authentication;
+    if (googleAuth.idToken == null && googleAuth.accessToken == null) {
+      throw Exception('Google sign-in did not return valid credentials.');
+    }
+
+    final AuthCredential credential = GoogleAuthProvider.credential(
+      accessToken: googleAuth.accessToken,
+      idToken: googleAuth.idToken,
+    );
+
+    final activeUser = currentUser;
+    if (activeUser == null) {
+      await _auth.signInWithCredential(credential);
+      return true;
+    }
+
     try {
-      final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
-      if (googleUser == null) {
-        // The user canceled the sign-in
-        return;
-      }
-
-      final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
-      final AuthCredential credential = GoogleAuthProvider.credential(
-        accessToken: googleAuth.accessToken,
-        idToken: googleAuth.idToken,
-      );
-
-      // Link the credential to the current anonymous account
-      final userCredential = await currentUser!.linkWithCredential(credential);
-      
-      // Update the user profile if needed
-      if (userCredential.user != null) {
-        if (userCredential.user!.displayName == null || userCredential.user!.displayName!.isEmpty) {
-          await userCredential.user!.updateDisplayName(googleUser.displayName);
+      final userCredential = await activeUser.linkWithCredential(credential);
+      final linkedUser = userCredential.user;
+      if (linkedUser != null) {
+        if ((linkedUser.displayName == null ||
+                linkedUser.displayName!.trim().isEmpty) &&
+            googleUser.displayName != null) {
+          await linkedUser.updateDisplayName(googleUser.displayName);
         }
-        await userCredential.user!.reload();
+        await linkedUser.reload();
       }
+      return true;
     } on FirebaseAuthException catch (e) {
-      if (e.code == 'credential-already-in-use') {
-        // If the Google account is already linked to another Firebase account,
-        // we might want to sign them in with that credential instead of linking.
-        final GoogleSignInAccount? googleUser = _googleSignIn.currentUser;
-        if (googleUser != null) {
-          final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
-          final AuthCredential credential = GoogleAuthProvider.credential(
-            accessToken: googleAuth.accessToken,
-            idToken: googleAuth.idToken,
-          );
-          await _auth.signInWithCredential(credential);
-        }
-      } else {
-        rethrow;
+      if (e.code == 'credential-already-in-use' ||
+          e.code == 'email-already-in-use') {
+        await _auth.signInWithCredential(credential);
+        return true;
       }
+      rethrow;
     }
   }
 
   Future<void> unlinkGoogle() async {
-    if (currentUser != null) {
-      // Find the Google provider ID
-      final googleProviderInfo = currentUser!.providerData.where((info) => info.providerId == 'google.com').firstOrNull;
-      
-      if (googleProviderInfo != null) {
-        await currentUser!.unlink('google.com');
+    final user = currentUser;
+    if (user == null) return;
+    final hasGoogle = user.providerData
+        .any((info) => info.providerId == 'google.com');
+    if (hasGoogle) {
+      await user.unlink('google.com');
+      try {
         await _googleSignIn.signOut();
+      } catch (e) {
+        debugPrint('Google signOut after unlink failed: $e');
       }
     }
   }
 
   Future<void> signOut() async {
-    await _googleSignIn.signOut();
-    await _auth?.signOut();
-    // After sign out, we usually want to immediately sign in anonymously again 
-    // to maintain the "local-first" offline requirement
+    try {
+      await _googleSignIn.signOut();
+    } catch (e) {
+      debugPrint('Google signOut failed: $e');
+    }
+    try {
+      await _auth?.signOut();
+    } catch (e) {
+      debugPrint('Firebase signOut failed: $e');
+    }
     await signInAnonymouslyIfNeeded();
   }
 }

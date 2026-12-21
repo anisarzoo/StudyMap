@@ -3,7 +3,8 @@ import 'topics_table.dart';
 
 class StudyMaterials extends Table {
   TextColumn get id => text()();
-  TextColumn get topicId => text().references(Topics, #id)();
+  TextColumn get topicId =>
+      text().references(Topics, #id, onDelete: KeyAction.cascade)();
   TextColumn get title => text()();
   IntColumn get type => integer()(); // Map StudyMaterialType enum index
   TextColumn get uri => text()(); // Relative local path or web URL

@@ -542,7 +542,7 @@ class $SectionsTable extends Sections with TableInfo<$SectionsTable, Section> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES subjects (id)',
+      'REFERENCES subjects (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _nameMeta = const VerificationMeta('name');
@@ -952,7 +952,7 @@ class $TopicsTable extends Topics with TableInfo<$TopicsTable, Topic> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES sections (id)',
+      'REFERENCES sections (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _nameMeta = const VerificationMeta('name');
@@ -1462,7 +1462,7 @@ class $FlashcardsTable extends Flashcards
     type: DriftSqlType.string,
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES topics (id)',
+      'REFERENCES topics (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _frontMeta = const VerificationMeta('front');
@@ -2167,7 +2167,7 @@ class $StudySessionsTable extends StudySessions
     type: DriftSqlType.string,
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES subjects (id)',
+      'REFERENCES subjects (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _sectionIdMeta = const VerificationMeta(
@@ -2181,7 +2181,7 @@ class $StudySessionsTable extends StudySessions
     type: DriftSqlType.string,
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES sections (id)',
+      'REFERENCES sections (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _topicIdMeta = const VerificationMeta(
@@ -2195,7 +2195,7 @@ class $StudySessionsTable extends StudySessions
     type: DriftSqlType.string,
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES topics (id)',
+      'REFERENCES topics (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _activityTypeMeta = const VerificationMeta(
@@ -2912,7 +2912,7 @@ class $ReviewSchedulesTable extends ReviewSchedules
     type: DriftSqlType.string,
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES topics (id)',
+      'REFERENCES topics (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _anchorDateMeta = const VerificationMeta(
@@ -3098,6 +3098,10 @@ class $ReviewSchedulesTable extends ReviewSchedules
 
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {topicId},
+  ];
   @override
   ReviewSchedule map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
@@ -3491,7 +3495,7 @@ class $ReviewAttemptsTable extends ReviewAttempts
     type: DriftSqlType.string,
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES review_schedules (id)',
+      'REFERENCES review_schedules (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _topicIdMeta = const VerificationMeta(
@@ -3505,7 +3509,7 @@ class $ReviewAttemptsTable extends ReviewAttempts
     type: DriftSqlType.string,
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES topics (id)',
+      'REFERENCES topics (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _stageMeta = const VerificationMeta('stage');
@@ -4068,6 +4072,10 @@ class $DailyStudySummariesTable extends DailyStudySummaries
 
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {date},
+  ];
   @override
   DailyStudySummary map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
@@ -4856,7 +4864,7 @@ class $StudyMaterialsTable extends StudyMaterials
     type: DriftSqlType.string,
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES topics (id)',
+      'REFERENCES topics (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _titleMeta = const VerificationMeta('title');
@@ -5437,6 +5445,79 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     appNotifications,
     studyMaterials,
   ];
+  @override
+  StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'subjects',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('sections', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'sections',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('topics', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'topics',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('flashcards', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'subjects',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('study_sessions', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'sections',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('study_sessions', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'topics',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('study_sessions', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'topics',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('review_schedules', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'review_schedules',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('review_attempts', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'topics',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('review_attempts', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'topics',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('study_materials', kind: UpdateKind.delete)],
+    ),
+  ]);
 }
 
 typedef $$SubjectsTableCreateCompanionBuilder =

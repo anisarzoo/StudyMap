@@ -3,7 +3,8 @@ import 'topics_table.dart';
 
 class Flashcards extends Table {
   TextColumn get id => text()();
-  TextColumn get topicId => text().references(Topics, #id)();
+  TextColumn get topicId =>
+      text().references(Topics, #id, onDelete: KeyAction.cascade)();
   TextColumn get front => text()();
   TextColumn get back => text()();
   TextColumn get hint => text().nullable()();

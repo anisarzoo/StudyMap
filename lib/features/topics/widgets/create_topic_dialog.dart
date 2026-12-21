@@ -1,19 +1,38 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/utils/error_utils.dart';
+import '../../../data/models/topic.dart';
 import '../../../data/repositories/topic_repository.dart';
 import '../../../shared/widgets/premium_dialog.dart';
 
 class CreateTopicDialog extends ConsumerStatefulWidget {
   final String sectionId;
-  const CreateTopicDialog({super.key, required this.sectionId});
+  final Topic? existingTopic;
+
+  const CreateTopicDialog({
+    super.key,
+    required this.sectionId,
+    this.existingTopic,
+  });
 
   @override
   ConsumerState<CreateTopicDialog> createState() => _CreateTopicDialogState();
 }
 
 class _CreateTopicDialogState extends ConsumerState<CreateTopicDialog> {
-  final _nameController = TextEditingController();
+  late final TextEditingController _nameController;
   bool _isLoading = false;
+
+  bool get _isEditing => widget.existingTopic != null;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController = TextEditingController(
+      text: widget.existingTopic?.name ?? '',
+    );
+  }
 
   @override
   void dispose() {
@@ -23,24 +42,41 @@ class _CreateTopicDialogState extends ConsumerState<CreateTopicDialog> {
 
   Future<void> _submit() async {
     final name = _nameController.text.trim();
-    if (name.isEmpty) return;
+    if (name.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter a topic name.')),
+      );
+      return;
+    }
 
     setState(() => _isLoading = true);
-    
+
     try {
       final repository = ref.read(topicRepositoryProvider);
-      await repository.createTopic(
-        sectionId: widget.sectionId,
-        name: name,
-        sortOrder: 0,
-      );
+      if (_isEditing) {
+        await repository.updateTopic(
+          widget.existingTopic!.copyWith(name: name),
+        );
+      } else {
+        await repository.createTopic(
+          sectionId: widget.sectionId,
+          name: name,
+        );
+      }
       if (mounted) {
         Navigator.of(context).pop();
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e')),
+          SnackBar(
+            content: Text(
+              userFriendlyError(
+                e,
+                fallback: 'Could not save topic. Please try again.',
+              ),
+            ),
+          ),
         );
       }
     } finally {
@@ -53,7 +89,7 @@ class _CreateTopicDialogState extends ConsumerState<CreateTopicDialog> {
   @override
   Widget build(BuildContext context) {
     return PremiumDialog(
-      title: 'New Topic',
+      title: _isEditing ? 'Rename Topic' : 'New Topic',
       content: PremiumDialogTextField(
         controller: _nameController,
         labelText: 'Topic Name',
@@ -69,7 +105,7 @@ class _CreateTopicDialogState extends ConsumerState<CreateTopicDialog> {
           onPressed: () => Navigator.of(context).pop(),
         ),
         PremiumDialogButton(
-          text: 'Create',
+          text: _isEditing ? 'Save' : 'Create',
           isPrimary: true,
           isLoading: _isLoading,
           onPressed: _isLoading ? null : _submit,

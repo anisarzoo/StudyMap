@@ -14,21 +14,9 @@ class AmbientSound {
 }
 
 const availableAmbientSounds = [
-  AmbientSound(
-    id: 'none',
-    name: 'None',
-    url: '',
-  ),
-  AmbientSound(
-    id: 'rain',
-    name: 'Rain',
-    url: 'assets/audio/rain.mp3',
-  ),
-  AmbientSound(
-    id: 'cafe',
-    name: 'Cafe',
-    url: 'assets/audio/cafe.mp3',
-  ),
+  AmbientSound(id: 'none', name: 'None', url: ''),
+  AmbientSound(id: 'rain', name: 'Rain', url: 'assets/audio/rain.mp3'),
+  AmbientSound(id: 'cafe', name: 'Cafe', url: 'assets/audio/cafe.mp3'),
   AmbientSound(
     id: 'white_noise',
     name: 'White Noise',
@@ -56,31 +44,45 @@ class AmbientSoundState {
   }
 }
 
-final ambientSoundProvider = StateNotifierProvider<AmbientSoundNotifier, AmbientSoundState>((ref) {
+final ambientSoundProvider =
+    StateNotifierProvider<AmbientSoundNotifier, AmbientSoundState>((ref) {
   return AmbientSoundNotifier(ref.watch(ambientSoundServiceProvider));
 });
 
 class AmbientSoundNotifier extends StateNotifier<AmbientSoundState> {
   final AmbientSoundService _service;
+  int _selectionGeneration = 0;
 
   AmbientSoundNotifier(this._service)
       : super(AmbientSoundState(selectedSound: availableAmbientSounds.first));
 
   Future<void> selectSound(AmbientSound sound) async {
+    final gen = ++_selectionGeneration;
     state = state.copyWith(selectedSound: sound);
-    
+
     if (sound.id == 'none') {
       await _service.stop();
-    } else {
-      await _service.setVolume(state.volume);
-      await _service.playUrl(sound.url);
+      return;
     }
+
+    await _service.setVolume(state.volume.clamp(0.0, 1.0));
+    if (gen != _selectionGeneration || !mounted) return;
+    await _service.playUrl(sound.url);
   }
 
   Future<void> setVolume(double volume) async {
-    state = state.copyWith(volume: volume);
+    final clamped = volume.clamp(0.0, 1.0);
+    state = state.copyWith(volume: clamped);
     if (state.selectedSound.id != 'none') {
-      await _service.setVolume(volume);
+      await _service.setVolume(clamped);
     }
+  }
+
+  Future<void> stop() async {
+    _selectionGeneration++;
+    if (mounted) {
+      state = state.copyWith(selectedSound: availableAmbientSounds.first);
+    }
+    await _service.stop();
   }
 }

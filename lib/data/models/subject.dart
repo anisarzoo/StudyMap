@@ -1,5 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:flutter/material.dart';
+import '../../app/theme/app_colors.dart';
 
 part 'subject.freezed.dart';
 part 'subject.g.dart';
@@ -21,25 +22,37 @@ abstract class Subject with _$Subject {
 }
 
 extension SubjectX on Subject {
-  IconData get displayIcon {
-    switch (iconName) {
-      case 'science': return Icons.science_rounded;
-      case 'calculate': return Icons.calculate_rounded;
-      case 'history_edu': return Icons.history_edu_rounded;
-      case 'language': return Icons.language_rounded;
-      case 'computer': return Icons.computer_rounded;
-      default: return Icons.book_rounded;
+  static const List<String> availableIconNames = [
+    'book',
+    'science',
+    'calculate',
+    'history_edu',
+    'language',
+    'computer',
+  ];
+
+  IconData get displayIcon => iconForName(iconName);
+
+  static IconData iconForName(String name) {
+    switch (name) {
+      case 'science':
+        return Icons.science_rounded;
+      case 'calculate':
+        return Icons.calculate_rounded;
+      case 'history_edu':
+        return Icons.history_edu_rounded;
+      case 'language':
+        return Icons.language_rounded;
+      case 'computer':
+        return Icons.computer_rounded;
+      default:
+        return Icons.book_rounded;
     }
   }
 
   Color get displayColor {
-    final colors = [
-      Colors.indigo.shade400,
-      Colors.teal.shade400,
-      Colors.green.shade400,
-      Colors.orange.shade400,
-      Colors.red.shade400,
-    ];
-    return colors[colorIndex % colors.length];
+    final palette = AppColors.subjectColors;
+    final safeIndex = colorIndex < 0 ? 0 : colorIndex % palette.length;
+    return palette[safeIndex];
   }
 }

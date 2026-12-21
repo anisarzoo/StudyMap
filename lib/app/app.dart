@@ -1,18 +1,49 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/services/notification_service.dart';
+import '../features/reviews/providers/notification_controller.dart';
+import '../features/settings/providers/settings_provider.dart';
 import 'router/app_router.dart';
 import 'theme/app_theme.dart';
-import '../features/settings/providers/settings_provider.dart';
-import '../features/reviews/providers/notification_controller.dart';
 
-class StudyMapApp extends ConsumerWidget {
+class StudyMapApp extends ConsumerStatefulWidget {
   const StudyMapApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    // Initialize notification controller to listen for background state
-    // Wrapped in try-catch so a failure here doesn't block the entire app
+  ConsumerState<StudyMapApp> createState() => _StudyMapAppState();
+}
+
+class _StudyMapAppState extends ConsumerState<StudyMapApp> {
+  @override
+  void initState() {
+    super.initState();
+    NotificationService().pendingRoute.addListener(_onNotificationRoute);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _onNotificationRoute());
+  }
+
+  @override
+  void dispose() {
+    NotificationService().pendingRoute.removeListener(_onNotificationRoute);
+    super.dispose();
+  }
+
+  void _onNotificationRoute() {
+    final notifier = NotificationService().pendingRoute;
+    final route = notifier.value;
+    if (route == null || route.isEmpty) return;
+    notifier.value = null;
+
+    final router = ref.read(goRouterProvider);
+    if (route == '/focus') {
+      router.push('/focus');
+    } else {
+      router.go(route);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     try {
       ref.watch(notificationControllerProvider);
     } catch (e) {

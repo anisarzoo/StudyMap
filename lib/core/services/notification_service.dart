@@ -1,43 +1,84 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
-import 'package:flutter_timezone/flutter_timezone.dart';
+
+import '../utils/date_utils.dart';
+import '../utils/duration_utils.dart';
 
 class NotificationService {
   static final NotificationService _instance = NotificationService._internal();
   factory NotificationService() => _instance;
   NotificationService._internal();
 
-  final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin = FlutterLocalNotificationsPlugin();
-  
+  final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
+      FlutterLocalNotificationsPlugin();
+
+  /// Emits navigation routes when the user taps a notification (e.g., '/reviews', '/focus').
+  final ValueNotifier<String?> pendingRoute = ValueNotifier<String?>(null);
+
   static const int focusTimerId = 100;
+  static const int dailyReminderBaseId = 200;
+
+  static const String payloadFocus = 'route:/focus';
+  static const String payloadReviews = 'route:/reviews';
+
+  bool _initialized = false;
+  bool _exactAlarmPermissionRequested = false;
 
   Future<void> init() async {
+    if (_initialized) return;
     await _configureLocalTimeZone();
-    
-    const AndroidInitializationSettings initializationSettingsAndroid = AndroidInitializationSettings('ic_launcher');
-    final DarwinInitializationSettings initializationSettingsDarwin = DarwinInitializationSettings(
+
+    const AndroidInitializationSettings initializationSettingsAndroid =
+        AndroidInitializationSettings('ic_notification');
+    const DarwinInitializationSettings initializationSettingsDarwin =
+        DarwinInitializationSettings(
       requestAlertPermission: true,
       requestBadgePermission: true,
       requestSoundPermission: true,
     );
-    final InitializationSettings initializationSettings = InitializationSettings(
+    const InitializationSettings initializationSettings =
+        InitializationSettings(
       android: initializationSettingsAndroid,
       iOS: initializationSettingsDarwin,
     );
 
     await flutterLocalNotificationsPlugin.initialize(
       settings: initializationSettings,
+      onDidReceiveNotificationResponse: _handleNotificationResponse,
     );
+
+    // Capture cold-start launch payload if app was opened by tapping a notification.
+    final launchDetails =
+        await flutterLocalNotificationsPlugin.getNotificationAppLaunchDetails();
+    if (launchDetails?.didNotificationLaunchApp == true &&
+        launchDetails?.notificationResponse != null) {
+      _handleNotificationResponse(launchDetails!.notificationResponse!);
+    }
+
+    _initialized = true;
   }
 
-  Future<void> requestPermissions() async {
-    final androidImplementation = flutterLocalNotificationsPlugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+  void _handleNotificationResponse(NotificationResponse response) {
+    final payload = response.payload;
+    if (payload != null && payload.startsWith('route:')) {
+      pendingRoute.value = payload.substring('route:'.length);
+    }
+  }
+
+  Future<void> requestPermissions({bool requestExactAlarms = false}) async {
+    final androidImplementation = flutterLocalNotificationsPlugin
+        .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin>();
     if (androidImplementation != null) {
       await androidImplementation.requestNotificationsPermission();
-      // On Android 12+, this also helps if exact alarms are needed
-      await androidImplementation.requestExactAlarmsPermission();
+      if (requestExactAlarms && !_exactAlarmPermissionRequested) {
+        _exactAlarmPermissionRequested = true;
+        await androidImplementation.requestExactAlarmsPermission();
+      }
     }
   }
 
@@ -45,37 +86,78 @@ class NotificationService {
     tz.initializeTimeZones();
     try {
       final timeZone = await FlutterTimezone.getLocalTimezone();
-      tz.setLocalLocation(tz.getLocation(timeZone.toString()));
+      tz.setLocalLocation(tz.getLocation(timeZone.identifier));
     } catch (e) {
+      debugPrint('Failed to configure local timezone, falling back to UTC: $e');
       tz.setLocalLocation(tz.getLocation('UTC'));
     }
   }
 
-  Future<void> scheduleTimerCompletion(int secondsFromNow, String title, String body) async {
-    final AndroidNotificationDetails androidDetails = AndroidNotificationDetails(
+  Future<void> _scheduleWithExactFallback({
+    required int id,
+    required String title,
+    required String body,
+    required tz.TZDateTime scheduledDate,
+    required NotificationDetails details,
+    String? payload,
+  }) async {
+    try {
+      await flutterLocalNotificationsPlugin.zonedSchedule(
+        id: id,
+        title: title,
+        body: body,
+        scheduledDate: scheduledDate,
+        notificationDetails: details,
+        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        payload: payload,
+      );
+    } on PlatformException catch (e) {
+      debugPrint('Exact alarm unavailable ($e), retrying inexact.');
+      await flutterLocalNotificationsPlugin.zonedSchedule(
+        id: id,
+        title: title,
+        body: body,
+        scheduledDate: scheduledDate,
+        notificationDetails: details,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        payload: payload,
+      );
+    }
+  }
+
+  Future<void> scheduleTimerCompletion(
+    int secondsFromNow,
+    String title,
+    String body,
+  ) async {
+    if (secondsFromNow <= 0) return;
+
+    const AndroidNotificationDetails androidDetails =
+        AndroidNotificationDetails(
       'focus_timer_channel',
       'Focus Timer',
       channelDescription: 'Notifications for completed focus sessions',
       importance: Importance.max,
       priority: Priority.high,
+      icon: 'ic_notification',
     );
-    final DarwinNotificationDetails darwinDetails = DarwinNotificationDetails();
-    final NotificationDetails platformDetails = NotificationDetails(
+    const NotificationDetails platformDetails = NotificationDetails(
       android: androidDetails,
-      iOS: darwinDetails,
+      iOS: DarwinNotificationDetails(),
     );
 
     try {
-      await flutterLocalNotificationsPlugin.zonedSchedule(
+      await _scheduleWithExactFallback(
         id: focusTimerId,
         title: title,
         body: body,
-        scheduledDate: tz.TZDateTime.now(tz.local).add(Duration(seconds: secondsFromNow)),
-        notificationDetails: platformDetails,
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        scheduledDate:
+            tz.TZDateTime.now(tz.local).add(Duration(seconds: secondsFromNow)),
+        details: platformDetails,
+        payload: payloadFocus,
       );
     } catch (e) {
-      debugPrint('Failed to schedule notification: $e');
+      debugPrint('Failed to schedule focus timer notification: $e');
     }
   }
 
@@ -83,89 +165,113 @@ class NotificationService {
     try {
       await flutterLocalNotificationsPlugin.cancel(id: focusTimerId);
     } catch (e) {
-      debugPrint('Failed to cancel notification: $e');
+      debugPrint('Failed to cancel focus timer notification: $e');
     }
   }
 
-  static const int dailyReminderBaseId = 200;
-
-  Future<void> scheduleDailyReviewSummary(int dueCount, List<String> subjects, TimeOfDay time) async {
-    // Cancel existing
+  Future<void> scheduleDailyReviewSummary(
+    int dueCount,
+    List<String> subjects,
+    TimeOfDay time,
+  ) async {
     await cancelDailyReminders();
+    if (dueCount <= 0) return;
 
-    if (dueCount == 0) return; // Nothing due
-
-    // Format the message
+    final countLabel = pluralize(dueCount, 'review');
     String body;
     if (subjects.isEmpty) {
-      body = 'You have $dueCount review${dueCount == 1 ? '' : 's'} waiting for you.';
+      body = 'You have $countLabel due today.';
     } else {
       final subjectList = subjects.take(3).join(', ');
       final remaining = subjects.length - 3;
-      if (remaining > 0) {
-        body = '$subjectList + $remaining more.';
-      } else {
-        body = subjectList;
-      }
-      body = 'You have $dueCount reviews due today.\n$body';
+      final suffix = remaining > 0 ? ' + $remaining more' : '';
+      body = 'You have $countLabel due today.\n$subjectList$suffix.';
     }
 
     final now = tz.TZDateTime.now(tz.local);
-    var scheduledDate = tz.TZDateTime(tz.local, now.year, now.month, now.day, time.hour, time.minute);
-    
-    // If it's already past the time today, schedule for tomorrow
-    if (scheduledDate.isBefore(now)) {
-      scheduledDate = scheduledDate.add(const Duration(days: 1));
+    var scheduledDate = tz.TZDateTime(
+      tz.local,
+      now.year,
+      now.month,
+      now.day,
+      time.hour,
+      time.minute,
+    );
+
+    if (!scheduledDate.isAfter(now)) {
+      final nextDay = addCalendarDays(DateTime(now.year, now.month, now.day), 1);
+      scheduledDate = tz.TZDateTime(
+        tz.local,
+        nextDay.year,
+        nextDay.month,
+        nextDay.day,
+        time.hour,
+        time.minute,
+      );
     }
 
-    final androidDetails = const AndroidNotificationDetails(
+    const androidDetails = AndroidNotificationDetails(
       'daily_review_channel',
       'Daily Reviews',
       channelDescription: 'Daily reminders for due reviews',
       importance: Importance.defaultImportance,
       priority: Priority.defaultPriority,
+      icon: 'ic_notification',
     );
-    final platformDetails = NotificationDetails(android: androidDetails, iOS: const DarwinNotificationDetails());
+    const platformDetails = NotificationDetails(
+      android: androidDetails,
+      iOS: DarwinNotificationDetails(),
+    );
 
     try {
-      await flutterLocalNotificationsPlugin.zonedSchedule(
-        id: dailyReminderBaseId, // Day 1 accurate notification
-        title: 'Review time 📚',
+      await _scheduleWithExactFallback(
+        id: dailyReminderBaseId,
+        title: 'Reviews Due',
         body: body,
         scheduledDate: scheduledDate,
-        notificationDetails: platformDetails,
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        details: platformDetails,
+        payload: payloadReviews,
       );
 
-      // Schedule generic fallbacks for the next 3 days just in case they don't open the app
-      await _scheduleFallbackReminders(time, scheduledDate);
+      await _scheduleFallbackReminders(scheduledDate, platformDetails, time);
     } catch (e) {
-      debugPrint('Failed to schedule daily review: $e');
+      debugPrint('Failed to schedule daily review notification: $e');
     }
   }
 
-  Future<void> _scheduleFallbackReminders(TimeOfDay time, tz.TZDateTime firstScheduledDate) async {
-    final androidDetails = const AndroidNotificationDetails(
-      'daily_review_channel',
-      'Daily Reviews',
-      channelDescription: 'Daily reminders for due reviews',
-      importance: Importance.defaultImportance,
-      priority: Priority.defaultPriority,
-    );
-    final platformDetails = NotificationDetails(android: androidDetails, iOS: const DarwinNotificationDetails());
-
+  Future<void> _scheduleFallbackReminders(
+    tz.TZDateTime firstScheduledDate,
+    NotificationDetails platformDetails,
+    TimeOfDay time,
+  ) async {
     for (int i = 1; i <= 3; i++) {
       try {
-        await flutterLocalNotificationsPlugin.zonedSchedule(
+        final day = addCalendarDays(
+          DateTime(
+            firstScheduledDate.year,
+            firstScheduledDate.month,
+            firstScheduledDate.day,
+          ),
+          i,
+        );
+        final nextDate = tz.TZDateTime(
+          tz.local,
+          day.year,
+          day.month,
+          day.day,
+          time.hour,
+          time.minute,
+        );
+        await _scheduleWithExactFallback(
           id: dailyReminderBaseId + i,
-          title: 'Stay on track 🚀',
-          body: 'You still have reviews waiting for you. Don\'t break your streak!',
-          scheduledDate: firstScheduledDate.add(Duration(days: i)),
-          notificationDetails: platformDetails,
-          androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+          title: 'Pending Reviews',
+          body: 'You still have reviews waiting for you in StudyMap.',
+          scheduledDate: nextDate,
+          details: platformDetails,
+          payload: payloadReviews,
         );
       } catch (e) {
-        debugPrint('Failed to schedule fallback reminder: $e');
+        debugPrint('Failed to schedule fallback reminder $i: $e');
       }
     }
   }

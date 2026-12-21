@@ -10,14 +10,14 @@ class HelpAndFeedbackScreen extends StatelessWidget {
       if (!await launchUrl(url, mode: LaunchMode.externalApplication)) {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Could not open link')),
+            const SnackBar(content: Text('Could not open link.')),
           );
         }
       }
-    } catch (e) {
+    } catch (_) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Action not supported on this device')),
+          const SnackBar(content: Text('Action not supported on this device.')),
         );
       }
     }
@@ -26,7 +26,6 @@ class HelpAndFeedbackScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -35,7 +34,6 @@ class HelpAndFeedbackScreen extends StatelessWidget {
           'Help & Feedback',
           style: TextStyle(fontWeight: FontWeight.w500, fontSize: 20),
         ),
-        iconTheme: const IconThemeData(),
       ),
       body: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
@@ -50,8 +48,8 @@ class HelpAndFeedbackScreen extends StatelessWidget {
           _buildItem(
             context: context,
             icon: Icons.sync_rounded,
-            title: 'Syncing your data',
-            onTap: () => _launchURL(context, 'https://studymap.app/help/sync'),
+            title: 'Backup & restoring your data',
+            onTap: () => _launchURL(context, 'https://studymap.app/help/backup'),
           ),
           const SizedBox(height: 24),
           _buildSectionTitle('Contact Us'),
@@ -60,14 +58,20 @@ class HelpAndFeedbackScreen extends StatelessWidget {
             icon: Icons.email_outlined,
             title: 'Email Support',
             subtitle: 'support@studymap.app',
-            onTap: () => _launchURL(context, 'mailto:support@studymap.app?subject=StudyMap%20Support'),
+            onTap: () => _launchURL(
+              context,
+              'mailto:support@studymap.app?subject=StudyMap%20Support',
+            ),
           ),
           _buildItem(
             context: context,
             icon: Icons.chat_bubble_outline_rounded,
             title: 'Send Feedback',
             subtitle: 'Tell us what you think',
-            onTap: () => _launchURL(context, 'mailto:support@studymap.app?subject=StudyMap%20Feedback'),
+            onTap: () => _launchURL(
+              context,
+              'mailto:support@studymap.app?subject=StudyMap%20Feedback',
+            ),
           ),
           const SizedBox(height: 24),
           _buildSectionTitle('Community'),
@@ -80,8 +84,11 @@ class HelpAndFeedbackScreen extends StatelessWidget {
           _buildItem(
             context: context,
             icon: Icons.star_outline_rounded,
-            title: 'Rate on App Store',
-            onTap: () => _launchURL(context, 'https://studymap.app/rate'),
+            title: 'Rate on Google Play',
+            onTap: () => _launchURL(
+              context,
+              'https://play.google.com/store/apps/details?id=com.studymap.studymap',
+            ),
           ),
         ],
       ),
@@ -96,7 +103,8 @@ class HelpAndFeedbackScreen extends StatelessWidget {
         style: const TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.bold,
-          letterSpacing: 1.2, ),
+          letterSpacing: 1.2,
+        ),
       ),
     );
   }
@@ -137,7 +145,7 @@ class HelpAndFeedbackScreen extends StatelessWidget {
           style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 16),
         ),
         subtitle: subtitle != null
-            ? Text(subtitle, style: TextStyle( fontSize: 13))
+            ? Text(subtitle, style: const TextStyle(fontSize: 13))
             : null,
         trailing: const Icon(Icons.chevron_right),
       ),

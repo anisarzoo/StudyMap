@@ -1,20 +1,39 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/utils/error_utils.dart';
+import '../../../data/models/section.dart';
 import '../../../data/repositories/section_repository.dart';
 import '../../../shared/widgets/premium_dialog.dart';
 
-
 class CreateSectionDialog extends ConsumerStatefulWidget {
   final String subjectId;
-  const CreateSectionDialog({super.key, required this.subjectId});
+  final Section? existingSection;
+
+  const CreateSectionDialog({
+    super.key,
+    required this.subjectId,
+    this.existingSection,
+  });
 
   @override
-  ConsumerState<CreateSectionDialog> createState() => _CreateSectionDialogState();
+  ConsumerState<CreateSectionDialog> createState() =>
+      _CreateSectionDialogState();
 }
 
 class _CreateSectionDialogState extends ConsumerState<CreateSectionDialog> {
-  final _nameController = TextEditingController();
+  late final TextEditingController _nameController;
   bool _isLoading = false;
+
+  bool get _isEditing => widget.existingSection != null;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController = TextEditingController(
+      text: widget.existingSection?.name ?? '',
+    );
+  }
 
   @override
   void dispose() {
@@ -24,24 +43,41 @@ class _CreateSectionDialogState extends ConsumerState<CreateSectionDialog> {
 
   Future<void> _submit() async {
     final name = _nameController.text.trim();
-    if (name.isEmpty) return;
+    if (name.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter a section name.')),
+      );
+      return;
+    }
 
     setState(() => _isLoading = true);
-    
+
     try {
       final repository = ref.read(sectionRepositoryProvider);
-      await repository.createSection(
-        subjectId: widget.subjectId,
-        name: name,
-        sortOrder: 0,
-      );
+      if (_isEditing) {
+        await repository.updateSection(
+          widget.existingSection!.copyWith(name: name),
+        );
+      } else {
+        await repository.createSection(
+          subjectId: widget.subjectId,
+          name: name,
+        );
+      }
       if (mounted) {
         Navigator.of(context).pop();
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e')),
+          SnackBar(
+            content: Text(
+              userFriendlyError(
+                e,
+                fallback: 'Could not save section. Please try again.',
+              ),
+            ),
+          ),
         );
       }
     } finally {
@@ -54,7 +90,7 @@ class _CreateSectionDialogState extends ConsumerState<CreateSectionDialog> {
   @override
   Widget build(BuildContext context) {
     return PremiumDialog(
-      title: 'New Section',
+      title: _isEditing ? 'Rename Section' : 'New Section',
       content: PremiumDialogTextField(
         controller: _nameController,
         labelText: 'Section Name',
@@ -70,7 +106,7 @@ class _CreateSectionDialogState extends ConsumerState<CreateSectionDialog> {
           onPressed: () => Navigator.of(context).pop(),
         ),
         PremiumDialogButton(
-          text: 'Create',
+          text: _isEditing ? 'Save' : 'Create',
           isPrimary: true,
           isLoading: _isLoading,
           onPressed: _isLoading ? null : _submit,

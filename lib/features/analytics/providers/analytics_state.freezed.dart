@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$AnalyticsState {
 
- bool get isLoading; List<DailyStudySummary> get dailySummaries; Map<String, int> get timeBySubjectId; Map<StudyActivityType, int> get timeByActivity; int get totalTimeSeconds; int get longestDaySeconds; int get averageDaySeconds; int get totalSessions;
+ bool get isLoading; List<DailyStudySummary> get dailySummaries; Map<String, int> get timeBySubjectId; Map<String, int> get timeByTopicId; Map<StudyActivityType, int> get timeByActivity; int get totalTimeSeconds; int get longestDaySeconds; int get averageDaySeconds; int get totalSessions; int get windowDays;
 /// Create a copy of AnalyticsState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -26,16 +26,16 @@ $AnalyticsStateCopyWith<AnalyticsState> get copyWith => _$AnalyticsStateCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AnalyticsState&&(identical(other.isLoading, isLoading) || other.isLoading == isLoading)&&const DeepCollectionEquality().equals(other.dailySummaries, dailySummaries)&&const DeepCollectionEquality().equals(other.timeBySubjectId, timeBySubjectId)&&const DeepCollectionEquality().equals(other.timeByActivity, timeByActivity)&&(identical(other.totalTimeSeconds, totalTimeSeconds) || other.totalTimeSeconds == totalTimeSeconds)&&(identical(other.longestDaySeconds, longestDaySeconds) || other.longestDaySeconds == longestDaySeconds)&&(identical(other.averageDaySeconds, averageDaySeconds) || other.averageDaySeconds == averageDaySeconds)&&(identical(other.totalSessions, totalSessions) || other.totalSessions == totalSessions));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AnalyticsState&&(identical(other.isLoading, isLoading) || other.isLoading == isLoading)&&const DeepCollectionEquality().equals(other.dailySummaries, dailySummaries)&&const DeepCollectionEquality().equals(other.timeBySubjectId, timeBySubjectId)&&const DeepCollectionEquality().equals(other.timeByTopicId, timeByTopicId)&&const DeepCollectionEquality().equals(other.timeByActivity, timeByActivity)&&(identical(other.totalTimeSeconds, totalTimeSeconds) || other.totalTimeSeconds == totalTimeSeconds)&&(identical(other.longestDaySeconds, longestDaySeconds) || other.longestDaySeconds == longestDaySeconds)&&(identical(other.averageDaySeconds, averageDaySeconds) || other.averageDaySeconds == averageDaySeconds)&&(identical(other.totalSessions, totalSessions) || other.totalSessions == totalSessions)&&(identical(other.windowDays, windowDays) || other.windowDays == windowDays));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,isLoading,const DeepCollectionEquality().hash(dailySummaries),const DeepCollectionEquality().hash(timeBySubjectId),const DeepCollectionEquality().hash(timeByActivity),totalTimeSeconds,longestDaySeconds,averageDaySeconds,totalSessions);
+int get hashCode => Object.hash(runtimeType,isLoading,const DeepCollectionEquality().hash(dailySummaries),const DeepCollectionEquality().hash(timeBySubjectId),const DeepCollectionEquality().hash(timeByTopicId),const DeepCollectionEquality().hash(timeByActivity),totalTimeSeconds,longestDaySeconds,averageDaySeconds,totalSessions,windowDays);
 
 @override
 String toString() {
-  return 'AnalyticsState(isLoading: $isLoading, dailySummaries: $dailySummaries, timeBySubjectId: $timeBySubjectId, timeByActivity: $timeByActivity, totalTimeSeconds: $totalTimeSeconds, longestDaySeconds: $longestDaySeconds, averageDaySeconds: $averageDaySeconds, totalSessions: $totalSessions)';
+  return 'AnalyticsState(isLoading: $isLoading, dailySummaries: $dailySummaries, timeBySubjectId: $timeBySubjectId, timeByTopicId: $timeByTopicId, timeByActivity: $timeByActivity, totalTimeSeconds: $totalTimeSeconds, longestDaySeconds: $longestDaySeconds, averageDaySeconds: $averageDaySeconds, totalSessions: $totalSessions, windowDays: $windowDays)';
 }
 
 
@@ -46,7 +46,7 @@ abstract mixin class $AnalyticsStateCopyWith<$Res>  {
   factory $AnalyticsStateCopyWith(AnalyticsState value, $Res Function(AnalyticsState) _then) = _$AnalyticsStateCopyWithImpl;
 @useResult
 $Res call({
- bool isLoading, List<DailyStudySummary> dailySummaries, Map<String, int> timeBySubjectId, Map<StudyActivityType, int> timeByActivity, int totalTimeSeconds, int longestDaySeconds, int averageDaySeconds, int totalSessions
+ bool isLoading, List<DailyStudySummary> dailySummaries, Map<String, int> timeBySubjectId, Map<String, int> timeByTopicId, Map<StudyActivityType, int> timeByActivity, int totalTimeSeconds, int longestDaySeconds, int averageDaySeconds, int totalSessions, int windowDays
 });
 
 
@@ -63,16 +63,18 @@ class _$AnalyticsStateCopyWithImpl<$Res>
 
 /// Create a copy of AnalyticsState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? isLoading = null,Object? dailySummaries = null,Object? timeBySubjectId = null,Object? timeByActivity = null,Object? totalTimeSeconds = null,Object? longestDaySeconds = null,Object? averageDaySeconds = null,Object? totalSessions = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? isLoading = null,Object? dailySummaries = null,Object? timeBySubjectId = null,Object? timeByTopicId = null,Object? timeByActivity = null,Object? totalTimeSeconds = null,Object? longestDaySeconds = null,Object? averageDaySeconds = null,Object? totalSessions = null,Object? windowDays = null,}) {
   return _then(AnalyticsState(
 isLoading: null == isLoading ? _self.isLoading : isLoading // ignore: cast_nullable_to_non_nullable
 as bool,dailySummaries: null == dailySummaries ? _self.dailySummaries : dailySummaries // ignore: cast_nullable_to_non_nullable
 as List<DailyStudySummary>,timeBySubjectId: null == timeBySubjectId ? _self.timeBySubjectId : timeBySubjectId // ignore: cast_nullable_to_non_nullable
+as Map<String, int>,timeByTopicId: null == timeByTopicId ? _self.timeByTopicId : timeByTopicId // ignore: cast_nullable_to_non_nullable
 as Map<String, int>,timeByActivity: null == timeByActivity ? _self.timeByActivity : timeByActivity // ignore: cast_nullable_to_non_nullable
 as Map<StudyActivityType, int>,totalTimeSeconds: null == totalTimeSeconds ? _self.totalTimeSeconds : totalTimeSeconds // ignore: cast_nullable_to_non_nullable
 as int,longestDaySeconds: null == longestDaySeconds ? _self.longestDaySeconds : longestDaySeconds // ignore: cast_nullable_to_non_nullable
 as int,averageDaySeconds: null == averageDaySeconds ? _self.averageDaySeconds : averageDaySeconds // ignore: cast_nullable_to_non_nullable
 as int,totalSessions: null == totalSessions ? _self.totalSessions : totalSessions // ignore: cast_nullable_to_non_nullable
+as int,windowDays: null == windowDays ? _self.windowDays : windowDays // ignore: cast_nullable_to_non_nullable
 as int,
   ));
 }
@@ -158,10 +160,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool isLoading,  List<DailyStudySummary> dailySummaries,  Map<String, int> timeBySubjectId,  Map<StudyActivityType, int> timeByActivity,  int totalTimeSeconds,  int longestDaySeconds,  int averageDaySeconds,  int totalSessions)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool isLoading,  List<DailyStudySummary> dailySummaries,  Map<String, int> timeBySubjectId,  Map<String, int> timeByTopicId,  Map<StudyActivityType, int> timeByActivity,  int totalTimeSeconds,  int longestDaySeconds,  int averageDaySeconds,  int totalSessions,  int windowDays)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AnalyticsState() when $default != null:
-return $default(_that.isLoading,_that.dailySummaries,_that.timeBySubjectId,_that.timeByActivity,_that.totalTimeSeconds,_that.longestDaySeconds,_that.averageDaySeconds,_that.totalSessions);case _:
+return $default(_that.isLoading,_that.dailySummaries,_that.timeBySubjectId,_that.timeByTopicId,_that.timeByActivity,_that.totalTimeSeconds,_that.longestDaySeconds,_that.averageDaySeconds,_that.totalSessions,_that.windowDays);case _:
   return orElse();
 
 }
@@ -179,10 +181,10 @@ return $default(_that.isLoading,_that.dailySummaries,_that.timeBySubjectId,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool isLoading,  List<DailyStudySummary> dailySummaries,  Map<String, int> timeBySubjectId,  Map<StudyActivityType, int> timeByActivity,  int totalTimeSeconds,  int longestDaySeconds,  int averageDaySeconds,  int totalSessions)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool isLoading,  List<DailyStudySummary> dailySummaries,  Map<String, int> timeBySubjectId,  Map<String, int> timeByTopicId,  Map<StudyActivityType, int> timeByActivity,  int totalTimeSeconds,  int longestDaySeconds,  int averageDaySeconds,  int totalSessions,  int windowDays)  $default,) {final _that = this;
 switch (_that) {
 case _AnalyticsState():
-return $default(_that.isLoading,_that.dailySummaries,_that.timeBySubjectId,_that.timeByActivity,_that.totalTimeSeconds,_that.longestDaySeconds,_that.averageDaySeconds,_that.totalSessions);case _:
+return $default(_that.isLoading,_that.dailySummaries,_that.timeBySubjectId,_that.timeByTopicId,_that.timeByActivity,_that.totalTimeSeconds,_that.longestDaySeconds,_that.averageDaySeconds,_that.totalSessions,_that.windowDays);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -199,10 +201,10 @@ return $default(_that.isLoading,_that.dailySummaries,_that.timeBySubjectId,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool isLoading,  List<DailyStudySummary> dailySummaries,  Map<String, int> timeBySubjectId,  Map<StudyActivityType, int> timeByActivity,  int totalTimeSeconds,  int longestDaySeconds,  int averageDaySeconds,  int totalSessions)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool isLoading,  List<DailyStudySummary> dailySummaries,  Map<String, int> timeBySubjectId,  Map<String, int> timeByTopicId,  Map<StudyActivityType, int> timeByActivity,  int totalTimeSeconds,  int longestDaySeconds,  int averageDaySeconds,  int totalSessions,  int windowDays)?  $default,) {final _that = this;
 switch (_that) {
 case _AnalyticsState() when $default != null:
-return $default(_that.isLoading,_that.dailySummaries,_that.timeBySubjectId,_that.timeByActivity,_that.totalTimeSeconds,_that.longestDaySeconds,_that.averageDaySeconds,_that.totalSessions);case _:
+return $default(_that.isLoading,_that.dailySummaries,_that.timeBySubjectId,_that.timeByTopicId,_that.timeByActivity,_that.totalTimeSeconds,_that.longestDaySeconds,_that.averageDaySeconds,_that.totalSessions,_that.windowDays);case _:
   return null;
 
 }
@@ -214,7 +216,7 @@ return $default(_that.isLoading,_that.dailySummaries,_that.timeBySubjectId,_that
 
 
 class _AnalyticsState implements AnalyticsState {
-  const _AnalyticsState({this.isLoading = true,  List<DailyStudySummary> dailySummaries = const [],  Map<String, int> timeBySubjectId = const {},  Map<StudyActivityType, int> timeByActivity = const {}, this.totalTimeSeconds = 0, this.longestDaySeconds = 0, this.averageDaySeconds = 0, this.totalSessions = 0}): _dailySummaries = dailySummaries,_timeBySubjectId = timeBySubjectId,_timeByActivity = timeByActivity;
+  const _AnalyticsState({this.isLoading = true,  List<DailyStudySummary> dailySummaries = const [],  Map<String, int> timeBySubjectId = const {},  Map<String, int> timeByTopicId = const {},  Map<StudyActivityType, int> timeByActivity = const {}, this.totalTimeSeconds = 0, this.longestDaySeconds = 0, this.averageDaySeconds = 0, this.totalSessions = 0, this.windowDays = 0}): _dailySummaries = dailySummaries,_timeBySubjectId = timeBySubjectId,_timeByTopicId = timeByTopicId,_timeByActivity = timeByActivity;
   
 
 @override@JsonKey() final  bool isLoading;
@@ -232,6 +234,13 @@ class _AnalyticsState implements AnalyticsState {
   return EqualUnmodifiableMapView(_timeBySubjectId);
 }
 
+ final  Map<String, int> _timeByTopicId;
+@override@JsonKey() Map<String, int> get timeByTopicId {
+  if (_timeByTopicId is EqualUnmodifiableMapView) return _timeByTopicId;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableMapView(_timeByTopicId);
+}
+
  final  Map<StudyActivityType, int> _timeByActivity;
 @override@JsonKey() Map<StudyActivityType, int> get timeByActivity {
   if (_timeByActivity is EqualUnmodifiableMapView) return _timeByActivity;
@@ -243,6 +252,7 @@ class _AnalyticsState implements AnalyticsState {
 @override@JsonKey() final  int longestDaySeconds;
 @override@JsonKey() final  int averageDaySeconds;
 @override@JsonKey() final  int totalSessions;
+@override@JsonKey() final  int windowDays;
 
 /// Create a copy of AnalyticsState
 /// with the given fields replaced by the non-null parameter values.
@@ -254,16 +264,16 @@ _$AnalyticsStateCopyWith<_AnalyticsState> get copyWith => __$AnalyticsStateCopyW
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AnalyticsState&&(identical(other.isLoading, isLoading) || other.isLoading == isLoading)&&const DeepCollectionEquality().equals(other._dailySummaries, _dailySummaries)&&const DeepCollectionEquality().equals(other._timeBySubjectId, _timeBySubjectId)&&const DeepCollectionEquality().equals(other._timeByActivity, _timeByActivity)&&(identical(other.totalTimeSeconds, totalTimeSeconds) || other.totalTimeSeconds == totalTimeSeconds)&&(identical(other.longestDaySeconds, longestDaySeconds) || other.longestDaySeconds == longestDaySeconds)&&(identical(other.averageDaySeconds, averageDaySeconds) || other.averageDaySeconds == averageDaySeconds)&&(identical(other.totalSessions, totalSessions) || other.totalSessions == totalSessions));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AnalyticsState&&(identical(other.isLoading, isLoading) || other.isLoading == isLoading)&&const DeepCollectionEquality().equals(other._dailySummaries, _dailySummaries)&&const DeepCollectionEquality().equals(other._timeBySubjectId, _timeBySubjectId)&&const DeepCollectionEquality().equals(other._timeByTopicId, _timeByTopicId)&&const DeepCollectionEquality().equals(other._timeByActivity, _timeByActivity)&&(identical(other.totalTimeSeconds, totalTimeSeconds) || other.totalTimeSeconds == totalTimeSeconds)&&(identical(other.longestDaySeconds, longestDaySeconds) || other.longestDaySeconds == longestDaySeconds)&&(identical(other.averageDaySeconds, averageDaySeconds) || other.averageDaySeconds == averageDaySeconds)&&(identical(other.totalSessions, totalSessions) || other.totalSessions == totalSessions)&&(identical(other.windowDays, windowDays) || other.windowDays == windowDays));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,isLoading,const DeepCollectionEquality().hash(_dailySummaries),const DeepCollectionEquality().hash(_timeBySubjectId),const DeepCollectionEquality().hash(_timeByActivity),totalTimeSeconds,longestDaySeconds,averageDaySeconds,totalSessions);
+int get hashCode => Object.hash(runtimeType,isLoading,const DeepCollectionEquality().hash(_dailySummaries),const DeepCollectionEquality().hash(_timeBySubjectId),const DeepCollectionEquality().hash(_timeByTopicId),const DeepCollectionEquality().hash(_timeByActivity),totalTimeSeconds,longestDaySeconds,averageDaySeconds,totalSessions,windowDays);
 
 @override
 String toString() {
-  return 'AnalyticsState(isLoading: $isLoading, dailySummaries: $dailySummaries, timeBySubjectId: $timeBySubjectId, timeByActivity: $timeByActivity, totalTimeSeconds: $totalTimeSeconds, longestDaySeconds: $longestDaySeconds, averageDaySeconds: $averageDaySeconds, totalSessions: $totalSessions)';
+  return 'AnalyticsState(isLoading: $isLoading, dailySummaries: $dailySummaries, timeBySubjectId: $timeBySubjectId, timeByTopicId: $timeByTopicId, timeByActivity: $timeByActivity, totalTimeSeconds: $totalTimeSeconds, longestDaySeconds: $longestDaySeconds, averageDaySeconds: $averageDaySeconds, totalSessions: $totalSessions, windowDays: $windowDays)';
 }
 
 
@@ -274,7 +284,7 @@ abstract mixin class _$AnalyticsStateCopyWith<$Res> implements $AnalyticsStateCo
   factory _$AnalyticsStateCopyWith(_AnalyticsState value, $Res Function(_AnalyticsState) _then) = __$AnalyticsStateCopyWithImpl;
 @override @useResult
 $Res call({
- bool isLoading, List<DailyStudySummary> dailySummaries, Map<String, int> timeBySubjectId, Map<StudyActivityType, int> timeByActivity, int totalTimeSeconds, int longestDaySeconds, int averageDaySeconds, int totalSessions
+ bool isLoading, List<DailyStudySummary> dailySummaries, Map<String, int> timeBySubjectId, Map<String, int> timeByTopicId, Map<StudyActivityType, int> timeByActivity, int totalTimeSeconds, int longestDaySeconds, int averageDaySeconds, int totalSessions, int windowDays
 });
 
 
@@ -291,16 +301,18 @@ class __$AnalyticsStateCopyWithImpl<$Res>
 
 /// Create a copy of AnalyticsState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? isLoading = null,Object? dailySummaries = null,Object? timeBySubjectId = null,Object? timeByActivity = null,Object? totalTimeSeconds = null,Object? longestDaySeconds = null,Object? averageDaySeconds = null,Object? totalSessions = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? isLoading = null,Object? dailySummaries = null,Object? timeBySubjectId = null,Object? timeByTopicId = null,Object? timeByActivity = null,Object? totalTimeSeconds = null,Object? longestDaySeconds = null,Object? averageDaySeconds = null,Object? totalSessions = null,Object? windowDays = null,}) {
   return _then(_AnalyticsState(
 isLoading: null == isLoading ? _self.isLoading : isLoading // ignore: cast_nullable_to_non_nullable
 as bool,dailySummaries: null == dailySummaries ? _self._dailySummaries : dailySummaries // ignore: cast_nullable_to_non_nullable
 as List<DailyStudySummary>,timeBySubjectId: null == timeBySubjectId ? _self._timeBySubjectId : timeBySubjectId // ignore: cast_nullable_to_non_nullable
+as Map<String, int>,timeByTopicId: null == timeByTopicId ? _self._timeByTopicId : timeByTopicId // ignore: cast_nullable_to_non_nullable
 as Map<String, int>,timeByActivity: null == timeByActivity ? _self._timeByActivity : timeByActivity // ignore: cast_nullable_to_non_nullable
 as Map<StudyActivityType, int>,totalTimeSeconds: null == totalTimeSeconds ? _self.totalTimeSeconds : totalTimeSeconds // ignore: cast_nullable_to_non_nullable
 as int,longestDaySeconds: null == longestDaySeconds ? _self.longestDaySeconds : longestDaySeconds // ignore: cast_nullable_to_non_nullable
 as int,averageDaySeconds: null == averageDaySeconds ? _self.averageDaySeconds : averageDaySeconds // ignore: cast_nullable_to_non_nullable
 as int,totalSessions: null == totalSessions ? _self.totalSessions : totalSessions // ignore: cast_nullable_to_non_nullable
+as int,windowDays: null == windowDays ? _self.windowDays : windowDays // ignore: cast_nullable_to_non_nullable
 as int,
   ));
 }

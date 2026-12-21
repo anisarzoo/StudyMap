@@ -3,7 +3,8 @@ import 'subjects_table.dart';
 
 class Sections extends Table {
   TextColumn get id => text()();
-  TextColumn get subjectId => text().references(Subjects, #id)();
+  TextColumn get subjectId =>
+      text().references(Subjects, #id, onDelete: KeyAction.cascade)();
   TextColumn get name => text()();
   IntColumn get sortOrder => integer()();
   DateTimeColumn get createdAt => dateTime()();

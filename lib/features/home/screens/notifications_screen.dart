@@ -14,16 +14,53 @@ class NotificationsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final notificationsAsync = ref.watch(appNotificationsProvider);
+    final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Notifications', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: const Text(
+          'Notifications',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
         actions: [
           IconButton(
             icon: const Icon(Icons.done_all),
             tooltip: 'Mark all as read',
             onPressed: () {
               ref.read(appNotificationRepositoryProvider).markAllAsRead();
+            },
+          ),
+          IconButton(
+            icon: const Icon(Icons.delete_sweep_outlined),
+            tooltip: 'Clear all',
+            onPressed: () async {
+              final confirm = await showDialog<bool>(
+                context: context,
+                builder: (dialogCtx) => AlertDialog(
+                  title: const Text('Clear all notifications?'),
+                  content: const Text(
+                    'This will remove all notifications from your inbox.',
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(dialogCtx, false),
+                      child: const Text('Cancel'),
+                    ),
+                    TextButton(
+                      onPressed: () => Navigator.pop(dialogCtx, true),
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.error,
+                      ),
+                      child: const Text('Clear All'),
+                    ),
+                  ],
+                ),
+              );
+              if (confirm == true) {
+                await ref
+                    .read(appNotificationRepositoryProvider)
+                    .deleteAllNotifications();
+              }
             },
           ),
         ],
@@ -35,11 +72,18 @@ class NotificationsScreen extends ConsumerWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.notifications_off_outlined, size: 64, color: Colors.grey.shade400),
+                  Icon(
+                    Icons.notifications_off_outlined,
+                    size: 64,
+                    color: colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
+                  ),
                   const SizedBox(height: 16),
                   Text(
                     'No notifications yet',
-                    style: TextStyle(fontSize: 16, color: Colors.grey.shade600),
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ],
               ),
@@ -49,13 +93,14 @@ class NotificationsScreen extends ConsumerWidget {
           return ListView.builder(
             itemCount: notifications.length,
             itemBuilder: (context, index) {
-              final notification = notifications[index];
-              return _NotificationTile(notification: notification);
+              return _NotificationTile(notification: notifications[index]);
             },
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stack) => Center(child: Text('Error: $error')),
+        error: (_, _) => const Center(
+          child: Text('Could not load notifications. Please try again.'),
+        ),
       ),
     );
   }
@@ -70,7 +115,8 @@ class _NotificationTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isUnread = !notification.isRead;
     final timeFormat = DateFormat('MMM d, h:mm a').format(notification.createdAt);
-    
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Dismissible(
       key: Key(notification.id),
       direction: DismissDirection.endToStart,
@@ -81,19 +127,35 @@ class _NotificationTile extends ConsumerWidget {
         child: const Icon(Icons.delete_outline, color: Colors.white),
       ),
       onDismissed: (_) {
-        ref.read(appNotificationRepositoryProvider).deleteNotification(notification.id);
+        final repo = ref.read(appNotificationRepositoryProvider);
+        repo.deleteNotification(notification.id);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('Notification dismissed'),
+            action: SnackBarAction(
+              label: 'Undo',
+              onPressed: () => repo.restoreNotification(notification),
+            ),
+          ),
+        );
       },
       child: InkWell(
         onTap: () {
           if (isUnread) {
-            ref.read(appNotificationRepositoryProvider).markAsRead(notification.id);
+            ref
+                .read(appNotificationRepositoryProvider)
+                .markAsRead(notification.id);
           }
-          if (notification.type == 'daily_digest' || notification.type == 'review_due') {
+          if (notification.relatedId != null &&
+              notification.relatedId!.isNotEmpty) {
+            context.push('/topics/${notification.relatedId}');
+          } else if (notification.type == 'daily_digest' ||
+              notification.type == 'review_due') {
             context.go('/reviews');
           }
         },
         child: Container(
-          color: isUnread ? AppColors.primary.withValues(alpha: 0.05) : null,
+          color: isUnread ? AppColors.primary.withValues(alpha: 0.06) : null,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -102,12 +164,18 @@ class _NotificationTile extends ConsumerWidget {
                 margin: const EdgeInsets.only(top: 4),
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: isUnread ? AppColors.primary.withValues(alpha: 0.1) : Colors.grey.shade100,
+                  color: isUnread
+                      ? AppColors.primary.withValues(alpha: 0.12)
+                      : colorScheme.surfaceContainerHighest,
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
-                  notification.type == 'daily_digest' ? Icons.fact_check : Icons.notifications,
-                  color: isUnread ? AppColors.primary : Colors.grey.shade500,
+                  notification.type == 'daily_digest'
+                      ? Icons.fact_check
+                      : Icons.notifications,
+                  color: isUnread
+                      ? AppColors.primary
+                      : colorScheme.onSurfaceVariant,
                   size: 20,
                 ),
               ),
@@ -123,17 +191,20 @@ class _NotificationTile extends ConsumerWidget {
                           child: Text(
                             notification.title,
                             style: TextStyle(
-                              fontWeight: isUnread ? FontWeight.bold : FontWeight.w600,
+                              fontWeight:
+                                  isUnread ? FontWeight.bold : FontWeight.w600,
                               fontSize: 15,
                             ),
                           ),
                         ),
+                        const SizedBox(width: 8),
                         Text(
                           timeFormat,
                           style: TextStyle(
                             fontSize: 12,
-                            color: Colors.grey.shade500,
-                            fontWeight: isUnread ? FontWeight.w500 : FontWeight.normal,
+                            color: colorScheme.onSurfaceVariant,
+                            fontWeight:
+                                isUnread ? FontWeight.w500 : FontWeight.normal,
                           ),
                         ),
                       ],
@@ -143,7 +214,7 @@ class _NotificationTile extends ConsumerWidget {
                       notification.message,
                       style: TextStyle(
                         fontSize: 14,
-                        color: isUnread ? null : Theme.of(context).textTheme.bodySmall?.color,
+                        color: isUnread ? null : colorScheme.onSurfaceVariant,
                       ),
                     ),
                   ],

@@ -1,94 +1,140 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../data/models/study_session.dart';
-import '../../../data/repositories/study_session_repository.dart';
-import '../../../data/repositories/review_schedule_repository.dart';
-import '../../../data/repositories/flashcard_repository.dart';
-import '../../../data/models/daily_study_summary.dart';
-import '../../../data/repositories/daily_summary_repository.dart';
-
-import '../../../data/models/study_recommendation.dart';
-import '../../../data/repositories/topic_repository.dart';
 import '../../../core/enums/study_activity_type.dart';
-
-final recommendationProvider = FutureProvider<StudyRecommendation?>((ref) async {
-  final reviewRepo = ref.watch(reviewScheduleRepositoryProvider);
-  final flashcardRepo = ref.watch(flashcardRepositoryProvider);
-  final topicRepo = ref.watch(topicRepositoryProvider);
-  final sessionRepo = ref.watch(studySessionRepositoryProvider);
-
-  // 1. Priority 1: Overdue Topic Reviews
-  final dueSchedules = await reviewRepo.watchDueSchedules().first;
-  if (dueSchedules.isNotEmpty) {
-    final mostOverdue = dueSchedules.first;
-    return StudyRecommendation(
-      topicId: mostOverdue.topicId,
-      activityName: StudyActivityType.revision.name,
-      reason: 'REVIEW DUE',
-    );
-  }
-
-  // 2. Priority 2: Due Flashcards
-  final flashcardsDueCount = await flashcardRepo.watchDueFlashcardsCount().first;
-  if (flashcardsDueCount > 0) {
-    // Let's get the topics for due flashcards. 
-    // For now, if there are ANY due flashcards, we can just fetch the first due flashcard and recommend its topic.
-    final dueFlashcards = await flashcardRepo.watchDueFlashcards().first;
-    if (dueFlashcards.isNotEmpty) {
-      return StudyRecommendation(
-        topicId: dueFlashcards.first.topicId,
-        activityName: StudyActivityType.flashcards.name,
-        reason: 'FLASHCARDS DUE',
-      );
-    }
-  }
-
-  // 3. Priority 3: In-Progress Topics
-  final inProgressTopics = await topicRepo.getInProgressTopics();
-  if (inProgressTopics.isNotEmpty) {
-    // Pick the most recently updated in-progress topic
-    return StudyRecommendation(
-      topicId: inProgressTopics.first.id,
-      activityName: StudyActivityType.reading.name, // Or a generic 'continue' activity
-      reason: 'CONTINUE LEARNING',
-    );
-  }
-
-  // 4. Fallback: Most recently studied topic
-  final recentSession = await sessionRepo.getMostRecentSession();
-  if (recentSession != null) {
-    return StudyRecommendation(
-      topicId: recentSession.topicId,
-      activityName: recentSession.activityType.name,
-      reason: 'PICK UP WHERE YOU LEFT OFF',
-    );
-  }
-
-  return null;
-});
-
-final todaySessionsProvider = FutureProvider<List<StudySession>>((ref) {
-  final repo = ref.watch(studySessionRepositoryProvider);
-  return repo.getCompletedSessionsForDate(DateTime.now());
-});
-
-final recentSessionsProvider = FutureProvider<List<StudySession>>((ref) {
-  final repo = ref.watch(studySessionRepositoryProvider);
-  return repo.getRecentSessions(limit: 50);
-});
-
-final weeklySummariesProvider = StreamProvider<List<DailyStudySummary>>((ref) {
-  final repo = ref.watch(dailySummaryRepositoryProvider);
-  final startDate = DateTime.now().subtract(const Duration(days: 6));
-  return repo.watchSummariesByDateRange(startDate);
-});
+import '../../../core/providers/clock_provider.dart';
+import '../../../core/utils/date_utils.dart';
+import '../../../data/models/daily_study_summary.dart';
+import '../../../data/models/study_recommendation.dart';
+import '../../../data/models/study_session.dart';
+import '../../../data/repositories/daily_summary_repository.dart';
+import '../../../data/repositories/flashcard_repository.dart';
+import '../../../data/repositories/review_schedule_repository.dart';
+import '../../../data/repositories/study_session_repository.dart';
+import '../../../data/repositories/topic_repository.dart';
 
 final dueReviewsCountProvider = StreamProvider<int>((ref) {
   final repo = ref.watch(reviewScheduleRepositoryProvider);
-  return repo.watchDueSchedulesCount();
+  final now = ref.watch(currentMinuteTickProvider).valueOrNull ?? DateTime.now();
+  return repo.watchDueSchedulesCount(asOf: now);
 });
 
 final dueFlashcardsCountProvider = StreamProvider<int>((ref) {
   final repo = ref.watch(flashcardRepositoryProvider);
-  return repo.watchDueFlashcardsCount();
+  final now = ref.watch(currentMinuteTickProvider).valueOrNull ?? DateTime.now();
+  return repo.watchDueFlashcardsCount(asOf: now);
+});
+
+final _dueSchedulesStreamProvider = StreamProvider((ref) {
+  final repo = ref.watch(reviewScheduleRepositoryProvider);
+  final now = ref.watch(currentMinuteTickProvider).valueOrNull ?? DateTime.now();
+  return repo.watchDueSchedules(asOf: now);
+});
+
+final _dueFlashcardsStreamProvider = StreamProvider((ref) {
+  final repo = ref.watch(flashcardRepositoryProvider);
+  final now = ref.watch(currentMinuteTickProvider).valueOrNull ?? DateTime.now();
+  return repo.watchDueFlashcards(asOf: now);
+});
+
+final _inProgressTopicsStreamProvider = StreamProvider((ref) {
+  return ref.watch(topicRepositoryProvider).watchInProgressTopics();
+});
+
+final _mostRecentCompletedSessionProvider = StreamProvider((ref) {
+  return ref.watch(studySessionRepositoryProvider).watchMostRecentCompletedSession();
+});
+
+/// Reactive study recommendation ("What should I study right now?").
+/// Automatically updates whenever due reviews, flashcards, topic statuses,
+/// or completed sessions change.
+final recommendationProvider = Provider<AsyncValue<StudyRecommendation?>>((ref) {
+  final dueSchedulesAsync = ref.watch(_dueSchedulesStreamProvider);
+  final dueFlashcardsAsync = ref.watch(_dueFlashcardsStreamProvider);
+  final inProgressAsync = ref.watch(_inProgressTopicsStreamProvider);
+  final recentSessionAsync = ref.watch(_mostRecentCompletedSessionProvider);
+
+  if (dueSchedulesAsync.hasError) {
+    return AsyncValue.error(
+      dueSchedulesAsync.error!,
+      dueSchedulesAsync.stackTrace!,
+    );
+  }
+  if (dueSchedulesAsync.isLoading && !dueSchedulesAsync.hasValue) {
+    return const AsyncValue.loading();
+  }
+
+  final dueSchedules = dueSchedulesAsync.valueOrNull ?? const [];
+  if (dueSchedules.isNotEmpty) {
+    return AsyncValue.data(
+      StudyRecommendation(
+        topicId: dueSchedules.first.topicId,
+        activityName: StudyActivityType.revision.name,
+        reason: 'REVIEW DUE',
+      ),
+    );
+  }
+
+  if (dueFlashcardsAsync.isLoading && !dueFlashcardsAsync.hasValue) {
+    return const AsyncValue.loading();
+  }
+  final dueFlashcards = dueFlashcardsAsync.valueOrNull ?? const [];
+  if (dueFlashcards.isNotEmpty) {
+    return AsyncValue.data(
+      StudyRecommendation(
+        topicId: dueFlashcards.first.topicId,
+        activityName: StudyActivityType.flashcards.name,
+        reason: 'FLASHCARDS DUE',
+      ),
+    );
+  }
+
+  if (inProgressAsync.isLoading && !inProgressAsync.hasValue) {
+    return const AsyncValue.loading();
+  }
+  final inProgress = inProgressAsync.valueOrNull ?? const [];
+  if (inProgress.isNotEmpty) {
+    return AsyncValue.data(
+      StudyRecommendation(
+        topicId: inProgress.first.id,
+        activityName: StudyActivityType.reading.name,
+        reason: 'CONTINUE LEARNING',
+      ),
+    );
+  }
+
+  if (recentSessionAsync.isLoading && !recentSessionAsync.hasValue) {
+    return const AsyncValue.loading();
+  }
+  final recentSession = recentSessionAsync.valueOrNull;
+  if (recentSession != null) {
+    return AsyncValue.data(
+      StudyRecommendation(
+        topicId: recentSession.topicId,
+        activityName: recentSession.activityType.name,
+        reason: 'PICK UP WHERE YOU LEFT OFF',
+      ),
+    );
+  }
+
+  return const AsyncValue.data(null);
+});
+
+final todaySessionsProvider = StreamProvider<List<StudySession>>((ref) {
+  final repo = ref.watch(studySessionRepositoryProvider);
+  final today = ref.watch(currentLocalDateProvider).valueOrNull ??
+      startOfLocalDay(DateTime.now());
+  return repo.watchCompletedSessionsForDate(today);
+});
+
+final recentSessionsProvider = StreamProvider<List<StudySession>>((ref) {
+  final repo = ref.watch(studySessionRepositoryProvider);
+  return repo.watchRecentSessions(limit: 50);
+});
+
+final weeklySummariesProvider = StreamProvider<List<DailyStudySummary>>((ref) {
+  final repo = ref.watch(dailySummaryRepositoryProvider);
+  final today = ref.watch(currentLocalDateProvider).valueOrNull ??
+      startOfLocalDay(DateTime.now());
+  final startDate = addCalendarDays(today, -6);
+  return repo.watchSummariesByDateRange(startDate);
 });

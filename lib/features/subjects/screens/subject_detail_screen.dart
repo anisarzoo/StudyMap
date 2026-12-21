@@ -2,19 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/theme/app_colors.dart';
+import '../../../core/enums/topic_status.dart';
+import '../../../core/utils/duration_utils.dart';
+import '../../../data/models/section.dart';
+import '../../../data/models/topic.dart';
+import '../../../data/repositories/section_repository.dart';
+import '../../../data/repositories/subject_repository.dart';
+import '../../topics/providers/topic_stats_provider.dart';
+import '../../topics/widgets/create_topic_dialog.dart';
 import '../providers/section_provider.dart';
 import '../providers/section_stats_provider.dart';
 import '../providers/subject_stats_provider.dart';
-import '../../../data/repositories/subject_repository.dart';
-import '../../../data/repositories/section_repository.dart';
-import '../../../data/models/section.dart';
-import '../../../data/models/topic.dart';
-import '../widgets/create_section_dialog.dart';
-import '../../topics/widgets/create_topic_dialog.dart';
 import '../providers/topic_provider.dart';
-import '../../topics/providers/topic_stats_provider.dart';
-import '../../../core/enums/topic_status.dart';
-import '../../../app/theme/app_colors.dart';
+import '../widgets/create_section_dialog.dart';
+import '../widgets/create_subject_dialog.dart';
 
 class SubjectDetailScreen extends ConsumerWidget {
   final String subjectId;
@@ -25,6 +27,7 @@ class SubjectDetailScreen extends ConsumerWidget {
     final sectionsAsync = ref.watch(sectionsProvider(subjectId));
     final subjectAsync = ref.watch(subjectFutureProvider(subjectId));
     final subjectStatsAsync = ref.watch(subjectStatsProvider(subjectId));
+    final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
       backgroundColor: AppColors.primary,
@@ -32,49 +35,88 @@ class SubjectDetailScreen extends ConsumerWidget {
         backgroundColor: AppColors.primary,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
+          icon: const Icon(
+            Icons.arrow_back_ios_new_rounded,
+            color: Colors.white,
+            size: 20,
+          ),
           onPressed: () => context.pop(),
         ),
         title: subjectAsync.when(
-          data: (s) => Text(s?.name ?? 'Subject', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 18)),
-          loading: () => const Text('Loading...', style: TextStyle(color: Colors.white)),
-          error: (_, stack) => const Text('Error', style: TextStyle(color: Colors.white)),
+          data: (s) => Text(
+            s?.name ?? 'Subject',
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w600,
+              fontSize: 18,
+            ),
+          ),
+          loading: () =>
+              const Text('Loading...', style: TextStyle(color: Colors.white)),
+          error: (_, _) =>
+              const Text('Subject', style: TextStyle(color: Colors.white)),
         ),
         centerTitle: true,
         actions: [
           PopupMenuButton<String>(
             icon: const Icon(Icons.more_vert, color: Colors.white),
             onSelected: (value) async {
-              if (value == 'delete') {
+              final subject = subjectAsync.valueOrNull;
+              if (value == 'edit' && subject != null) {
+                showDialog(
+                  context: context,
+                  builder: (_) =>
+                      CreateSubjectDialog(existingSubject: subject),
+                );
+              } else if (value == 'archive') {
                 final confirm = await showDialog<bool>(
                   context: context,
-                  builder: (context) => AlertDialog(
-                    title: const Text('Delete Subject?'),
-                    content: const Text('This will archive the subject and hide it from your list. Continue?'),
+                  builder: (dialogCtx) => AlertDialog(
+                    title: const Text('Archive Subject?'),
+                    content: const Text(
+                      'This will hide the subject and its reviews, flashcards, and search entries from active views. Your study history is preserved.',
+                    ),
                     actions: [
-                      TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
                       TextButton(
-                        onPressed: () => Navigator.pop(context, true), 
-                        style: TextButton.styleFrom(foregroundColor: Colors.red),
-                        child: const Text('Delete'),
+                        onPressed: () => Navigator.pop(dialogCtx, false),
+                        child: const Text('Cancel'),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.pop(dialogCtx, true),
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppColors.error,
+                        ),
+                        child: const Text('Archive'),
                       ),
                     ],
                   ),
                 );
                 if (confirm == true) {
-                  await ref.read(subjectRepositoryProvider).archiveSubject(subjectId);
+                  await ref
+                      .read(subjectRepositoryProvider)
+                      .archiveSubject(subjectId);
                   if (context.mounted) context.pop();
                 }
               }
             },
-            itemBuilder: (context) => [
-              const PopupMenuItem(
-                value: 'delete',
+            itemBuilder: (_) => const [
+              PopupMenuItem(
+                value: 'edit',
                 child: Row(
                   children: [
-                    Icon(Icons.delete_outline, color: Colors.red, size: 20),
+                    Icon(Icons.edit_outlined, size: 20),
                     SizedBox(width: 12),
-                    Text('Delete', style: TextStyle(color: Colors.red)),
+                    Text('Edit Subject'),
+                  ],
+                ),
+              ),
+              PopupMenuItem(
+                value: 'archive',
+                child: Row(
+                  children: [
+                    Icon(Icons.archive_outlined, color: AppColors.error, size: 20),
+                    SizedBox(width: 12),
+                    Text('Archive', style: TextStyle(color: AppColors.error)),
                   ],
                 ),
               ),
@@ -86,90 +128,110 @@ class SubjectDetailScreen extends ConsumerWidget {
         onPressed: () {
           showDialog(
             context: context,
-            builder: (context) => CreateSectionDialog(subjectId: subjectId),
+            builder: (_) => CreateSectionDialog(subjectId: subjectId),
           );
         },
         backgroundColor: AppColors.primary,
         icon: const Icon(Icons.add, color: Colors.white),
-        label: const Text('Add Section', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        label: const Text(
+          'Add Section',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        ),
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       body: Container(
         width: double.infinity,
         height: double.infinity,
         decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surface,
+          color: colorScheme.surface,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
         ),
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 24),
-              subjectStatsAsync.when(
-                data: (stats) => _buildProgressCard(context, stats),
-                loading: () => const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
-                error: (e, _) => Padding(padding: const EdgeInsets.all(24), child: Center(child: Text('Error loading stats: $e'))),
-              ),
-              const SizedBox(height: 32),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 24.0),
-                child: Text('Sections', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-              ),
-              const SizedBox(height: 16),
-              sectionsAsync.when(
-                data: (sections) {
-                  if (sections.isEmpty) {
-                    return const Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Center(child: Text('No sections yet. Tap + Add Section to get started.', style: TextStyle())),
-                    );
-                  }
-                  return ReorderableListView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    padding: const EdgeInsets.only(left: 20, right: 20, bottom: 100),
-                    itemCount: sections.length,
-                    onReorderItem: (oldIndex, newIndex) {
-                      final list = List<Section>.from(sections);
-                      final item = list.removeAt(oldIndex);
-                      list.insert(newIndex, item);
-                      ref.read(sectionRepositoryProvider).updateSectionOrders(list);
-                    },
-                    itemBuilder: (context, index) {
-                      final section = sections[index];
-                      // Wrap _buildSectionCard in a widget with a key
-                      return Container(
-                        key: ValueKey(section.id),
-                        child: _ExpandableSectionCard(
-                          subjectId: subjectId,
-                          section: section,
-                          index: index,
-                        ),
-                      );
-                    },
-                  );
-                },
-                loading: () => const Center(child: CircularProgressIndicator()),
-                error: (err, _) => const Center(child: Text('Error loading sections', style: TextStyle(color: Colors.red))),
-              ),
-            ],
+        child: sectionsAsync.when(
+          data: (sections) {
+            final header = Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 24),
+                subjectStatsAsync.when(
+                  data: (stats) => _buildProgressCard(context, stats),
+                  loading: () => const Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Center(child: CircularProgressIndicator()),
+                  ),
+                  error: (_, _) => const Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Center(
+                      child: Text('Could not load subject statistics.'),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 32),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 24.0),
+                  child: Text(
+                    'Sections',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
+            );
+
+            if (sections.isEmpty) {
+              return ListView(
+                padding: const EdgeInsets.only(bottom: 100),
+                children: [
+                  header,
+                  Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Center(
+                      child: Text(
+                        'No sections yet. Tap + Add Section to get started.',
+                        style: TextStyle(color: colorScheme.onSurfaceVariant),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            }
+
+            return ReorderableListView.builder(
+              header: header,
+              padding: const EdgeInsets.only(left: 20, right: 20, bottom: 100),
+              itemCount: sections.length,
+              onReorderItem: (oldIndex, newIndex) {
+                final list = List<Section>.from(sections);
+                final item = list.removeAt(oldIndex);
+                list.insert(newIndex, item);
+                ref.read(sectionRepositoryProvider).updateSectionOrders(list);
+              },
+              itemBuilder: (context, index) {
+                final section = sections[index];
+                return _ExpandableSectionCard(
+                  key: ValueKey(section.id),
+                  subjectId: subjectId,
+                  section: section,
+                  index: index,
+                );
+              },
+            );
+          },
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (_, _) => const Center(
+            child: Text(
+              'Could not load sections. Please try again.',
+              style: TextStyle(color: AppColors.error),
+            ),
           ),
         ),
       ),
     );
   }
 
-  String _formatDuration(int seconds) {
-    if (seconds == 0) return '0m';
-    final hours = seconds ~/ 3600;
-    final minutes = (seconds % 3600) ~/ 60;
-    if (hours > 0) return '${hours}h ${minutes}m';
-    return '${minutes}m';
-  }
-
   Widget _buildProgressCard(BuildContext context, SubjectStats stats) {
     final progressPct = (stats.progress * 100).toInt();
+    final dividerColor = Theme.of(context).dividerColor.withValues(alpha: 0.35);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24.0),
       child: Column(
@@ -178,8 +240,17 @@ class SubjectDetailScreen extends ConsumerWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('Progress', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-              Text('$progressPct%', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+              const Text(
+                'Progress',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+              ),
+              Text(
+                '$progressPct%',
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 12),
@@ -187,8 +258,9 @@ class SubjectDetailScreen extends ConsumerWidget {
             borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
               value: stats.progress,
-              backgroundColor: Colors.grey.shade200,
-              valueColor: AlwaysStoppedAnimation<Color>(Colors.green.shade400),
+              backgroundColor: AppColors.success.withValues(alpha: 0.16),
+              valueColor:
+                  const AlwaysStoppedAnimation<Color>(AppColors.success),
               minHeight: 8,
             ),
           ),
@@ -196,8 +268,16 @@ class SubjectDetailScreen extends ConsumerWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _buildStatMetric('Study Time', _formatDuration(stats.totalStudyTimeSeconds)),
-              Container(width: 1, height: 32, color: Colors.grey.shade300),
+              _buildStatMetric(
+                'Study Time',
+                formatStudyDuration(stats.totalStudyTimeSeconds),
+              ),
+              Container(width: 1, height: 32, color: dividerColor),
+              _buildStatMetric(
+                'Completed',
+                '${stats.completedTopics}/${stats.totalTopics}',
+              ),
+              Container(width: 1, height: 32, color: dividerColor),
               _buildStatMetric('Reviews Due', '${stats.reviewsDue}'),
             ],
           ),
@@ -209,9 +289,15 @@ class SubjectDetailScreen extends ConsumerWidget {
   Widget _buildStatMetric(String label, String value) {
     return Column(
       children: [
-        Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+        Text(
+          label,
+          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+        ),
         const SizedBox(height: 4),
-        Text(value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+        Text(
+          value,
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+        ),
       ],
     );
   }
@@ -223,16 +309,19 @@ class _ExpandableSectionCard extends ConsumerStatefulWidget {
   final int index;
 
   const _ExpandableSectionCard({
+    super.key,
     required this.subjectId,
     required this.section,
     required this.index,
   });
 
   @override
-  ConsumerState<_ExpandableSectionCard> createState() => _ExpandableSectionCardState();
+  ConsumerState<_ExpandableSectionCard> createState() =>
+      _ExpandableSectionCardState();
 }
 
-class _ExpandableSectionCardState extends ConsumerState<_ExpandableSectionCard> {
+class _ExpandableSectionCardState
+    extends ConsumerState<_ExpandableSectionCard> {
   bool _isExpanded = false;
 
   @override
@@ -240,6 +329,7 @@ class _ExpandableSectionCardState extends ConsumerState<_ExpandableSectionCard> 
     final numberStr = (widget.index + 1).toString().padLeft(2, '0');
     final statsAsync = ref.watch(sectionStatsProvider(widget.section.id));
     final topicsAsync = ref.watch(topicsProvider(widget.section.id));
+    final colorScheme = Theme.of(context).colorScheme;
 
     final progressText = statsAsync.when(
       data: (stats) => '${(stats.progress * 100).toInt()}%',
@@ -248,7 +338,7 @@ class _ExpandableSectionCardState extends ConsumerState<_ExpandableSectionCard> 
     );
 
     final topicsCountText = topicsAsync.when(
-      data: (topics) => '${topics.length} ${topics.length == 1 ? 'topic' : 'topics'}',
+      data: (topics) => pluralize(topics.length, 'topic'),
       loading: () => '...',
       error: (_, _) => '',
     );
@@ -260,8 +350,8 @@ class _ExpandableSectionCardState extends ConsumerState<_ExpandableSectionCard> 
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: _isExpanded
-              ? AppColors.primary.withValues(alpha: 0.3)
-              : Colors.grey.withValues(alpha: 0.15),
+              ? AppColors.primary.withValues(alpha: 0.35)
+              : Theme.of(context).dividerColor.withValues(alpha: 0.25),
           width: _isExpanded ? 1.5 : 1.0,
         ),
         boxShadow: [
@@ -274,17 +364,12 @@ class _ExpandableSectionCardState extends ConsumerState<_ExpandableSectionCard> 
       ),
       child: Column(
         children: [
-          // Section Header Row
           InkWell(
             borderRadius: BorderRadius.vertical(
               top: const Radius.circular(16),
               bottom: Radius.circular(_isExpanded ? 0 : 16),
             ),
-            onTap: () {
-              setState(() {
-                _isExpanded = !_isExpanded;
-              });
-            },
+            onTap: () => setState(() => _isExpanded = !_isExpanded),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               child: Row(
@@ -296,7 +381,7 @@ class _ExpandableSectionCardState extends ConsumerState<_ExpandableSectionCard> 
                     decoration: BoxDecoration(
                       color: _isExpanded
                           ? AppColors.primary
-                          : Theme.of(context).colorScheme.surfaceContainerHighest,
+                          : colorScheme.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
@@ -306,7 +391,7 @@ class _ExpandableSectionCardState extends ConsumerState<_ExpandableSectionCard> 
                         fontSize: 13,
                         color: _isExpanded
                             ? Colors.white
-                            : Theme.of(context).colorScheme.onSurfaceVariant,
+                            : colorScheme.onSurfaceVariant,
                       ),
                     ),
                   ),
@@ -317,14 +402,17 @@ class _ExpandableSectionCardState extends ConsumerState<_ExpandableSectionCard> 
                       children: [
                         Text(
                           widget.section.name,
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 15,
+                          ),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           '$topicsCountText • $progressText',
                           style: TextStyle(
                             fontSize: 12,
-                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                            color: colorScheme.onSurfaceVariant,
                           ),
                         ),
                       ],
@@ -334,9 +422,11 @@ class _ExpandableSectionCardState extends ConsumerState<_ExpandableSectionCard> 
                     icon: const Icon(Icons.open_in_new_rounded, size: 18),
                     tooltip: 'Open section details',
                     visualDensity: VisualDensity.compact,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    color: colorScheme.onSurfaceVariant,
                     onPressed: () {
-                      context.push('/subjects/${widget.subjectId}/sections/${widget.section.id}');
+                      context.push(
+                        '/subjects/${widget.subjectId}/sections/${widget.section.id}',
+                      );
                     },
                   ),
                   const SizedBox(width: 4),
@@ -345,41 +435,51 @@ class _ExpandableSectionCardState extends ConsumerState<_ExpandableSectionCard> 
                     duration: const Duration(milliseconds: 200),
                     child: Icon(
                       Icons.keyboard_arrow_down_rounded,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      color: colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ],
               ),
             ),
           ),
-
-          // Collapsible Topics Tree
           if (_isExpanded) ...[
-            Divider(height: 1, color: Colors.grey.withValues(alpha: 0.15)),
+            Divider(
+              height: 1,
+              color: Theme.of(context).dividerColor.withValues(alpha: 0.25),
+            ),
             topicsAsync.when(
               data: (topics) {
                 if (topics.isEmpty) {
                   return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 16,
+                    ),
                     child: Row(
                       children: [
-                        Text(
-                          'No topics in this section yet.',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        Expanded(
+                          child: Text(
+                            'No topics in this section yet.',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: colorScheme.onSurfaceVariant,
+                            ),
                           ),
                         ),
-                        const Spacer(),
                         TextButton.icon(
                           onPressed: () {
                             showDialog(
                               context: context,
-                              builder: (context) => CreateTopicDialog(sectionId: widget.section.id),
+                              builder: (_) => CreateTopicDialog(
+                                sectionId: widget.section.id,
+                              ),
                             );
                           },
                           icon: const Icon(Icons.add, size: 16),
-                          label: const Text('Add Topic', style: TextStyle(fontSize: 12)),
+                          label: const Text(
+                            'Add Topic',
+                            style: TextStyle(fontSize: 12),
+                          ),
                         ),
                       ],
                     ),
@@ -394,8 +494,8 @@ class _ExpandableSectionCardState extends ConsumerState<_ExpandableSectionCard> 
                       itemCount: topics.length,
                       itemBuilder: (context, topicIndex) {
                         final topic = topics[topicIndex];
-                        final topicIndexStr = '$numberStr.${(topicIndex + 1).toString().padLeft(2, '0')}';
-
+                        final topicIndexStr =
+                            '$numberStr.${(topicIndex + 1).toString().padLeft(2, '0')}';
                         return _TopicTreeItem(
                           subjectId: widget.subjectId,
                           topic: topic,
@@ -404,18 +504,30 @@ class _ExpandableSectionCardState extends ConsumerState<_ExpandableSectionCard> 
                       },
                     ),
                     Padding(
-                      padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8),
+                      padding: const EdgeInsets.only(
+                        left: 16,
+                        right: 16,
+                        bottom: 8,
+                      ),
                       child: Align(
                         alignment: Alignment.centerLeft,
                         child: TextButton.icon(
                           onPressed: () {
                             showDialog(
                               context: context,
-                              builder: (context) => CreateTopicDialog(sectionId: widget.section.id),
+                              builder: (_) => CreateTopicDialog(
+                                sectionId: widget.section.id,
+                              ),
                             );
                           },
                           icon: const Icon(Icons.add, size: 16),
-                          label: const Text('Add Topic', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                          label: const Text(
+                            'Add Topic',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -424,11 +536,22 @@ class _ExpandableSectionCardState extends ConsumerState<_ExpandableSectionCard> 
               },
               loading: () => const Padding(
                 padding: EdgeInsets.all(16.0),
-                child: Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))),
+                child: Center(
+                  child: SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                ),
               ),
-              error: (err, _) => Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Center(child: Text('Error loading topics', style: TextStyle(color: Colors.red.shade400, fontSize: 13))),
+              error: (_, _) => const Padding(
+                padding: EdgeInsets.all(16.0),
+                child: Center(
+                  child: Text(
+                    'Could not load topics.',
+                    style: TextStyle(color: AppColors.error, fontSize: 13),
+                  ),
+                ),
               ),
             ),
           ],
@@ -452,13 +575,26 @@ class _TopicTreeItem extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final statsAsync = ref.watch(topicStatsProvider(topic.id));
+    final colorScheme = Theme.of(context).colorScheme;
 
-    Widget statusIcon = const Icon(Icons.radio_button_unchecked, size: 16, color: Colors.grey);
+    Widget statusIcon = Icon(
+      Icons.radio_button_unchecked,
+      size: 16,
+      color: colorScheme.onSurfaceVariant,
+    );
     statsAsync.whenData((stats) {
       if (stats.status == TopicStatus.completed) {
-        statusIcon = const Icon(Icons.check_circle_rounded, size: 18, color: Colors.green);
+        statusIcon = const Icon(
+          Icons.check_circle_rounded,
+          size: 18,
+          color: AppColors.success,
+        );
       } else if (stats.status == TopicStatus.inProgress) {
-        statusIcon = Icon(Icons.timelapse_rounded, size: 18, color: Colors.amber.shade700);
+        statusIcon = const Icon(
+          Icons.timelapse_rounded,
+          size: 18,
+          color: AppColors.warning,
+        );
       }
     });
 
@@ -473,7 +609,8 @@ class _TopicTreeItem extends ConsumerWidget {
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
+                color:
+                    colorScheme.surfaceContainerHighest.withValues(alpha: 0.7),
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Text(
@@ -481,7 +618,7 @@ class _TopicTreeItem extends ConsumerWidget {
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  color: colorScheme.onSurfaceVariant,
                 ),
               ),
             ),
@@ -489,7 +626,10 @@ class _TopicTreeItem extends ConsumerWidget {
             Expanded(
               child: Text(
                 topic.name,
-                style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 14),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w500,
+                  fontSize: 14,
+                ),
               ),
             ),
             const SizedBox(width: 8),
@@ -498,7 +638,7 @@ class _TopicTreeItem extends ConsumerWidget {
             Icon(
               Icons.chevron_right_rounded,
               size: 18,
-              color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
+              color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
             ),
           ],
         ),

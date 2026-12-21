@@ -4,14 +4,16 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../core/enums/review_stage.dart';
-import '../services/review_service.dart';
 import '../../../core/enums/study_activity_type.dart';
-import '../../focus/screens/start_focus_dialog.dart';
-import '../../../data/repositories/review_schedule_repository.dart';
-import '../../../data/repositories/topic_repository.dart';
-
-import '../../../data/repositories/section_repository.dart';
+import '../../../core/providers/clock_provider.dart';
+import '../../../core/utils/date_utils.dart';
+import '../../../core/utils/error_utils.dart';
 import '../../../data/models/review_schedule.dart';
+import '../../../data/repositories/review_schedule_repository.dart';
+import '../../../data/repositories/section_repository.dart';
+import '../../../data/repositories/topic_repository.dart';
+import '../../focus/screens/start_focus_dialog.dart';
+import '../services/review_service.dart';
 
 final allReviewsProvider = StreamProvider<List<ReviewSchedule>>((ref) {
   final repo = ref.watch(reviewScheduleRepositoryProvider);
@@ -24,9 +26,11 @@ class ReviewsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final reviewsAsync = ref.watch(allReviewsProvider);
+    final todayStart = ref.watch(currentLocalDateProvider).valueOrNull ??
+        startOfLocalDay(DateTime.now());
+    final tomorrowStart = addCalendarDays(todayStart, 1);
 
     return Scaffold(
-      
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -43,52 +47,90 @@ class ReviewsScreen extends ConsumerWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.celebration_rounded, size: 64, color: Colors.amber.shade400),
+                  Icon(
+                    Icons.celebration_rounded,
+                    size: 64,
+                    color: Colors.amber.shade400,
+                  ),
                   const SizedBox(height: 16),
                   Text(
                     "You're all caught up!",
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleLarge
+                        ?.copyWith(fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     'No reviews are due right now.',
-                    style: TextStyle(color: Colors.grey.shade600),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ],
               ),
             );
           }
 
-          final now = DateTime.now();
-          final todayStart = DateTime(now.year, now.month, now.day);
-          final tomorrowStart = todayStart.add(const Duration(days: 1));
-
-          final overdue = reviews.where((r) => r.nextReviewDate.isBefore(todayStart)).toList();
-          final today = reviews.where((r) => !r.nextReviewDate.isBefore(todayStart) && r.nextReviewDate.isBefore(tomorrowStart)).toList();
-          final upcoming = reviews.where((r) => !r.nextReviewDate.isBefore(tomorrowStart)).toList();
+          final overdue = reviews
+              .where((r) => startOfLocalDay(r.nextReviewDate).isBefore(todayStart))
+              .toList();
+          final today = reviews
+              .where((r) {
+                final day = startOfLocalDay(r.nextReviewDate);
+                return !day.isBefore(todayStart) && day.isBefore(tomorrowStart);
+              })
+              .toList();
+          final upcoming = reviews
+              .where((r) =>
+                  !startOfLocalDay(r.nextReviewDate).isBefore(tomorrowStart))
+              .toList();
 
           return ListView(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
             children: [
               if (overdue.isNotEmpty) ...[
-                _buildSectionHeader('OVERDUE', Colors.red.shade400),
-                ...overdue.map((r) => _ReviewCard(review: r, isOverdue: true)),
+                _buildSectionHeader('OVERDUE', AppColors.error),
+                ...overdue.map(
+                  (r) => _ReviewCard(
+                    review: r,
+                    isOverdue: true,
+                    today: todayStart,
+                  ),
+                ),
                 const SizedBox(height: 24),
               ],
               if (today.isNotEmpty) ...[
                 _buildSectionHeader('TODAY', AppColors.primary),
-                ...today.map((r) => _ReviewCard(review: r, isOverdue: false)),
+                ...today.map(
+                  (r) => _ReviewCard(
+                    review: r,
+                    isOverdue: false,
+                    today: todayStart,
+                  ),
+                ),
                 const SizedBox(height: 24),
               ],
               if (upcoming.isNotEmpty) ...[
-                _buildSectionHeader('TOMORROW & LATER', Colors.grey.shade600),
-                ...upcoming.map((r) => _ReviewCard(review: r, isOverdue: false)),
+                _buildSectionHeader(
+                  'TOMORROW & LATER',
+                  Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+                ...upcoming.map(
+                  (r) => _ReviewCard(
+                    review: r,
+                    isOverdue: false,
+                    today: todayStart,
+                  ),
+                ),
               ],
             ],
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, stack) => Center(child: Text('Error: $e')),
+        error: (_, _) => const Center(
+          child: Text('Could not load reviews. Please try again.'),
+        ),
       ),
     );
   }
@@ -129,35 +171,35 @@ class ReviewsScreen extends ConsumerWidget {
 class _ReviewCard extends ConsumerWidget {
   final ReviewSchedule review;
   final bool isOverdue;
+  final DateTime today;
 
-  const _ReviewCard({required this.review, required this.isOverdue});
+  const _ReviewCard({
+    required this.review,
+    required this.isOverdue,
+    required this.today,
+  });
 
   String _formatStatus() {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final reviewDate = DateTime(review.nextReviewDate.year, review.nextReviewDate.month, review.nextReviewDate.day);
-    
-    if (isOverdue) {
-      final days = today.difference(reviewDate).inDays;
-      return '$days ${days == 1 ? 'day' : 'days'} overdue';
-    } else if (reviewDate == today) {
-      return 'Due today';
-    } else if (reviewDate == today.add(const Duration(days: 1))) {
-      return 'Due tomorrow';
-    } else {
-      return 'Due in ${reviewDate.difference(today).inDays} days';
+    final days = calendarDaysBetween(today, review.nextReviewDate);
+    if (days < 0) {
+      final overdueDays = days.abs();
+      return '$overdueDays ${overdueDays == 1 ? 'day' : 'days'} overdue';
     }
+    if (days == 0) return 'Due today';
+    if (days == 1) return 'Due tomorrow';
+    return 'Due in $days days';
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final topicAsync = ref.watch(topicFutureProvider(review.topicId));
+    final colorScheme = Theme.of(context).colorScheme;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
+        color: colorScheme.surface,
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
@@ -174,15 +216,18 @@ class _ReviewCard extends ConsumerWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: isOverdue ? Colors.red.shade50 : AppColors.primary.withValues(alpha: 0.1),
+                  color: isOverdue
+                      ? AppColors.error.withValues(alpha: 0.12)
+                      : AppColors.primary.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
                   _formatStatus(),
                   style: TextStyle(
-                    color: isOverdue ? Colors.red.shade700 : AppColors.primary,
+                    color: isOverdue ? AppColors.error : AppColors.primary,
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
                   ),
@@ -190,7 +235,10 @@ class _ReviewCard extends ConsumerWidget {
               ),
               Text(
                 'Stage: ${review.currentStage.displayName}',
-                style: TextStyle(color: Colors.grey.shade500, fontSize: 12),
+                style: TextStyle(
+                  color: colorScheme.onSurfaceVariant,
+                  fontSize: 12,
+                ),
               ),
             ],
           ),
@@ -198,54 +246,59 @@ class _ReviewCard extends ConsumerWidget {
           topicAsync.when(
             data: (t) {
               if (t == null) return const Text('Unknown Topic');
-              return Consumer(
-                builder: (context, ref, _) {
-                  final sectionAsync = ref.watch(sectionFutureProvider(t.sectionId));
-                  final s = sectionAsync.valueOrNull;
-                  return InkWell(
-                    borderRadius: BorderRadius.circular(12),
-                    onTap: () {
-                      if (s != null) {
-                        context.push('/subjects/${s.subjectId}/topics/${t.id}');
-                      }
-                    },
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4.0),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  t.name,
-                                  style: const TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  s?.name ?? 'Section',
-                                  style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Icon(
-                            Icons.chevron_right_rounded,
-                            size: 20,
-                            color: Colors.grey.shade500,
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
+              final section =
+                  ref.watch(sectionFutureProvider(t.sectionId)).valueOrNull;
+              return InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () {
+                  if (section != null) {
+                    context
+                        .push('/subjects/${section.subjectId}/topics/${t.id}');
+                  } else {
+                    context.push('/topics/${t.id}');
+                  }
                 },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4.0),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              t.name,
+                              style: const TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              section?.name ?? 'Section',
+                              style: TextStyle(
+                                color: colorScheme.onSurfaceVariant,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 20,
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ],
+                  ),
+                ),
               );
             },
-            loading: () => const Text('Loading...', style: TextStyle(fontSize: 18)),
-            error: (err, stack) => const Text('Error loading topic'),
+            loading: () => const Text(
+              'Loading...',
+              style: TextStyle(fontSize: 18),
+            ),
+            error: (_, _) => const Text('Could not load topic'),
           ),
           const SizedBox(height: 20),
           Row(
@@ -255,7 +308,7 @@ class _ReviewCard extends ConsumerWidget {
                 child: ElevatedButton.icon(
                   onPressed: () {
                     StartFocusDialog.show(
-                      context, 
+                      context,
                       topicId: review.topicId,
                       initialActivityType: StudyActivityType.revision,
                     );
@@ -269,7 +322,9 @@ class _ReviewCard extends ConsumerWidget {
                     backgroundColor: AppColors.primary,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                     elevation: 0,
                   ),
                 ),
@@ -285,10 +340,14 @@ class _ReviewCard extends ConsumerWidget {
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                   ),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.green.shade700,
-                    side: BorderSide(color: Colors.green.shade300),
+                    foregroundColor: AppColors.success,
+                    side: BorderSide(
+                      color: AppColors.success.withValues(alpha: 0.6),
+                    ),
                     padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                   ),
                 ),
               ),
@@ -300,19 +359,52 @@ class _ReviewCard extends ConsumerWidget {
   }
 
   Future<void> _markReviewComplete(BuildContext context, WidgetRef ref) async {
-    final reviewService = ref.read(reviewServiceProvider);
-    final reviewRepo = ref.read(reviewScheduleRepositoryProvider);
-    final nextStage = reviewService.getNextStage(review.currentStage);
-    final nextDate = reviewService.calculateNextReviewDate(DateTime.now(), nextStage);
-    await reviewRepo.advanceSchedule(review.id, review.currentStage, nextStage, nextDate);
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Review marked complete! Next review in ${nextStage.displayName}.'),
-          backgroundColor: Colors.green.shade700,
-          behavior: SnackBarBehavior.floating,
-        ),
+    try {
+      final reviewService = ref.read(reviewServiceProvider);
+      final reviewRepo = ref.read(reviewScheduleRepositoryProvider);
+      final now = DateTime.now();
+      final isFinal = reviewService.isFinalStage(review.currentStage);
+      final nextStage = reviewService.getNextStage(review.currentStage);
+      final nextDate = reviewService.calculateAnchoredNextReviewDate(
+        anchorDate: review.anchorDate,
+        completedAt: now,
+        nextStage: nextStage,
       );
+
+      await reviewRepo.completeReview(
+        schedule: review,
+        completedAt: now,
+        durationSeconds: 0,
+        nextStage: nextStage,
+        nextReviewDate: nextDate,
+        markCompleted: isFinal,
+      );
+
+      if (context.mounted) {
+        final msg = isFinal
+            ? 'Final 90-day review completed!'
+            : 'Review complete! Next stage: ${nextStage.displayName}.';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(msg),
+            backgroundColor: AppColors.success,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              userFriendlyError(
+                e,
+                fallback: 'Could not mark review complete. Please try again.',
+              ),
+            ),
+          ),
+        );
+      }
     }
   }
 }

@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../providers/settings_provider.dart';
+import '../../../app/theme/app_colors.dart';
 import '../../../core/services/backup_service.dart';
 import '../../../core/services/notification_service.dart';
-import '../../../app/theme/app_colors.dart';
+import '../../../core/utils/error_utils.dart';
+import '../providers/settings_provider.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -14,14 +15,12 @@ class SettingsScreen extends ConsumerStatefulWidget {
 }
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
-
   @override
   Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider);
     final settingsNotifier = ref.read(settingsProvider.notifier);
 
     return Scaffold(
-      
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -30,13 +29,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           'Settings',
           style: TextStyle(fontWeight: FontWeight.w500, fontSize: 24),
         ),
-        iconTheme: const IconThemeData(),
       ),
       body: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         children: [
-
-
           const Padding(
             padding: EdgeInsets.only(left: 8.0, bottom: 8.0),
             child: Text(
@@ -44,44 +40,106 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
-                letterSpacing: 1.2, ),
+                letterSpacing: 1.2,
+              ),
             ),
           ),
           _buildSettingsGroup([
             ListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              leading: Icon(Icons.dark_mode_rounded, color: Colors.purple.shade400, size: 28),
-              title: const Text('Theme', style: TextStyle(fontWeight: FontWeight.w500)),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 4,
+              ),
+              leading: Icon(
+                Icons.dark_mode_rounded,
+                color: Colors.purple.shade400,
+                size: 28,
+              ),
+              title: const Text(
+                'Theme',
+                style: TextStyle(fontWeight: FontWeight.w500),
+              ),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   _buildThemeIconButton(
                     icon: Icons.brightness_auto_rounded,
+                    tooltip: 'System theme',
                     mode: ThemeMode.system,
                     currentMode: settings.themeMode,
-                    onTap: () => settingsNotifier.updateThemeMode(ThemeMode.system),
+                    onTap: () =>
+                        settingsNotifier.updateThemeMode(ThemeMode.system),
                   ),
                   const SizedBox(width: 8),
                   _buildThemeIconButton(
                     icon: Icons.light_mode_rounded,
+                    tooltip: 'Light theme',
                     mode: ThemeMode.light,
                     currentMode: settings.themeMode,
-                    onTap: () => settingsNotifier.updateThemeMode(ThemeMode.light),
+                    onTap: () =>
+                        settingsNotifier.updateThemeMode(ThemeMode.light),
                   ),
                   const SizedBox(width: 8),
                   _buildThemeIconButton(
                     icon: Icons.dark_mode_rounded,
+                    tooltip: 'Dark theme',
                     mode: ThemeMode.dark,
                     currentMode: settings.themeMode,
-                    onTap: () => settingsNotifier.updateThemeMode(ThemeMode.dark),
+                    onTap: () =>
+                        settingsNotifier.updateThemeMode(ThemeMode.dark),
                   ),
                 ],
               ),
             ),
           ]),
-          
           const SizedBox(height: 24),
-          
+          const Padding(
+            padding: EdgeInsets.only(left: 8.0, bottom: 8.0),
+            child: Text(
+              'STUDY GOALS',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 1.2,
+              ),
+            ),
+          ),
+          _buildSettingsGroup([
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 4,
+              ),
+              leading: const Icon(
+                Icons.track_changes_rounded,
+                color: AppColors.warning,
+                size: 28,
+              ),
+              title: const Text(
+                'Daily Goal',
+                style: TextStyle(fontWeight: FontWeight.w500),
+              ),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '${settings.dailyGoalMinutes} min',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  const Icon(Icons.chevron_right),
+                ],
+              ),
+              onTap: () => _showDailyGoalPicker(
+                context,
+                settings.dailyGoalMinutes,
+              ),
+            ),
+          ]),
+          const SizedBox(height: 24),
           const Padding(
             padding: EdgeInsets.only(left: 8.0, bottom: 8.0),
             child: Text(
@@ -89,46 +147,67 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
-                letterSpacing: 1.2, ),
+                letterSpacing: 1.2,
+              ),
             ),
           ),
           _buildSettingsGroup([
             SwitchListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              title: const Text('Daily Reminders', style: TextStyle(fontWeight: FontWeight.w500)),
-              subtitle: Text('Remind me about due reviews', style: TextStyle( fontSize: 12)),
-              secondary: Icon(Icons.notifications_active_rounded, color: Colors.orange.shade400, size: 28),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 4,
+              ),
+              title: const Text(
+                'Daily Reminders',
+                style: TextStyle(fontWeight: FontWeight.w500),
+              ),
+              subtitle: const Text(
+                'Remind me about due reviews',
+                style: TextStyle(fontSize: 12),
+              ),
+              secondary: const Icon(
+                Icons.notifications_active_rounded,
+                color: AppColors.warning,
+                size: 28,
+              ),
               value: settings.dailyRemindersEnabled,
               activeTrackColor: AppColors.primary.withValues(alpha: 0.5),
               activeThumbColor: AppColors.primary,
               onChanged: (bool value) async {
                 if (value) {
-                  await NotificationService().requestPermissions();
+                  await NotificationService()
+                      .requestPermissions(requestExactAlarms: true);
                 }
-                settingsNotifier.updateDailyRemindersEnabled(value);
+                await settingsNotifier.updateDailyRemindersEnabled(value);
               },
             ),
             if (settings.dailyRemindersEnabled)
               ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                leading: Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: Colors.transparent,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const SizedBox(width: 20, height: 20), // Placeholder to align
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 4,
                 ),
-                title: const Text('Reminder Time', style: TextStyle(fontWeight: FontWeight.w500)),
+                leading: const SizedBox(width: 28, height: 28),
+                title: const Text(
+                  'Reminder Time',
+                  style: TextStyle(fontWeight: FontWeight.w500),
+                ),
                 trailing: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                    color:
+                        Theme.of(context).colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
                     settings.dailyReminderTime,
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                    ),
                   ),
                 ),
                 onTap: () async {
@@ -137,22 +216,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     hour: int.tryParse(parts[0]) ?? 9,
                     minute: int.tryParse(parts.length > 1 ? parts[1] : '0') ?? 0,
                   );
-                  
+
                   final newTime = await showTimePicker(
                     context: context,
                     initialTime: initialTime,
                   );
-                  
+
                   if (newTime != null) {
-                    final formattedTime = '${newTime.hour.toString().padLeft(2, '0')}:${newTime.minute.toString().padLeft(2, '0')}';
-                    settingsNotifier.updateDailyReminderTime(formattedTime);
+                    final formattedTime =
+                        '${newTime.hour.toString().padLeft(2, '0')}:${newTime.minute.toString().padLeft(2, '0')}';
+                    await settingsNotifier
+                        .updateDailyReminderTime(formattedTime);
                   }
                 },
               ),
           ]),
-          
           const SizedBox(height: 24),
-          
           const Padding(
             padding: EdgeInsets.only(left: 8.0, bottom: 8.0),
             child: Text(
@@ -160,82 +239,117 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
-                letterSpacing: 1.2, ),
+                letterSpacing: 1.2,
+              ),
             ),
           ),
           _buildSettingsGroup([
             ListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              leading: Icon(Icons.cloud_download_rounded, color: Colors.green.shade400, size: 28),
-              title: const Text('Export Data', style: TextStyle(fontWeight: FontWeight.w500)),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 4,
+              ),
+              leading: const Icon(
+                Icons.cloud_download_rounded,
+                color: AppColors.success,
+                size: 28,
+              ),
+              title: const Text(
+                'Export Data',
+                style: TextStyle(fontWeight: FontWeight.w500),
+              ),
+              subtitle: const Text(
+                'Save a SQLite backup of your database',
+                style: TextStyle(fontSize: 12),
+              ),
               trailing: const Icon(Icons.chevron_right),
               onTap: () async {
                 try {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Preparing export...')),
-                  );
                   await ref.read(backupServiceProvider).exportDatabase();
                 } catch (e) {
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Error: $e')),
+                      SnackBar(
+                        content: Text(
+                          userFriendlyError(
+                            e,
+                            fallback: 'Could not export backup. Please try again.',
+                          ),
+                        ),
+                      ),
                     );
                   }
                 }
               },
             ),
             ListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              leading: Icon(Icons.cloud_upload_rounded, color: Colors.red.shade400, size: 28),
-              title: const Text('Import Data', style: TextStyle(fontWeight: FontWeight.w500)),
-              subtitle: Text('Restore from backup file', style: TextStyle( fontSize: 12)),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 4,
+              ),
+              leading: const Icon(
+                Icons.cloud_upload_rounded,
+                color: AppColors.error,
+                size: 28,
+              ),
+              title: const Text(
+                'Import Data',
+                style: TextStyle(fontWeight: FontWeight.w500),
+              ),
+              subtitle: const Text(
+                'Restore from a validated backup file',
+                style: TextStyle(fontSize: 12),
+              ),
               trailing: const Icon(Icons.chevron_right),
               onTap: () async {
                 final confirm = await showDialog<bool>(
                   context: context,
-                  builder: (context) => AlertDialog(
+                  builder: (dialogCtx) => AlertDialog(
                     title: const Text('Import Data?'),
-                    content: const Text('This will PERMANENTLY overwrite all your current data with the backup file. This cannot be undone. \n\nYou will need to restart the app after a successful import.'),
+                    content: const Text(
+                      'This will permanently replace your current StudyMap database with the selected backup. This cannot be undone.',
+                    ),
                     actions: [
                       TextButton(
-                        onPressed: () => Navigator.of(context).pop(false),
+                        onPressed: () => Navigator.of(dialogCtx).pop(false),
                         child: const Text('Cancel'),
                       ),
                       TextButton(
-                        onPressed: () => Navigator.of(context).pop(true),
-                        style: TextButton.styleFrom(foregroundColor: Colors.red),
-                        child: const Text('Import & Overwrite'),
+                        onPressed: () => Navigator.of(dialogCtx).pop(true),
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppColors.error,
+                        ),
+                        child: const Text('Import & Replace'),
                       ),
                     ],
                   ),
                 );
 
-                if (confirm != true) return;
-
-                if (!context.mounted) return;
+                if (confirm != true || !context.mounted) return;
 
                 try {
-                  final success = await ref.read(backupServiceProvider).importDatabase();
+                  final success =
+                      await ref.read(backupServiceProvider).importDatabase();
                   if (success && context.mounted) {
-                    showDialog(
-                      context: context,
-                      barrierDismissible: false,
-                      builder: (context) => AlertDialog(
-                        title: const Text('Import Successful 🎉'),
-                        content: const Text('Your data has been restored. Please force close and restart StudyMap to load your data.'),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.of(context).pop(),
-                            child: const Text('OK'),
-                          ),
-                        ],
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Backup restored successfully.'),
+                        backgroundColor: AppColors.success,
                       ),
                     );
                   }
                 } catch (e) {
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Error: $e')),
+                      SnackBar(
+                        content: Text(
+                          userFriendlyError(
+                            e,
+                            fallback:
+                                'Could not import backup. Make sure you picked a valid StudyMap SQLite file.',
+                          ),
+                        ),
+                      ),
                     );
                   }
                 }
@@ -244,6 +358,60 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ]),
         ],
       ),
+    );
+  }
+
+  void _showDailyGoalPicker(BuildContext context, int currentGoal) {
+    const options = [30, 60, 90, 120, 150, 180, 240, 300, 360, 420, 480, 600, 720];
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetCtx) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Padding(
+                padding: EdgeInsets.all(16),
+                child: Text(
+                  'Daily Study Goal',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+              ),
+              Flexible(
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  itemCount: options.length,
+                  itemBuilder: (context, index) {
+                    final mins = options[index];
+                    final isSelected = mins == currentGoal;
+                    return ListTile(
+                      title: Text(
+                        '$mins minutes',
+                        style: TextStyle(
+                          fontWeight:
+                              isSelected ? FontWeight.bold : FontWeight.normal,
+                        ),
+                      ),
+                      trailing: isSelected
+                          ? const Icon(Icons.check, color: AppColors.primary)
+                          : null,
+                      onTap: () {
+                        ref
+                            .read(settingsProvider.notifier)
+                            .updateDailyGoalMinutes(mins);
+                        Navigator.pop(sheetCtx);
+                      },
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -266,8 +434,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           return Column(
             children: [
               entry.value,
-              if (!isLast)
-                const Divider(height: 1, indent: 64),
+              if (!isLast) const Divider(height: 1, indent: 64),
             ],
           );
         }).toList(),
@@ -277,26 +444,35 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   Widget _buildThemeIconButton({
     required IconData icon,
+    required String tooltip,
     required ThemeMode mode,
     required ThemeMode currentMode,
     required VoidCallback onTap,
   }) {
     final isSelected = mode == currentMode;
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          color: isSelected ? AppColors.primary.withValues(alpha: 0.1) : Colors.transparent,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: isSelected ? AppColors.primary.withValues(alpha: 0.3) : Colors.transparent,
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? AppColors.primary.withValues(alpha: 0.12)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: isSelected
+                  ? AppColors.primary.withValues(alpha: 0.35)
+                  : Colors.transparent,
+            ),
           ),
-        ),
-        child: Icon(
-          icon,
-          size: 20,
-          color: isSelected ? AppColors.primary : null,
+          child: Icon(
+            icon,
+            size: 20,
+            color: isSelected ? AppColors.primary : null,
+          ),
         ),
       ),
     );

@@ -20,7 +20,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   @override
   void initState() {
     super.initState();
-    // Auto focus when screen opens
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _focusNode.requestFocus();
     });
@@ -44,9 +43,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           controller: _searchController,
           focusNode: _focusNode,
           decoration: InputDecoration(
-            hintText: 'Search subjects, topics, flashcards...',
+            hintText: 'Search subjects, topics, notes, flashcards...',
             border: InputBorder.none,
-            hintStyle: TextStyle(color: Colors.grey.shade400),
+            hintStyle: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
           style: const TextStyle(fontSize: 16),
           onChanged: (val) {
@@ -57,6 +58,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           if (query.isNotEmpty)
             IconButton(
               icon: const Icon(Icons.clear),
+              tooltip: 'Clear search',
               onPressed: () {
                 _searchController.clear();
                 ref.read(searchQueryProvider.notifier).state = '';
@@ -69,12 +71,14 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           : resultsAsync.when(
               data: (results) {
                 if (results.isEmpty) {
-                  return _buildNoResultsState(query);
+                  return _buildNoResultsState(query.trim());
                 }
                 return _buildResultsList(results);
               },
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (error, stack) => Center(child: Text('Error: $error')),
+              error: (_, _) => const Center(
+                child: Text('Search failed. Please try again.'),
+              ),
             ),
     );
   }
@@ -91,8 +95,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               shape: BoxShape.circle,
             ),
             child: Icon(
-              Icons.search_rounded, 
-              size: 48, 
+              Icons.search_rounded,
+              size: 48,
               color: AppColors.primary.withValues(alpha: 0.8),
             ),
           ),
@@ -107,7 +111,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           ),
           const SizedBox(height: 8),
           Text(
-            'Find subjects, topics, and flashcards instantly.',
+            'Find subjects, topics, notes, and flashcards.',
             style: TextStyle(
               fontSize: 14,
               color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -123,7 +127,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.sentiment_dissatisfied, size: 64, color: Theme.of(context).disabledColor),
+          Icon(
+            Icons.sentiment_dissatisfied,
+            size: 64,
+            color: Theme.of(context).disabledColor,
+          ),
           const SizedBox(height: 16),
           Text(
             'No results found for "$query"',
@@ -141,41 +149,51 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   Widget _buildResultsList(List<SearchResult> results) {
     return ListView.separated(
       itemCount: results.length,
-      separatorBuilder: (context, index) => const Divider(height: 1),
+      separatorBuilder: (_, _) => const Divider(height: 1),
       itemBuilder: (context, index) {
         final result = results[index];
         return ListTile(
           leading: _buildIcon(result.type),
-          title: Text(result.title, style: const TextStyle(fontWeight: FontWeight.w600)),
+          title: Text(
+            result.title,
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
           subtitle: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (result.subtitle != null) ...[
-                Text(result.subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text(
+                  result.subtitle!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
                 const SizedBox(height: 4),
               ],
               Text(
                 result.hierarchyPath,
-                style: TextStyle(fontSize: 12, color: AppColors.primary.withValues(alpha: 0.8)),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: AppColors.primary.withValues(alpha: 0.85),
+                ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
             ],
           ),
           onTap: () {
-            // Handle navigation based on type
             switch (result.type) {
               case SearchResultType.subject:
                 context.push('/subjects/${result.id}');
                 break;
               case SearchResultType.section:
-                context.push('/subjects/${result.parentId}/sections/${result.id}');
+                context.push(
+                  '/subjects/${result.parentId}/sections/${result.id}',
+                );
                 break;
               case SearchResultType.topic:
                 context.push('/topics/${result.id}');
                 break;
               case SearchResultType.flashcard:
-                // We navigate to the parent topic and they can see flashcards there
                 context.push('/topics/${result.parentId}');
                 break;
             }
@@ -188,13 +206,13 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   Widget _buildIcon(SearchResultType type) {
     switch (type) {
       case SearchResultType.subject:
-        return _iconContainer(Icons.book, Colors.blue);
+        return _iconContainer(Icons.book, AppColors.info);
       case SearchResultType.section:
-        return _iconContainer(Icons.folder, Colors.orange);
+        return _iconContainer(Icons.folder, AppColors.warning);
       case SearchResultType.topic:
-        return _iconContainer(Icons.article, Colors.green);
+        return _iconContainer(Icons.article, AppColors.success);
       case SearchResultType.flashcard:
-        return _iconContainer(Icons.style, Colors.purple);
+        return _iconContainer(Icons.style, Colors.purple.shade400);
     }
   }
 
@@ -202,7 +220,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
+        color: color.withValues(alpha: 0.12),
         shape: BoxShape.circle,
       ),
       child: Icon(icon, color: color, size: 20),

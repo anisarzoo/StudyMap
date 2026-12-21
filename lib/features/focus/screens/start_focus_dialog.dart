@@ -1,27 +1,40 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/theme/app_colors.dart';
 import '../../../core/enums/study_activity_type.dart';
 import '../../../core/enums/topic_status.dart';
 import '../../../core/services/notification_service.dart';
-import '../../../data/repositories/topic_repository.dart';
+import '../../../core/utils/error_utils.dart';
 import '../../../data/repositories/section_repository.dart';
 import '../../../data/repositories/study_session_repository.dart';
-import '../providers/timer_provider.dart';
-import '../../subjects/providers/subject_provider.dart';
-import '../../flashcards/providers/topic_selection_providers.dart';
-import '../../home/providers/todays_plan_provider.dart';
+import '../../../data/repositories/topic_repository.dart';
 import '../../../shared/widgets/custom_dropdown.dart';
-import '../../../app/theme/app_colors.dart';
+import '../../flashcards/providers/topic_selection_providers.dart';
+import '../../subjects/providers/subject_provider.dart';
+import '../providers/timer_provider.dart';
 
 class StartFocusDialog extends ConsumerStatefulWidget {
   final String? topicId;
   final StudyActivityType? initialActivityType;
+  final bool openedFromFocusScreen;
 
-  const StartFocusDialog({super.key, this.topicId, this.initialActivityType});
+  const StartFocusDialog({
+    super.key,
+    this.topicId,
+    this.initialActivityType,
+    this.openedFromFocusScreen = false,
+  });
 
-  static Future<void> show(BuildContext context, {String? topicId, StudyActivityType? initialActivityType}) {
+  static Future<void> show(
+    BuildContext context, {
+    String? topicId,
+    StudyActivityType? initialActivityType,
+    bool openedFromFocusScreen = false,
+  }) {
     return showModalBottomSheet(
       context: context,
       useRootNavigator: true,
@@ -30,7 +43,11 @@ class StartFocusDialog extends ConsumerStatefulWidget {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (context) => StartFocusDialog(topicId: topicId, initialActivityType: initialActivityType),
+      builder: (context) => StartFocusDialog(
+        topicId: topicId,
+        initialActivityType: initialActivityType,
+        openedFromFocusScreen: openedFromFocusScreen,
+      ),
     );
   }
 
@@ -41,10 +58,10 @@ class StartFocusDialog extends ConsumerStatefulWidget {
 class _StartFocusDialogState extends ConsumerState<StartFocusDialog> {
   late StudyActivityType _selectedActivity;
   int? _selectedDuration; // null means stopwatch
-  
   String? _selectedSubjectId;
   String? _selectedSectionId;
   String? _selectedTopicId;
+  bool _isStarting = false;
 
   @override
   void initState() {
@@ -55,43 +72,113 @@ class _StartFocusDialogState extends ConsumerState<StartFocusDialog> {
     }
   }
 
-  void _start() async {
+  Future<void> _start() async {
+    if (_isStarting) return;
     if (_selectedTopicId == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please select a topic')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please select a topic.')),
+      );
       return;
     }
 
-    final topic = await ref.read(topicRepositoryProvider).getTopic(_selectedTopicId!);
-    if (topic == null) return;
-    
-    final section = await ref.read(sectionRepositoryProvider).getSection(topic.sectionId);
-    if (section == null) return;
-
-    final session = await ref.read(studySessionRepositoryProvider).createSession(
-      subjectId: section.subjectId,
-      sectionId: section.id,
-      topicId: topic.id,
-      activityType: _selectedActivity,
-    );
-    
-    // Add target duration if selected
-    final sessionWithTarget = session.copyWith(targetDurationSeconds: _selectedDuration);
-
-    await ref.read(timerProvider.notifier).startSession(sessionWithTarget);
-    
-    // Request permission to show the timer completion notification
-    await NotificationService().requestPermissions();
-    
-    // Automatically set the topic status to inProgress if it was notStarted
-    if (topic.status == TopicStatus.notStarted) {
-      final updatedTopic = topic.copyWith(status: TopicStatus.inProgress);
-      await ref.read(topicRepositoryProvider).updateTopic(updatedTopic);
-      ref.invalidate(todaysPlanProvider);
+    final existingTimer = ref.read(timerProvider);
+    if (existingTimer.hasSession) {
+      final replace = await showDialog<bool>(
+        context: context,
+        builder: (dialogCtx) => AlertDialog(
+          title: const Text('Session already active'),
+          content: const Text(
+            'Starting a new focus session will cancel your current active session. Continue?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogCtx, false),
+              child: const Text('Keep Current'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(dialogCtx, true),
+              style: TextButton.styleFrom(foregroundColor: AppColors.error),
+              child: const Text('Replace Session'),
+            ),
+          ],
+        ),
+      );
+      if (replace != true) return;
+      if (!mounted) return;
     }
-    
-    if (mounted) {
-      context.pop(); // Close dialog
-      context.push('/focus'); // Navigate to focus screen
+
+    setState(() => _isStarting = true);
+    try {
+      final topic =
+          await ref.read(topicRepositoryProvider).getTopic(_selectedTopicId!);
+      if (topic == null) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Selected topic was not found.')),
+          );
+        }
+        return;
+      }
+
+      final section =
+          await ref.read(sectionRepositoryProvider).getSection(topic.sectionId);
+      if (section == null) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Selected section was not found.')),
+          );
+        }
+        return;
+      }
+
+      final session =
+          await ref.read(studySessionRepositoryProvider).createSession(
+                subjectId: section.subjectId,
+                sectionId: section.id,
+                topicId: topic.id,
+                activityType: _selectedActivity,
+                targetDurationSeconds: _selectedDuration,
+              );
+
+      await ref.read(timerProvider.notifier).startSession(session);
+
+      // Request notification permission without blocking navigation.
+      if (_selectedDuration != null) {
+        unawaited(
+          NotificationService()
+              .requestPermissions(requestExactAlarms: false)
+              .catchError((_) {}),
+        );
+      }
+
+      if (topic.status == TopicStatus.notStarted) {
+        await ref
+            .read(topicRepositoryProvider)
+            .updateTopic(topic.copyWith(status: TopicStatus.inProgress));
+      }
+
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      if (!widget.openedFromFocusScreen) {
+        context.push('/focus');
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              userFriendlyError(
+                e,
+                fallback: 'Could not start focus session. Please try again.',
+              ),
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isStarting = false);
+      }
     }
   }
 
@@ -99,13 +186,19 @@ class _StartFocusDialogState extends ConsumerState<StartFocusDialog> {
   Widget build(BuildContext context) {
     final subjectsAsync = ref.watch(subjectsProvider);
     final needsTopicSelection = widget.topicId == null;
+    final colorScheme = Theme.of(context).colorScheme;
 
     return SafeArea(
       child: Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).viewInsets.bottom,
+        ),
         child: SingleChildScrollView(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 24.0,
+              vertical: 16.0,
+            ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -121,274 +214,382 @@ class _StartFocusDialogState extends ConsumerState<StartFocusDialog> {
                   ),
                 ),
                 const SizedBox(height: 24),
-                const Text('Start Focus Session', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+                const Text(
+                  'Start Focus Session',
+                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                ),
                 const SizedBox(height: 24),
-              
-              if (needsTopicSelection) ...[
-                const Text('What do you want to study?', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-                const SizedBox(height: 12),
-                
-                // Subject Dropdown
-                subjectsAsync.when(
-                  data: (subjects) {
-                    if (subjects.isEmpty) {
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text('You need to create a subject first.', style: TextStyle(color: Colors.red)),
-                          const SizedBox(height: 8),
-                          ElevatedButton(
-                            onPressed: () {
-                              Navigator.pop(context);
-                              context.go('/subjects');
-                            },
-                            child: const Text('Go to Subjects'),
-                          ),
-                        ],
+                if (needsTopicSelection) ...[
+                  const Text(
+                    'What do you want to study?',
+                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                  ),
+                  const SizedBox(height: 12),
+                  subjectsAsync.when(
+                    data: (subjects) {
+                      if (subjects.isEmpty) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'You need to create a subject first.',
+                              style: TextStyle(color: AppColors.error),
+                            ),
+                            const SizedBox(height: 8),
+                            ElevatedButton(
+                              onPressed: () {
+                                Navigator.pop(context);
+                                context.go('/subjects');
+                              },
+                              child: const Text('Go to Subjects'),
+                            ),
+                          ],
+                        );
+                      }
+                      return CustomDropdownFormField<String>(
+                        value: _selectedSubjectId,
+                        hint: 'Select Subject',
+                        items: subjects
+                            .map((s) => DropdownMenuItem(
+                                  value: s.id,
+                                  child: Text(s.name),
+                                ))
+                            .toList(),
+                        onChanged: (val) {
+                          setState(() {
+                            _selectedSubjectId = val;
+                            _selectedSectionId = null;
+                            _selectedTopicId = null;
+                          });
+                        },
                       );
-                    }
-                    return _buildDropdown<String>(
-                      value: _selectedSubjectId,
-                      hint: 'Select Subject',
-                      items: subjects.map((s) => DropdownMenuItem(value: s.id, child: Text(s.name))).toList(),
-                      onChanged: (val) {
-                        setState(() {
-                          _selectedSubjectId = val;
-                          _selectedSectionId = null;
-                          _selectedTopicId = null;
-                        });
-                      },
-                    );
-                  },
-                  loading: () => const CircularProgressIndicator(),
-                  error: (_, stack) => const Text('Failed to load subjects'),
+                    },
+                    loading: () => const CircularProgressIndicator(),
+                    error: (_, _) => const Text('Failed to load subjects.'),
+                  ),
+                  const SizedBox(height: 12),
+                  if (_selectedSubjectId != null)
+                    ref
+                        .watch(sectionsForSubjectProvider(_selectedSubjectId!))
+                        .when(
+                          data: (sections) => CustomDropdownFormField<String>(
+                            value: _selectedSectionId,
+                            hint: 'Select Section',
+                            emptyMessage:
+                                'No sections in this subject yet. Add one first.',
+                            items: sections
+                                .map((s) => DropdownMenuItem(
+                                      value: s.id,
+                                      child: Text(s.name),
+                                    ))
+                                .toList(),
+                            onChanged: (val) {
+                              setState(() {
+                                _selectedSectionId = val;
+                                _selectedTopicId = null;
+                              });
+                            },
+                          ),
+                          loading: () => const CircularProgressIndicator(),
+                          error: (_, _) =>
+                              const Text('Failed to load sections.'),
+                        ),
+                  if (_selectedSubjectId != null) const SizedBox(height: 12),
+                  if (_selectedSectionId != null)
+                    ref
+                        .watch(topicsForSectionProvider(_selectedSectionId!))
+                        .when(
+                          data: (topics) => CustomDropdownFormField<String>(
+                            value: _selectedTopicId,
+                            hint: 'Select Topic',
+                            emptyMessage:
+                                'No topics in this section yet. Add one first.',
+                            items: topics
+                                .map((t) => DropdownMenuItem(
+                                      value: t.id,
+                                      child: Text(t.name),
+                                    ))
+                                .toList(),
+                            onChanged: (val) {
+                              setState(() => _selectedTopicId = val);
+                            },
+                          ),
+                          loading: () => const CircularProgressIndicator(),
+                          error: (_, _) => const Text('Failed to load topics.'),
+                        ),
+                  const SizedBox(height: 24),
+                ],
+                const Text(
+                  'Activity',
+                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
                 ),
                 const SizedBox(height: 12),
-
-                // Section Dropdown
-                if (_selectedSubjectId != null)
-                  ref.watch(sectionsForSubjectProvider(_selectedSubjectId!)).when(
-                    data: (sections) => _buildDropdown<String>(
-                      value: _selectedSectionId,
-                      hint: 'Select Section',
-                      items: sections.map((s) => DropdownMenuItem(value: s.id, child: Text(s.name))).toList(),
-                      onChanged: (val) {
-                        setState(() {
-                          _selectedSectionId = val;
-                          _selectedTopicId = null;
-                        });
-                      },
-                    ),
-                    loading: () => const CircularProgressIndicator(),
-                    error: (_, stack) => const Text('Failed to load sections'),
-                  ),
-                if (_selectedSubjectId != null) const SizedBox(height: 12),
-
-                // Topic Dropdown
-                if (_selectedSectionId != null)
-                  ref.watch(topicsForSectionProvider(_selectedSectionId!)).when(
-                    data: (topics) => _buildDropdown<String>(
-                      value: _selectedTopicId,
-                      hint: 'Select Topic',
-                      items: topics.map((t) => DropdownMenuItem(value: t.id, child: Text(t.name))).toList(),
-                      onChanged: (val) {
-                        setState(() {
-                          _selectedTopicId = val;
-                        });
-                      },
-                    ),
-                    loading: () => const CircularProgressIndicator(),
-                    error: (_, stack) => const Text('Failed to load topics'),
-                  ),
-                
+                CustomDropdownFormField<StudyActivityType>(
+                  value: _selectedActivity,
+                  items: StudyActivityType.values
+                      .map((t) => DropdownMenuItem(
+                            value: t,
+                            child: Text(t.displayName),
+                          ))
+                      .toList(),
+                  onChanged: (val) {
+                    if (val != null) setState(() => _selectedActivity = val);
+                  },
+                ),
                 const SizedBox(height: 24),
-              ],
-
-              const Text('Activity:', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-              const SizedBox(height: 12),
-              _buildDropdown<StudyActivityType>(
-                value: _selectedActivity,
-                items: StudyActivityType.values.map((t) => DropdownMenuItem(value: t, child: Text(t.name[0].toUpperCase() + t.name.substring(1)))).toList(),
-                onChanged: (val) {
-                  if (val != null) setState(() => _selectedActivity = val);
-                },
-              ),
-              
-              const SizedBox(height: 24),
-              const Text('Duration:', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8.0,
-                runSpacing: 8.0,
-                children: [
-                  _buildDurationChip(null, 'Stopwatch'),
-                  _buildDurationChip(15 * 60, '15m'),
-                  _buildDurationChip(25 * 60, '25m'),
-                  _buildDurationChip(45 * 60, '45m'),
-                  _buildDurationChip(60 * 60, '60m'),
-                  _buildCustomDurationChip(),
-                ],
-              ),
-              
-              const SizedBox(height: 32),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextButton(
-                      onPressed: () => Navigator.pop(context),
-                      style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 16)),
-                      child: const Text('Cancel', style: TextStyle(fontWeight: FontWeight.bold)),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: (_selectedTopicId == null) ? null : _start,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        foregroundColor: Colors.white,
-                        disabledBackgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-                        disabledForegroundColor: Theme.of(context).textTheme.bodyMedium?.color?.withValues(alpha: 0.5),
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                        elevation: 0,
+                const Text(
+                  'Duration',
+                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8.0,
+                  runSpacing: 8.0,
+                  children: [
+                    _buildDurationChip(null, 'Stopwatch'),
+                    _buildDurationChip(15 * 60, '15m'),
+                    _buildDurationChip(25 * 60, '25m'),
+                    _buildDurationChip(45 * 60, '45m'),
+                    _buildDurationChip(60 * 60, '60m'),
+                    _buildCustomDurationChip(),
+                  ],
+                ),
+                const SizedBox(height: 32),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextButton(
+                        onPressed: () => Navigator.pop(context),
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                        ),
+                        child: const Text(
+                          'Cancel',
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
                       ),
-                      child: const Text('Start', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                     ),
-                  ),
-                ],
-              ),
-            ],
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: (_selectedTopicId == null || _isStarting)
+                            ? null
+                            : _start,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primary,
+                          foregroundColor: Colors.white,
+                          disabledBackgroundColor:
+                              colorScheme.surfaceContainerHighest,
+                          disabledForegroundColor:
+                              colorScheme.onSurfaceVariant.withValues(
+                            alpha: 0.6,
+                          ),
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          elevation: 0,
+                        ),
+                        child: _isStarting
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Text(
+                                'Start',
+                                style: TextStyle(fontWeight: FontWeight.bold),
+                              ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
-        ),
       ),
-    );
-  }
-
-  Widget _buildDropdown<T>({
-    required T? value,
-    String? hint,
-    required List<DropdownMenuItem<T>> items,
-    required void Function(T?) onChanged,
-  }) {
-    return CustomDropdownFormField<T>(
-      value: value,
-      items: items,
-      onChanged: onChanged,
-      hint: hint,
     );
   }
 
   Widget _buildDurationChip(int? duration, String label) {
     final isSelected = _selectedDuration == duration;
     return ChoiceChip(
-      label: Text(label, style: TextStyle(color: isSelected ? Colors.white : Theme.of(context).textTheme.bodyMedium?.color, fontWeight: FontWeight.bold)),
+      label: Text(
+        label,
+        style: TextStyle(
+          color: isSelected
+              ? Colors.white
+              : Theme.of(context).colorScheme.onSurface,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
       selected: isSelected,
       selectedColor: AppColors.primary,
-      
       showCheckmark: false,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: isSelected ? AppColors.primary : Theme.of(context).dividerColor.withValues(alpha: 0.5)),
+        side: BorderSide(
+          color: isSelected
+              ? AppColors.primary
+              : Theme.of(context).dividerColor.withValues(alpha: 0.5),
+        ),
       ),
       onSelected: (_) => setState(() => _selectedDuration = duration),
     );
   }
 
   Widget _buildCustomDurationChip() {
-    final isCustomSelected = _selectedDuration != null && 
-        _selectedDuration != 15 * 60 && 
-        _selectedDuration != 25 * 60 && 
-        _selectedDuration != 45 * 60 && 
+    final isCustomSelected = _selectedDuration != null &&
+        _selectedDuration != 15 * 60 &&
+        _selectedDuration != 25 * 60 &&
+        _selectedDuration != 45 * 60 &&
         _selectedDuration != 60 * 60;
 
-    String label = isCustomSelected ? '${_selectedDuration! ~/ 60}m' : 'Custom';
-    
+    final label = isCustomSelected ? '${_selectedDuration! ~/ 60}m' : 'Custom';
+
     return ActionChip(
-      label: Text(label, style: TextStyle(color: isCustomSelected ? Colors.white : Theme.of(context).textTheme.bodyMedium?.color, fontWeight: FontWeight.bold)),
-      backgroundColor: isCustomSelected ? AppColors.primary : Colors.transparent,
+      label: Text(
+        label,
+        style: TextStyle(
+          color: isCustomSelected
+              ? Colors.white
+              : Theme.of(context).colorScheme.onSurface,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+      backgroundColor: isCustomSelected ? AppColors.primary : null,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: isCustomSelected ? AppColors.primary : Theme.of(context).dividerColor.withValues(alpha: 0.5)),
+        side: BorderSide(
+          color: isCustomSelected
+              ? AppColors.primary
+              : Theme.of(context).dividerColor.withValues(alpha: 0.5),
+        ),
       ),
       onPressed: () async {
         final val = await _showCustomDurationDialog();
-        if (val != null) {
-          setState(() {
-            _selectedDuration = val * 60;
-          });
+        if (val != null && mounted) {
+          setState(() => _selectedDuration = val * 60);
         }
       },
     );
   }
 
   Future<int?> _showCustomDurationDialog() async {
-    final controller = TextEditingController();
     return showDialog<int>(
       context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: Theme.of(context).colorScheme.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: const Text('Custom Duration', style: TextStyle(fontWeight: FontWeight.bold)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Enter duration in minutes:', style: TextStyle(fontSize: 14, color: Theme.of(context).textTheme.bodyMedium?.color?.withValues(alpha: 0.8))),
-            const SizedBox(height: 16),
-            TextField(
-              controller: controller,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(
-                hintText: 'e.g. 90',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Theme.of(context).dividerColor),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Theme.of(context).dividerColor),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: AppColors.primary, width: 2),
-                ),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              ),
-              autofocus: true,
+      builder: (_) => const _CustomDurationDialog(),
+    );
+  }
+}
+
+class _CustomDurationDialog extends StatefulWidget {
+  const _CustomDurationDialog();
+
+  @override
+  State<_CustomDurationDialog> createState() => _CustomDurationDialogState();
+}
+
+class _CustomDurationDialogState extends State<_CustomDurationDialog> {
+  final _controller = TextEditingController();
+  String? _errorText;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _confirm() {
+    final val = int.tryParse(_controller.text.trim());
+    if (val == null || val <= 0 || val > 720) {
+      setState(() => _errorText = 'Enter a whole number between 1 and 720.');
+      return;
+    }
+    Navigator.pop(context, val);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      title: const Text(
+        'Custom Duration',
+        style: TextStyle(fontWeight: FontWeight.bold),
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Enter duration in minutes:',
+            style: TextStyle(
+              fontSize: 14,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
-          ],
-        ),
-        actionsPadding: const EdgeInsets.only(left: 24, right: 24, bottom: 24, top: 8),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context), 
-            style: TextButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            ),
-            child: const Text('Cancel', style: TextStyle(fontWeight: FontWeight.bold))
           ),
-          ElevatedButton(
-            onPressed: () {
-              final val = int.tryParse(controller.text);
-              if (val != null && val > 0) {
-                Navigator.pop(context, val);
-              }
-            }, 
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-              elevation: 0,
+          const SizedBox(height: 16),
+          TextField(
+            controller: _controller,
+            keyboardType: TextInputType.number,
+            autofocus: true,
+            onSubmitted: (_) => _confirm(),
+            decoration: InputDecoration(
+              hintText: 'e.g. 90',
+              errorText: _errorText,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide:
+                    const BorderSide(color: AppColors.primary, width: 2),
+              ),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 14,
+              ),
             ),
-            child: const Text('Set', style: TextStyle(fontWeight: FontWeight.bold))
           ),
         ],
       ),
+      actionsPadding: const EdgeInsets.only(
+        left: 24,
+        right: 24,
+        bottom: 24,
+        top: 8,
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text(
+            'Cancel',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+        ),
+        ElevatedButton(
+          onPressed: _confirm,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppColors.primary,
+            foregroundColor: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            elevation: 0,
+          ),
+          child: const Text(
+            'Set',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+        ),
+      ],
     );
   }
 }

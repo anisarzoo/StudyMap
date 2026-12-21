@@ -39,13 +39,37 @@ void main() {
       );
     });
 
-    test('advances stage sequentially through the spaced repetition ladder', () {
+    test('anchors next review date to anchorDate when completed on time', () {
+      final anchor = DateTime(2026, 9, 1, 9, 0);
+      final completed = DateTime(2026, 9, 2, 14, 0);
+      final next = reviewService.calculateAnchoredNextReviewDate(
+        anchorDate: anchor,
+        completedAt: completed,
+        nextStage: ReviewStage.threeDays,
+      );
+      expect(next, DateTime(2026, 9, 4, 9, 0));
+    });
+
+    test('bumps overdue anchored review forward to tomorrow local calendar day', () {
+      final anchor = DateTime(2026, 9, 1, 9, 0);
+      final completedLate = DateTime(2026, 9, 10, 15, 0);
+      final next = reviewService.calculateAnchoredNextReviewDate(
+        anchorDate: anchor,
+        completedAt: completedLate,
+        nextStage: ReviewStage.threeDays,
+      );
+      expect(next, DateTime(2026, 9, 11));
+    });
+
+    test('advances stage sequentially and identifies final stage', () {
       expect(reviewService.getNextStage(ReviewStage.oneDay), ReviewStage.threeDays);
       expect(reviewService.getNextStage(ReviewStage.threeDays), ReviewStage.sevenDays);
       expect(reviewService.getNextStage(ReviewStage.sevenDays), ReviewStage.thirtyDays);
       expect(reviewService.getNextStage(ReviewStage.thirtyDays), ReviewStage.sixtyDays);
       expect(reviewService.getNextStage(ReviewStage.sixtyDays), ReviewStage.ninetyDays);
       expect(reviewService.getNextStage(ReviewStage.ninetyDays), ReviewStage.ninetyDays);
+      expect(reviewService.isFinalStage(ReviewStage.sixtyDays), isFalse);
+      expect(reviewService.isFinalStage(ReviewStage.ninetyDays), isTrue);
     });
   });
 }

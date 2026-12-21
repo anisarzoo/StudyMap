@@ -3,16 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../database/app_database.dart';
-import '../models/subject.dart' as domain;
 import '../database/database_provider.dart';
+import '../models/subject.dart' as domain;
 
 final subjectRepositoryProvider = Provider<SubjectRepository>((ref) {
   final db = ref.watch(databaseProvider);
   return SubjectRepository(db);
 });
 
-final subjectFutureProvider = FutureProvider.family<domain.Subject?, String>((ref, id) {
-  return ref.watch(subjectRepositoryProvider).watchSubject(id).first;
+final subjectFutureProvider =
+    StreamProvider.family<domain.Subject?, String>((ref, id) {
+  return ref.watch(subjectRepositoryProvider).watchSubject(id);
 });
 
 class SubjectRepository {
@@ -21,36 +22,48 @@ class SubjectRepository {
 
   SubjectRepository(this._db);
 
+  domain.Subject _mapRow(Subject row) {
+    return domain.Subject(
+      id: row.id,
+      name: row.name,
+      colorIndex: row.colorIndex,
+      iconName: row.iconName,
+      sortOrder: row.sortOrder,
+      isArchived: row.isArchived,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+    );
+  }
+
   Stream<List<domain.Subject>> watchAllSubjects() {
     return (_db.select(_db.subjects)
           ..where((t) => t.isArchived.equals(false))
           ..orderBy([(t) => drift.OrderingTerm(expression: t.sortOrder)]))
         .watch()
-        .map((rows) => rows.map((row) => domain.Subject(
-              id: row.id,
-              name: row.name,
-              colorIndex: row.colorIndex,
-              iconName: row.iconName,
-              sortOrder: row.sortOrder,
-              isArchived: row.isArchived,
-              createdAt: row.createdAt,
-              updatedAt: row.updatedAt,
-            )).toList());
+        .map((rows) => rows.map(_mapRow).toList());
+  }
+
+  Stream<List<domain.Subject>> watchAllSubjectsIncludingArchived() {
+    return (_db.select(_db.subjects)
+          ..orderBy([(t) => drift.OrderingTerm(expression: t.sortOrder)]))
+        .watch()
+        .map((rows) => rows.map(_mapRow).toList());
   }
 
   Future<domain.Subject> createSubject({
     required String name,
     required int colorIndex,
     required String iconName,
-    required int sortOrder,
+    int? sortOrder,
   }) async {
     final now = DateTime.now();
+    final effectiveSortOrder = sortOrder ?? await _getNextSortOrder();
     final subject = domain.Subject(
       id: _uuid.v4(),
-      name: name,
+      name: name.trim(),
       colorIndex: colorIndex,
       iconName: iconName,
-      sortOrder: sortOrder,
+      sortOrder: effectiveSortOrder,
       isArchived: false,
       createdAt: now,
       updatedAt: now,
@@ -70,34 +83,45 @@ class SubjectRepository {
     return subject;
   }
 
+  Future<int> _getNextSortOrder() async {
+    final maxExp = _db.subjects.sortOrder.max();
+    final query = _db.selectOnly(_db.subjects)..addColumns([maxExp]);
+    final row = await query.getSingleOrNull();
+    final maxOrder = row?.read(maxExp);
+    return maxOrder == null ? 0 : maxOrder + 1;
+  }
+
   Future<void> updateSubject(domain.Subject subject) async {
-    final updated = subject.copyWith(updatedAt: DateTime.now());
-    await _db.update(_db.subjects).replace(SubjectsCompanion.insert(
-          id: updated.id,
-          name: updated.name,
-          colorIndex: updated.colorIndex,
-          iconName: updated.iconName,
-          sortOrder: updated.sortOrder,
-          isArchived: drift.Value(updated.isArchived),
-          createdAt: updated.createdAt,
-          updatedAt: updated.updatedAt,
-        ));
+    final updated = subject.copyWith(
+      name: subject.name.trim(),
+      updatedAt: DateTime.now(),
+    );
+    await (_db.update(_db.subjects)..where((t) => t.id.equals(updated.id)))
+        .write(
+      SubjectsCompanion(
+        name: drift.Value(updated.name),
+        colorIndex: drift.Value(updated.colorIndex),
+        iconName: drift.Value(updated.iconName),
+        sortOrder: drift.Value(updated.sortOrder),
+        isArchived: drift.Value(updated.isArchived),
+        updatedAt: drift.Value(updated.updatedAt),
+      ),
+    );
   }
 
   Future<void> updateSubjectOrders(List<domain.Subject> orderedSubjects) async {
+    final now = DateTime.now();
     await _db.batch((batch) {
       for (int i = 0; i < orderedSubjects.length; i++) {
-        final subject = orderedSubjects[i].copyWith(sortOrder: i);
-        batch.replace(_db.subjects, SubjectsCompanion.insert(
-          id: subject.id,
-          name: subject.name,
-          colorIndex: subject.colorIndex,
-          iconName: subject.iconName,
-          sortOrder: subject.sortOrder,
-          isArchived: drift.Value(subject.isArchived),
-          createdAt: subject.createdAt,
-          updatedAt: subject.updatedAt,
-        ));
+        final subject = orderedSubjects[i];
+        batch.update(
+          _db.subjects,
+          SubjectsCompanion(
+            sortOrder: drift.Value(i),
+            updatedAt: drift.Value(now),
+          ),
+          where: (t) => t.id.equals(subject.id),
+        );
       }
     });
   }
@@ -105,33 +129,13 @@ class SubjectRepository {
   Stream<domain.Subject?> watchSubject(String id) {
     return (_db.select(_db.subjects)..where((t) => t.id.equals(id)))
         .watchSingleOrNull()
-        .map((row) => row == null
-            ? null
-            : domain.Subject(
-                id: row.id,
-                name: row.name,
-                colorIndex: row.colorIndex,
-                iconName: row.iconName,
-                sortOrder: row.sortOrder,
-                isArchived: row.isArchived,
-                createdAt: row.createdAt,
-                updatedAt: row.updatedAt,
-              ));
+        .map((row) => row == null ? null : _mapRow(row));
   }
 
   Future<domain.Subject?> getSubject(String id) async {
-    final row = await (_db.select(_db.subjects)..where((t) => t.id.equals(id))).getSingleOrNull();
-    if (row == null) return null;
-    return domain.Subject(
-      id: row.id,
-      name: row.name,
-      colorIndex: row.colorIndex,
-      iconName: row.iconName,
-      sortOrder: row.sortOrder,
-      isArchived: row.isArchived,
-      createdAt: row.createdAt,
-      updatedAt: row.updatedAt,
-    );
+    final row = await (_db.select(_db.subjects)..where((t) => t.id.equals(id)))
+        .getSingleOrNull();
+    return row == null ? null : _mapRow(row);
   }
 
   Future<void> archiveSubject(String id) async {

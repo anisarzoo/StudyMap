@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="StudyMap app icon">
+  <title>StudyMap Icon</title>
+  <defs>
+    <linearGradient id="smi-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3225C6"/>
+      <stop offset="52%" stop-color="#4A3AFF"/>
+      <stop offset="100%" stop-color="#7B6EFF"/>
+    </linearGradient>
+    <radialGradient id="smi-glow" cx="24%" cy="18%" r="70%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="smi-book-clip">
+      <path d="M 84 146 C 84 110, 112 94, 146 108 L 242 148 Q 256 154, 270 148 L 366 108 C 400 94, 428 110, 428 146 L 428 298 C 428 332, 400 356, 366 370 L 270 410 Q 256 416, 242 410 L 146 370 C 112 356, 84 332, 84 298 Z"/>
+    </clipPath>
+    <mask id="smi-s-path">
+      <rect width="512" height="512" fill="#FFFFFF"/>
+      <path d="M 192 426 C 322 362, 336 298, 256 256 C 176 214, 190 150, 320 86"
+            fill="none" stroke="#000000" stroke-width="58" stroke-linecap="butt"/>
+    </mask>
+  </defs>
+  <!-- Full-bleed edge-to-edge background so OS launcher masks never show corner wedges -->
+  <rect width="512" height="512" fill="url(#smi-bg)"/>
+  <rect width="512" height="512" fill="url(#smi-glow)"/>
+  <!-- Mark sized inside the Android adaptive-icon safe zone (~61% diameter) -->
+  <g transform="translate(256,256) scale(0.76) translate(-256,-256)" clip-path="url(#smi-book-clip)" mask="url(#smi-s-path)">
+    <path d="M 0 0 L 320 0 L 320 86 C 190 150, 176 214, 256 256 C 336 298, 322 362, 192 426 L 192 512 L 0 512 Z"
+          fill="#FFFFFF" fill-opacity="0.78"/>
+    <path d="M 320 0 L 512 0 L 512 512 L 192 512 L 192 426 C 322 362, 336 298, 256 256 C 176 214, 190 150, 320 86 Z"
+          fill="#FFFFFF"/>
+  </g>
+</svg>

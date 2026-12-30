@@ -110,9 +110,32 @@ class AnalyticsNotifier extends StateNotifier<AnalyticsState> {
       startDate = addCalendarDays(_today, -89);
     }
 
-    _summarySub = _summaryRepo.watchSummariesByDateRange(startDate).listen(
-      (summaries) {
+    final heatmapStart = addCalendarDays(_today, -83); // 12 weeks incl. today
+    final prevStart = (startDate != null && fixedWindowDays != null)
+        ? addCalendarDays(startDate, -fixedWindowDays)
+        : null;
+
+    // Subscribe to all summaries once so we can derive the active window,
+    // immediately preceding window delta, and 12-week consistency heatmap.
+    _summarySub = _summaryRepo.watchSummariesByDateRange(null).listen(
+      (allSummaries) {
         if (!mounted) return;
+        final summaries = <DailyStudySummary>[];
+        final heatmap = <DateTime, int>{};
+        int prevPeriodSec = 0;
+
+        for (final s in allSummaries) {
+          final day = startOfLocalDay(s.date);
+          if (!day.isBefore(heatmapStart) && !day.isAfter(_today)) {
+            heatmap[day] = (heatmap[day] ?? 0) + s.totalStudySeconds;
+          }
+          if (startDate == null || !day.isBefore(startDate)) {
+            summaries.add(s);
+          } else if (prevStart != null && !day.isBefore(prevStart)) {
+            prevPeriodSec += s.totalStudySeconds;
+          }
+        }
+
         int totalSec = 0;
         int longestSec = 0;
         int totalSess = 0;
@@ -140,7 +163,9 @@ class AnalyticsNotifier extends StateNotifier<AnalyticsState> {
 
         state = state.copyWith(
           dailySummaries: summaries,
+          heatmapCounts: heatmap,
           totalTimeSeconds: totalSec,
+          previousPeriodSeconds: prevPeriodSec,
           longestDaySeconds: longestSec,
           averageDaySeconds: avgSec,
           totalSessions: totalSess,
@@ -149,12 +174,19 @@ class AnalyticsNotifier extends StateNotifier<AnalyticsState> {
       },
     );
 
-    _sessionSub = _sessionRepo.watchCompletedSessionsByDateRange(startDate).listen(
+    _sessionSub =
+        _sessionRepo.watchCompletedSessionsByDateRange(startDate).listen(
       (sessions) {
         if (!mounted) return;
         final bySubject = <String, int>{};
         final byTopic = <String, int>{};
         final byActivity = <StudyActivityType, int>{};
+        final byTimeOfDay = <String, int>{
+          'Morning': 0,
+          'Afternoon': 0,
+          'Evening': 0,
+          'Night': 0,
+        };
 
         for (final s in sessions) {
           if (s.endedAt == null) continue;
@@ -164,6 +196,10 @@ class AnalyticsNotifier extends StateNotifier<AnalyticsState> {
           bySubject[s.subjectId] = (bySubject[s.subjectId] ?? 0) + sec;
           byTopic[s.topicId] = (byTopic[s.topicId] ?? 0) + sec;
           byActivity[s.activityType] = (byActivity[s.activityType] ?? 0) + sec;
+
+          final hour = s.startedAt.toLocal().hour;
+          final bucket = _timeOfDayBucket(hour);
+          byTimeOfDay[bucket] = (byTimeOfDay[bucket] ?? 0) + sec;
         }
 
         state = state.copyWith(
@@ -171,9 +207,17 @@ class AnalyticsNotifier extends StateNotifier<AnalyticsState> {
           timeBySubjectId: bySubject,
           timeByTopicId: byTopic,
           timeByActivity: byActivity,
+          timeByTimeOfDay: byTimeOfDay,
         );
       },
     );
+  }
+
+  static String _timeOfDayBucket(int hour) {
+    if (hour >= 5 && hour <= 11) return 'Morning';
+    if (hour >= 12 && hour <= 16) return 'Afternoon';
+    if (hour >= 17 && hour <= 20) return 'Evening';
+    return 'Night';
   }
 
   @override

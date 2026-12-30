@@ -14,11 +14,18 @@ import '../../subjects/providers/subject_provider.dart';
 import '../providers/analytics_providers.dart';
 import '../providers/analytics_state.dart';
 
-class AnalyticsScreen extends ConsumerWidget {
+class AnalyticsScreen extends ConsumerStatefulWidget {
   const AnalyticsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AnalyticsScreen> createState() => _AnalyticsScreenState();
+}
+
+class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
+  int _touchedPieIndex = -1;
+
+  @override
+  Widget build(BuildContext context) {
     final state = ref.watch(analyticsProvider);
     final selectedTab = ref.watch(selectedAnalyticsTabProvider);
     final subjectsAsync = ref.watch(allSubjectsIncludingArchivedProvider);
@@ -41,15 +48,19 @@ class AnalyticsScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildTabs(context, ref, selectedTab),
+                _buildTabs(context, selectedTab),
                 const SizedBox(height: 24),
                 _buildStudyTimeSection(context, state, selectedTab),
+                const SizedBox(height: 32),
+                _buildConsistencyHeatmap(context, state),
                 const SizedBox(height: 32),
                 _buildTimeBySubject(context, state, subjects),
                 const SizedBox(height: 32),
                 _buildTimeByActivity(context, state),
                 const SizedBox(height: 32),
-                _buildTopTopics(context, ref, state),
+                _buildTimeOfDaySection(context, state),
+                const SizedBox(height: 32),
+                _buildTopTopics(context, state),
                 const SizedBox(height: 48),
               ],
             ),
@@ -63,7 +74,7 @@ class AnalyticsScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildTabs(BuildContext context, WidgetRef ref, String selectedTab) {
+  Widget _buildTabs(BuildContext context, String selectedTab) {
     const tabs = ['7 Days', '30 Days', '90 Days', 'All Time'];
     final colorScheme = Theme.of(context).colorScheme;
     return SingleChildScrollView(
@@ -77,6 +88,7 @@ class AnalyticsScreen extends ConsumerWidget {
             child: InkWell(
               borderRadius: BorderRadius.circular(20),
               onTap: () {
+                setState(() => _touchedPieIndex = -1);
                 ref.read(selectedAnalyticsTabProvider.notifier).state = tab;
               },
               child: AnimatedContainer(
@@ -115,6 +127,36 @@ class AnalyticsScreen extends ConsumerWidget {
     String selectedTab,
   ) {
     final colorScheme = Theme.of(context).colorScheme;
+    final showDelta = selectedTab != 'All Time' &&
+        (state.previousPeriodSeconds > 0 || state.totalTimeSeconds > 0);
+
+    Widget? deltaBadge;
+    if (showDelta) {
+      if (state.previousPeriodSeconds == 0) {
+        deltaBadge = _buildDeltaPill(
+          label: 'New activity',
+          color: AppColors.success,
+          icon: Icons.trending_up_rounded,
+        );
+      } else {
+        final diff = state.totalTimeSeconds - state.previousPeriodSeconds;
+        final pct = ((diff / state.previousPeriodSeconds) * 100).round();
+        final isUp = pct > 0;
+        final isFlat = pct == 0;
+        deltaBadge = _buildDeltaPill(
+          label: isFlat ? 'Same as prev' : '${isUp ? '+' : ''}$pct% vs prev',
+          color: isFlat
+              ? colorScheme.onSurfaceVariant
+              : (isUp ? AppColors.success : AppColors.error),
+          icon: isFlat
+              ? Icons.trending_flat_rounded
+              : (isUp
+                  ? Icons.trending_up_rounded
+                  : Icons.trending_down_rounded),
+        );
+      }
+    }
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Column(
@@ -130,13 +172,22 @@ class AnalyticsScreen extends ConsumerWidget {
             style: TextStyle(color: colorScheme.onSurfaceVariant, fontSize: 13),
           ),
           const SizedBox(height: 8),
-          Text(
-            formatStudyDuration(state.totalTimeSeconds),
-            style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 6,
+            children: [
+              Text(
+                formatStudyDuration(state.totalTimeSeconds),
+                style:
+                    const TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+              ),
+              ?deltaBadge,
+            ],
           ),
           const SizedBox(height: 24),
           SizedBox(
-            height: 180,
+            height: 190,
             child: _buildLineChart(
               context,
               state.dailySummaries,
@@ -160,6 +211,35 @@ class AnalyticsScreen extends ConsumerWidget {
               ),
               _buildStatMetric(context, 'Sessions', '${state.totalSessions}'),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDeltaPill({
+    required String label,
+    required Color color,
+    required IconData icon,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: color),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: TextStyle(
+              color: color,
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+            ),
           ),
         ],
       ),
@@ -225,6 +305,28 @@ class AnalyticsScreen extends ConsumerWidget {
 
     return LineChart(
       LineChartData(
+        lineTouchData: LineTouchData(
+          handleBuiltInTouches: true,
+          touchTooltipData: LineTouchTooltipData(
+            getTooltipColor: (_) =>
+                Theme.of(context).colorScheme.inverseSurface,
+            getTooltipItems: (touchedSpots) {
+              return touchedSpots.map((spot) {
+                final idx = spot.x.round();
+                final date = addCalendarDays(startOfToday, idx - (days - 1));
+                final secs = (spot.y * 3600).round();
+                return LineTooltipItem(
+                  '${DateFormat('MMM d').format(date)}\n${formatStudyDuration(secs)}',
+                  TextStyle(
+                    color: Theme.of(context).colorScheme.onInverseSurface,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 12,
+                  ),
+                );
+              }).toList();
+            },
+          ),
+        ),
         gridData: FlGridData(
           show: true,
           drawVerticalLine: false,
@@ -305,6 +407,109 @@ class AnalyticsScreen extends ConsumerWidget {
     );
   }
 
+  Widget _buildConsistencyHeatmap(BuildContext context, AnalyticsState state) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final today = startOfLocalDay(DateTime.now());
+    final maxSec = state.heatmapCounts.values.fold<int>(
+      0,
+      (best, v) => v > best ? v : best,
+    );
+
+    Color cellColor(int seconds) {
+      if (seconds <= 0) {
+        return colorScheme.surfaceContainerHighest.withValues(alpha: 0.55);
+      }
+      final ratio = maxSec > 0 ? seconds / maxSec : 0.0;
+      if (ratio < 0.25) return AppColors.primary.withValues(alpha: 0.28);
+      if (ratio < 0.5) return AppColors.primary.withValues(alpha: 0.52);
+      if (ratio < 0.75) return AppColors.primary.withValues(alpha: 0.76);
+      return AppColors.primary;
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                '12-Week Consistency',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Less',
+                    style: TextStyle(
+                      fontSize: 10,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  for (final alpha in [0.0, 0.28, 0.52, 0.76, 1.0])
+                    Container(
+                      width: 10,
+                      height: 10,
+                      margin: const EdgeInsets.symmetric(horizontal: 1.5),
+                      decoration: BoxDecoration(
+                        color: alpha == 0.0
+                            ? colorScheme.surfaceContainerHighest
+                                .withValues(alpha: 0.55)
+                            : AppColors.primary.withValues(alpha: alpha),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  const SizedBox(width: 4),
+                  Text(
+                    'More',
+                    style: TextStyle(
+                      fontSize: 10,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: List.generate(12, (weekIdx) {
+                return Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: Column(
+                    children: List.generate(7, (dayIdx) {
+                      final offset = (11 - weekIdx) * 7 + (6 - dayIdx);
+                      final date = addCalendarDays(today, -offset);
+                      final seconds = state.heatmapCounts[date] ?? 0;
+                      return Tooltip(
+                        message:
+                            '${DateFormat('MMM d').format(date)}: ${formatStudyDuration(seconds)}',
+                        child: Container(
+                          width: 18,
+                          height: 18,
+                          margin: const EdgeInsets.only(bottom: 4),
+                          decoration: BoxDecoration(
+                            color: cellColor(seconds),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                        ),
+                      );
+                    }),
+                  ),
+                );
+              }),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildTimeBySubject(
     BuildContext context,
     AnalyticsState state,
@@ -346,6 +551,7 @@ class AnalyticsScreen extends ConsumerWidget {
 
     for (int i = 0; i < entries.length; i++) {
       final entry = entries[i];
+      final isTouched = i == _touchedPieIndex;
       final subject = subjectMap[entry.key];
       final color = subject?.displayColor ??
           AppColors.subjectColors[i % AppColors.subjectColors.length];
@@ -358,20 +564,46 @@ class AnalyticsScreen extends ConsumerWidget {
         PieChartSectionData(
           color: color,
           value: percentage,
-          title: '',
-          radius: 20,
+          title: isTouched ? '${percentage.toStringAsFixed(0)}%' : '',
+          titleStyle: const TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.bold,
+            color: Colors.white,
+          ),
+          radius: isTouched ? 28 : 20,
         ),
       );
       legendItems.add(
-        _buildSubjectLegend(
-          context,
-          color,
-          name,
-          '${percentage.toStringAsFixed(1)}%',
+        InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: () => setState(() {
+            _touchedPieIndex = _touchedPieIndex == i ? -1 : i;
+          }),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 4),
+            child: _buildSubjectLegend(
+              context,
+              color,
+              name,
+              '${percentage.toStringAsFixed(1)}%',
+              isSelected: isTouched,
+            ),
+          ),
         ),
       );
-      legendItems.add(const SizedBox(height: 10));
+      legendItems.add(const SizedBox(height: 6));
     }
+
+    final selectedEntry =
+        (_touchedPieIndex >= 0 && _touchedPieIndex < entries.length)
+            ? entries[_touchedPieIndex]
+            : null;
+    final centerPrimary = selectedEntry != null
+        ? formatStudyDuration(selectedEntry.value)
+        : formatStudyDuration(totalFromSessions);
+    final centerSecondary = selectedEntry != null
+        ? (subjectMap[selectedEntry.key]?.name ?? 'Subject')
+        : 'Total';
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -386,37 +618,60 @@ class AnalyticsScreen extends ConsumerWidget {
           Row(
             children: [
               SizedBox(
-                height: 120,
-                width: 120,
+                height: 136,
+                width: 136,
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
                     PieChart(
                       PieChartData(
+                        pieTouchData: PieTouchData(
+                          touchCallback: (event, response) {
+                            if (!event.isInterestedForInteractions ||
+                                response == null ||
+                                response.touchedSection == null) {
+                              return;
+                            }
+                            final idx =
+                                response.touchedSection!.touchedSectionIndex;
+                            setState(() {
+                              _touchedPieIndex =
+                                  (idx < 0 || idx == _touchedPieIndex)
+                                      ? -1
+                                      : idx;
+                            });
+                          },
+                        ),
                         sectionsSpace: 2,
-                        centerSpaceRadius: 40,
+                        centerSpaceRadius: 42,
                         sections: sections,
                       ),
                     ),
-                    Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          formatStudyDuration(totalFromSessions),
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            centerPrimary,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
-                        ),
-                        Text(
-                          'Total',
-                          style: TextStyle(
-                            fontSize: 10,
-                            color:
-                                Theme.of(context).colorScheme.onSurfaceVariant,
+                          Text(
+                            centerSecondary,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -439,13 +694,14 @@ class AnalyticsScreen extends ConsumerWidget {
     BuildContext context,
     Color color,
     String name,
-    String percentage,
-  ) {
+    String percentage, {
+    bool isSelected = false,
+  }) {
     return Row(
       children: [
         Container(
-          width: 8,
-          height: 8,
+          width: isSelected ? 10 : 8,
+          height: isSelected ? 10 : 8,
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
         const SizedBox(width: 8),
@@ -456,6 +712,7 @@ class AnalyticsScreen extends ConsumerWidget {
             style: TextStyle(
               color: Theme.of(context).colorScheme.onSurface,
               fontSize: 14,
+              fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
             ),
           ),
         ),
@@ -534,11 +791,76 @@ class AnalyticsScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildTopTopics(
-    BuildContext context,
-    WidgetRef ref,
-    AnalyticsState state,
-  ) {
+  Widget _buildTimeOfDaySection(BuildContext context, AnalyticsState state) {
+    final total = state.timeByTimeOfDay.values.fold<int>(0, (a, b) => a + b);
+    if (total <= 0) return const SizedBox.shrink();
+
+    final colorScheme = Theme.of(context).colorScheme;
+    const buckets = [
+      ('Morning', '5 AM – 12 PM', AppColors.warning),
+      ('Afternoon', '12 PM – 5 PM', AppColors.primary),
+      ('Evening', '5 PM – 9 PM', AppColors.info),
+      ('Night', '9 PM – 5 AM', Colors.indigo),
+    ];
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Productive Time of Day',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 16),
+          ...buckets.map((bucket) {
+            final (name, range, color) = bucket;
+            final seconds = state.timeByTimeOfDay[name] ?? 0;
+            final fraction = seconds / total;
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        '$name ($range)',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                        ),
+                      ),
+                      Text(
+                        formatStudyDuration(seconds),
+                        style: TextStyle(
+                          color: colorScheme.onSurfaceVariant,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: LinearProgressIndicator(
+                      value: fraction,
+                      minHeight: 8,
+                      backgroundColor: color.withValues(alpha: 0.16),
+                      valueColor: AlwaysStoppedAnimation<Color>(color),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTopTopics(BuildContext context, AnalyticsState state) {
     final total = state.timeByTopicId.values.fold<int>(0, (a, b) => a + b);
     if (total <= 0) return const SizedBox.shrink();
 

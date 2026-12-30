@@ -955,6 +955,20 @@ class $TopicsTable extends Topics with TableInfo<$TopicsTable, Topic> {
       'REFERENCES sections (id) ON DELETE CASCADE',
     ),
   );
+  static const VerificationMeta _parentTopicIdMeta = const VerificationMeta(
+    'parentTopicId',
+  );
+  @override
+  late final GeneratedColumn<String> parentTopicId = GeneratedColumn<String>(
+    'parent_topic_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES topics (id) ON DELETE CASCADE',
+    ),
+  );
   static const VerificationMeta _nameMeta = const VerificationMeta('name');
   @override
   late final GeneratedColumn<String> name = GeneratedColumn<String>(
@@ -1019,6 +1033,7 @@ class $TopicsTable extends Topics with TableInfo<$TopicsTable, Topic> {
   List<GeneratedColumn> get $columns => [
     id,
     sectionId,
+    parentTopicId,
     name,
     status,
     sortOrder,
@@ -1050,6 +1065,15 @@ class $TopicsTable extends Topics with TableInfo<$TopicsTable, Topic> {
       );
     } else if (isInserting) {
       context.missing(_sectionIdMeta);
+    }
+    if (data.containsKey('parent_topic_id')) {
+      context.handle(
+        _parentTopicIdMeta,
+        parentTopicId.isAcceptableOrUnknown(
+          data['parent_topic_id']!,
+          _parentTopicIdMeta,
+        ),
+      );
     }
     if (data.containsKey('name')) {
       context.handle(
@@ -1114,6 +1138,10 @@ class $TopicsTable extends Topics with TableInfo<$TopicsTable, Topic> {
         DriftSqlType.string,
         data['${effectivePrefix}section_id'],
       )!,
+      parentTopicId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}parent_topic_id'],
+      ),
       name: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}name'],
@@ -1150,6 +1178,7 @@ class $TopicsTable extends Topics with TableInfo<$TopicsTable, Topic> {
 class Topic extends DataClass implements Insertable<Topic> {
   final String id;
   final String sectionId;
+  final String? parentTopicId;
   final String name;
   final int status;
   final int sortOrder;
@@ -1159,6 +1188,7 @@ class Topic extends DataClass implements Insertable<Topic> {
   const Topic({
     required this.id,
     required this.sectionId,
+    this.parentTopicId,
     required this.name,
     required this.status,
     required this.sortOrder,
@@ -1171,6 +1201,9 @@ class Topic extends DataClass implements Insertable<Topic> {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
     map['section_id'] = Variable<String>(sectionId);
+    if (!nullToAbsent || parentTopicId != null) {
+      map['parent_topic_id'] = Variable<String>(parentTopicId);
+    }
     map['name'] = Variable<String>(name);
     map['status'] = Variable<int>(status);
     map['sort_order'] = Variable<int>(sortOrder);
@@ -1186,6 +1219,9 @@ class Topic extends DataClass implements Insertable<Topic> {
     return TopicsCompanion(
       id: Value(id),
       sectionId: Value(sectionId),
+      parentTopicId: parentTopicId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(parentTopicId),
       name: Value(name),
       status: Value(status),
       sortOrder: Value(sortOrder),
@@ -1205,6 +1241,7 @@ class Topic extends DataClass implements Insertable<Topic> {
     return Topic(
       id: serializer.fromJson<String>(json['id']),
       sectionId: serializer.fromJson<String>(json['sectionId']),
+      parentTopicId: serializer.fromJson<String?>(json['parentTopicId']),
       name: serializer.fromJson<String>(json['name']),
       status: serializer.fromJson<int>(json['status']),
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
@@ -1219,6 +1256,7 @@ class Topic extends DataClass implements Insertable<Topic> {
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
       'sectionId': serializer.toJson<String>(sectionId),
+      'parentTopicId': serializer.toJson<String?>(parentTopicId),
       'name': serializer.toJson<String>(name),
       'status': serializer.toJson<int>(status),
       'sortOrder': serializer.toJson<int>(sortOrder),
@@ -1231,6 +1269,7 @@ class Topic extends DataClass implements Insertable<Topic> {
   Topic copyWith({
     String? id,
     String? sectionId,
+    Value<String?> parentTopicId = const Value.absent(),
     String? name,
     int? status,
     int? sortOrder,
@@ -1240,6 +1279,9 @@ class Topic extends DataClass implements Insertable<Topic> {
   }) => Topic(
     id: id ?? this.id,
     sectionId: sectionId ?? this.sectionId,
+    parentTopicId: parentTopicId.present
+        ? parentTopicId.value
+        : this.parentTopicId,
     name: name ?? this.name,
     status: status ?? this.status,
     sortOrder: sortOrder ?? this.sortOrder,
@@ -1251,6 +1293,9 @@ class Topic extends DataClass implements Insertable<Topic> {
     return Topic(
       id: data.id.present ? data.id.value : this.id,
       sectionId: data.sectionId.present ? data.sectionId.value : this.sectionId,
+      parentTopicId: data.parentTopicId.present
+          ? data.parentTopicId.value
+          : this.parentTopicId,
       name: data.name.present ? data.name.value : this.name,
       status: data.status.present ? data.status.value : this.status,
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
@@ -1265,6 +1310,7 @@ class Topic extends DataClass implements Insertable<Topic> {
     return (StringBuffer('Topic(')
           ..write('id: $id, ')
           ..write('sectionId: $sectionId, ')
+          ..write('parentTopicId: $parentTopicId, ')
           ..write('name: $name, ')
           ..write('status: $status, ')
           ..write('sortOrder: $sortOrder, ')
@@ -1279,6 +1325,7 @@ class Topic extends DataClass implements Insertable<Topic> {
   int get hashCode => Object.hash(
     id,
     sectionId,
+    parentTopicId,
     name,
     status,
     sortOrder,
@@ -1292,6 +1339,7 @@ class Topic extends DataClass implements Insertable<Topic> {
       (other is Topic &&
           other.id == this.id &&
           other.sectionId == this.sectionId &&
+          other.parentTopicId == this.parentTopicId &&
           other.name == this.name &&
           other.status == this.status &&
           other.sortOrder == this.sortOrder &&
@@ -1303,6 +1351,7 @@ class Topic extends DataClass implements Insertable<Topic> {
 class TopicsCompanion extends UpdateCompanion<Topic> {
   final Value<String> id;
   final Value<String> sectionId;
+  final Value<String?> parentTopicId;
   final Value<String> name;
   final Value<int> status;
   final Value<int> sortOrder;
@@ -1313,6 +1362,7 @@ class TopicsCompanion extends UpdateCompanion<Topic> {
   const TopicsCompanion({
     this.id = const Value.absent(),
     this.sectionId = const Value.absent(),
+    this.parentTopicId = const Value.absent(),
     this.name = const Value.absent(),
     this.status = const Value.absent(),
     this.sortOrder = const Value.absent(),
@@ -1324,6 +1374,7 @@ class TopicsCompanion extends UpdateCompanion<Topic> {
   TopicsCompanion.insert({
     required String id,
     required String sectionId,
+    this.parentTopicId = const Value.absent(),
     required String name,
     required int status,
     required int sortOrder,
@@ -1341,6 +1392,7 @@ class TopicsCompanion extends UpdateCompanion<Topic> {
   static Insertable<Topic> custom({
     Expression<String>? id,
     Expression<String>? sectionId,
+    Expression<String>? parentTopicId,
     Expression<String>? name,
     Expression<int>? status,
     Expression<int>? sortOrder,
@@ -1352,6 +1404,7 @@ class TopicsCompanion extends UpdateCompanion<Topic> {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (sectionId != null) 'section_id': sectionId,
+      if (parentTopicId != null) 'parent_topic_id': parentTopicId,
       if (name != null) 'name': name,
       if (status != null) 'status': status,
       if (sortOrder != null) 'sort_order': sortOrder,
@@ -1365,6 +1418,7 @@ class TopicsCompanion extends UpdateCompanion<Topic> {
   TopicsCompanion copyWith({
     Value<String>? id,
     Value<String>? sectionId,
+    Value<String?>? parentTopicId,
     Value<String>? name,
     Value<int>? status,
     Value<int>? sortOrder,
@@ -1376,6 +1430,7 @@ class TopicsCompanion extends UpdateCompanion<Topic> {
     return TopicsCompanion(
       id: id ?? this.id,
       sectionId: sectionId ?? this.sectionId,
+      parentTopicId: parentTopicId ?? this.parentTopicId,
       name: name ?? this.name,
       status: status ?? this.status,
       sortOrder: sortOrder ?? this.sortOrder,
@@ -1394,6 +1449,9 @@ class TopicsCompanion extends UpdateCompanion<Topic> {
     }
     if (sectionId.present) {
       map['section_id'] = Variable<String>(sectionId.value);
+    }
+    if (parentTopicId.present) {
+      map['parent_topic_id'] = Variable<String>(parentTopicId.value);
     }
     if (name.present) {
       map['name'] = Variable<String>(name.value);
@@ -1424,6 +1482,7 @@ class TopicsCompanion extends UpdateCompanion<Topic> {
     return (StringBuffer('TopicsCompanion(')
           ..write('id: $id, ')
           ..write('sectionId: $sectionId, ')
+          ..write('parentTopicId: $parentTopicId, ')
           ..write('name: $name, ')
           ..write('status: $status, ')
           ..write('sortOrder: $sortOrder, ')
@@ -1546,6 +1605,30 @@ class $FlashcardsTable extends Flashcards
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _easeFactorMeta = const VerificationMeta(
+    'easeFactor',
+  );
+  @override
+  late final GeneratedColumn<double> easeFactor = GeneratedColumn<double>(
+    'ease_factor',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(2.5),
+  );
+  static const VerificationMeta _intervalDaysMeta = const VerificationMeta(
+    'intervalDays',
+  );
+  @override
+  late final GeneratedColumn<int> intervalDays = GeneratedColumn<int>(
+    'interval_days',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -1580,6 +1663,8 @@ class $FlashcardsTable extends Flashcards
     reviewCount,
     correctCount,
     incorrectCount,
+    easeFactor,
+    intervalDays,
     createdAt,
     updatedAt,
   ];
@@ -1673,6 +1758,21 @@ class $FlashcardsTable extends Flashcards
         ),
       );
     }
+    if (data.containsKey('ease_factor')) {
+      context.handle(
+        _easeFactorMeta,
+        easeFactor.isAcceptableOrUnknown(data['ease_factor']!, _easeFactorMeta),
+      );
+    }
+    if (data.containsKey('interval_days')) {
+      context.handle(
+        _intervalDaysMeta,
+        intervalDays.isAcceptableOrUnknown(
+          data['interval_days']!,
+          _intervalDaysMeta,
+        ),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -1738,6 +1838,14 @@ class $FlashcardsTable extends Flashcards
         DriftSqlType.int,
         data['${effectivePrefix}incorrect_count'],
       )!,
+      easeFactor: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}ease_factor'],
+      )!,
+      intervalDays: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}interval_days'],
+      )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -1766,6 +1874,8 @@ class Flashcard extends DataClass implements Insertable<Flashcard> {
   final int reviewCount;
   final int correctCount;
   final int incorrectCount;
+  final double easeFactor;
+  final int intervalDays;
   final DateTime createdAt;
   final DateTime updatedAt;
   const Flashcard({
@@ -1779,6 +1889,8 @@ class Flashcard extends DataClass implements Insertable<Flashcard> {
     required this.reviewCount,
     required this.correctCount,
     required this.incorrectCount,
+    required this.easeFactor,
+    required this.intervalDays,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -1797,6 +1909,8 @@ class Flashcard extends DataClass implements Insertable<Flashcard> {
     map['review_count'] = Variable<int>(reviewCount);
     map['correct_count'] = Variable<int>(correctCount);
     map['incorrect_count'] = Variable<int>(incorrectCount);
+    map['ease_factor'] = Variable<double>(easeFactor);
+    map['interval_days'] = Variable<int>(intervalDays);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
@@ -1814,6 +1928,8 @@ class Flashcard extends DataClass implements Insertable<Flashcard> {
       reviewCount: Value(reviewCount),
       correctCount: Value(correctCount),
       incorrectCount: Value(incorrectCount),
+      easeFactor: Value(easeFactor),
+      intervalDays: Value(intervalDays),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -1835,6 +1951,8 @@ class Flashcard extends DataClass implements Insertable<Flashcard> {
       reviewCount: serializer.fromJson<int>(json['reviewCount']),
       correctCount: serializer.fromJson<int>(json['correctCount']),
       incorrectCount: serializer.fromJson<int>(json['incorrectCount']),
+      easeFactor: serializer.fromJson<double>(json['easeFactor']),
+      intervalDays: serializer.fromJson<int>(json['intervalDays']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -1853,6 +1971,8 @@ class Flashcard extends DataClass implements Insertable<Flashcard> {
       'reviewCount': serializer.toJson<int>(reviewCount),
       'correctCount': serializer.toJson<int>(correctCount),
       'incorrectCount': serializer.toJson<int>(incorrectCount),
+      'easeFactor': serializer.toJson<double>(easeFactor),
+      'intervalDays': serializer.toJson<int>(intervalDays),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -1869,6 +1989,8 @@ class Flashcard extends DataClass implements Insertable<Flashcard> {
     int? reviewCount,
     int? correctCount,
     int? incorrectCount,
+    double? easeFactor,
+    int? intervalDays,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => Flashcard(
@@ -1882,6 +2004,8 @@ class Flashcard extends DataClass implements Insertable<Flashcard> {
     reviewCount: reviewCount ?? this.reviewCount,
     correctCount: correctCount ?? this.correctCount,
     incorrectCount: incorrectCount ?? this.incorrectCount,
+    easeFactor: easeFactor ?? this.easeFactor,
+    intervalDays: intervalDays ?? this.intervalDays,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -1903,6 +2027,12 @@ class Flashcard extends DataClass implements Insertable<Flashcard> {
       incorrectCount: data.incorrectCount.present
           ? data.incorrectCount.value
           : this.incorrectCount,
+      easeFactor: data.easeFactor.present
+          ? data.easeFactor.value
+          : this.easeFactor,
+      intervalDays: data.intervalDays.present
+          ? data.intervalDays.value
+          : this.intervalDays,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -1921,6 +2051,8 @@ class Flashcard extends DataClass implements Insertable<Flashcard> {
           ..write('reviewCount: $reviewCount, ')
           ..write('correctCount: $correctCount, ')
           ..write('incorrectCount: $incorrectCount, ')
+          ..write('easeFactor: $easeFactor, ')
+          ..write('intervalDays: $intervalDays, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -1939,6 +2071,8 @@ class Flashcard extends DataClass implements Insertable<Flashcard> {
     reviewCount,
     correctCount,
     incorrectCount,
+    easeFactor,
+    intervalDays,
     createdAt,
     updatedAt,
   );
@@ -1956,6 +2090,8 @@ class Flashcard extends DataClass implements Insertable<Flashcard> {
           other.reviewCount == this.reviewCount &&
           other.correctCount == this.correctCount &&
           other.incorrectCount == this.incorrectCount &&
+          other.easeFactor == this.easeFactor &&
+          other.intervalDays == this.intervalDays &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -1971,6 +2107,8 @@ class FlashcardsCompanion extends UpdateCompanion<Flashcard> {
   final Value<int> reviewCount;
   final Value<int> correctCount;
   final Value<int> incorrectCount;
+  final Value<double> easeFactor;
+  final Value<int> intervalDays;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
@@ -1985,6 +2123,8 @@ class FlashcardsCompanion extends UpdateCompanion<Flashcard> {
     this.reviewCount = const Value.absent(),
     this.correctCount = const Value.absent(),
     this.incorrectCount = const Value.absent(),
+    this.easeFactor = const Value.absent(),
+    this.intervalDays = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -2000,6 +2140,8 @@ class FlashcardsCompanion extends UpdateCompanion<Flashcard> {
     this.reviewCount = const Value.absent(),
     this.correctCount = const Value.absent(),
     this.incorrectCount = const Value.absent(),
+    this.easeFactor = const Value.absent(),
+    this.intervalDays = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
     this.rowid = const Value.absent(),
@@ -2022,6 +2164,8 @@ class FlashcardsCompanion extends UpdateCompanion<Flashcard> {
     Expression<int>? reviewCount,
     Expression<int>? correctCount,
     Expression<int>? incorrectCount,
+    Expression<double>? easeFactor,
+    Expression<int>? intervalDays,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
@@ -2037,6 +2181,8 @@ class FlashcardsCompanion extends UpdateCompanion<Flashcard> {
       if (reviewCount != null) 'review_count': reviewCount,
       if (correctCount != null) 'correct_count': correctCount,
       if (incorrectCount != null) 'incorrect_count': incorrectCount,
+      if (easeFactor != null) 'ease_factor': easeFactor,
+      if (intervalDays != null) 'interval_days': intervalDays,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
@@ -2054,6 +2200,8 @@ class FlashcardsCompanion extends UpdateCompanion<Flashcard> {
     Value<int>? reviewCount,
     Value<int>? correctCount,
     Value<int>? incorrectCount,
+    Value<double>? easeFactor,
+    Value<int>? intervalDays,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
@@ -2069,6 +2217,8 @@ class FlashcardsCompanion extends UpdateCompanion<Flashcard> {
       reviewCount: reviewCount ?? this.reviewCount,
       correctCount: correctCount ?? this.correctCount,
       incorrectCount: incorrectCount ?? this.incorrectCount,
+      easeFactor: easeFactor ?? this.easeFactor,
+      intervalDays: intervalDays ?? this.intervalDays,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
@@ -2108,6 +2258,12 @@ class FlashcardsCompanion extends UpdateCompanion<Flashcard> {
     if (incorrectCount.present) {
       map['incorrect_count'] = Variable<int>(incorrectCount.value);
     }
+    if (easeFactor.present) {
+      map['ease_factor'] = Variable<double>(easeFactor.value);
+    }
+    if (intervalDays.present) {
+      map['interval_days'] = Variable<int>(intervalDays.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -2133,6 +2289,8 @@ class FlashcardsCompanion extends UpdateCompanion<Flashcard> {
           ..write('reviewCount: $reviewCount, ')
           ..write('correctCount: $correctCount, ')
           ..write('incorrectCount: $incorrectCount, ')
+          ..write('easeFactor: $easeFactor, ')
+          ..write('intervalDays: $intervalDays, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
@@ -3904,487 +4062,6 @@ class ReviewAttemptsCompanion extends UpdateCompanion<ReviewAttempt> {
   }
 }
 
-class $DailyStudySummariesTable extends DailyStudySummaries
-    with TableInfo<$DailyStudySummariesTable, DailyStudySummary> {
-  @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  $DailyStudySummariesTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _idMeta = const VerificationMeta('id');
-  @override
-  late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _dateMeta = const VerificationMeta('date');
-  @override
-  late final GeneratedColumn<DateTime> date = GeneratedColumn<DateTime>(
-    'date',
-    aliasedName,
-    false,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _totalStudySecondsMeta = const VerificationMeta(
-    'totalStudySeconds',
-  );
-  @override
-  late final GeneratedColumn<int> totalStudySeconds = GeneratedColumn<int>(
-    'total_study_seconds',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    defaultValue: const Constant(0),
-  );
-  static const VerificationMeta _sessionsCompletedMeta = const VerificationMeta(
-    'sessionsCompleted',
-  );
-  @override
-  late final GeneratedColumn<int> sessionsCompleted = GeneratedColumn<int>(
-    'sessions_completed',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    defaultValue: const Constant(0),
-  );
-  static const VerificationMeta _topicsStudiedMeta = const VerificationMeta(
-    'topicsStudied',
-  );
-  @override
-  late final GeneratedColumn<int> topicsStudied = GeneratedColumn<int>(
-    'topics_studied',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    defaultValue: const Constant(0),
-  );
-  static const VerificationMeta _reviewsCompletedMeta = const VerificationMeta(
-    'reviewsCompleted',
-  );
-  @override
-  late final GeneratedColumn<int> reviewsCompleted = GeneratedColumn<int>(
-    'reviews_completed',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    defaultValue: const Constant(0),
-  );
-  static const VerificationMeta _flashcardsReviewedMeta =
-      const VerificationMeta('flashcardsReviewed');
-  @override
-  late final GeneratedColumn<int> flashcardsReviewed = GeneratedColumn<int>(
-    'flashcards_reviewed',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    defaultValue: const Constant(0),
-  );
-  @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    date,
-    totalStudySeconds,
-    sessionsCompleted,
-    topicsStudied,
-    reviewsCompleted,
-    flashcardsReviewed,
-  ];
-  @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
-  static const String $name = 'daily_study_summaries';
-  @override
-  VerificationContext validateIntegrity(
-    Insertable<DailyStudySummary> instance, {
-    bool isInserting = false,
-  }) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('id')) {
-      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
-    } else if (isInserting) {
-      context.missing(_idMeta);
-    }
-    if (data.containsKey('date')) {
-      context.handle(
-        _dateMeta,
-        date.isAcceptableOrUnknown(data['date']!, _dateMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_dateMeta);
-    }
-    if (data.containsKey('total_study_seconds')) {
-      context.handle(
-        _totalStudySecondsMeta,
-        totalStudySeconds.isAcceptableOrUnknown(
-          data['total_study_seconds']!,
-          _totalStudySecondsMeta,
-        ),
-      );
-    }
-    if (data.containsKey('sessions_completed')) {
-      context.handle(
-        _sessionsCompletedMeta,
-        sessionsCompleted.isAcceptableOrUnknown(
-          data['sessions_completed']!,
-          _sessionsCompletedMeta,
-        ),
-      );
-    }
-    if (data.containsKey('topics_studied')) {
-      context.handle(
-        _topicsStudiedMeta,
-        topicsStudied.isAcceptableOrUnknown(
-          data['topics_studied']!,
-          _topicsStudiedMeta,
-        ),
-      );
-    }
-    if (data.containsKey('reviews_completed')) {
-      context.handle(
-        _reviewsCompletedMeta,
-        reviewsCompleted.isAcceptableOrUnknown(
-          data['reviews_completed']!,
-          _reviewsCompletedMeta,
-        ),
-      );
-    }
-    if (data.containsKey('flashcards_reviewed')) {
-      context.handle(
-        _flashcardsReviewedMeta,
-        flashcardsReviewed.isAcceptableOrUnknown(
-          data['flashcards_reviewed']!,
-          _flashcardsReviewedMeta,
-        ),
-      );
-    }
-    return context;
-  }
-
-  @override
-  Set<GeneratedColumn> get $primaryKey => {id};
-  @override
-  List<Set<GeneratedColumn>> get uniqueKeys => [
-    {date},
-  ];
-  @override
-  DailyStudySummary map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return DailyStudySummary(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      date: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}date'],
-      )!,
-      totalStudySeconds: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}total_study_seconds'],
-      )!,
-      sessionsCompleted: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}sessions_completed'],
-      )!,
-      topicsStudied: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}topics_studied'],
-      )!,
-      reviewsCompleted: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}reviews_completed'],
-      )!,
-      flashcardsReviewed: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}flashcards_reviewed'],
-      )!,
-    );
-  }
-
-  @override
-  $DailyStudySummariesTable createAlias(String alias) {
-    return $DailyStudySummariesTable(attachedDatabase, alias);
-  }
-}
-
-class DailyStudySummary extends DataClass
-    implements Insertable<DailyStudySummary> {
-  final String id;
-  final DateTime date;
-  final int totalStudySeconds;
-  final int sessionsCompleted;
-  final int topicsStudied;
-  final int reviewsCompleted;
-  final int flashcardsReviewed;
-  const DailyStudySummary({
-    required this.id,
-    required this.date,
-    required this.totalStudySeconds,
-    required this.sessionsCompleted,
-    required this.topicsStudied,
-    required this.reviewsCompleted,
-    required this.flashcardsReviewed,
-  });
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    map['id'] = Variable<String>(id);
-    map['date'] = Variable<DateTime>(date);
-    map['total_study_seconds'] = Variable<int>(totalStudySeconds);
-    map['sessions_completed'] = Variable<int>(sessionsCompleted);
-    map['topics_studied'] = Variable<int>(topicsStudied);
-    map['reviews_completed'] = Variable<int>(reviewsCompleted);
-    map['flashcards_reviewed'] = Variable<int>(flashcardsReviewed);
-    return map;
-  }
-
-  DailyStudySummariesCompanion toCompanion(bool nullToAbsent) {
-    return DailyStudySummariesCompanion(
-      id: Value(id),
-      date: Value(date),
-      totalStudySeconds: Value(totalStudySeconds),
-      sessionsCompleted: Value(sessionsCompleted),
-      topicsStudied: Value(topicsStudied),
-      reviewsCompleted: Value(reviewsCompleted),
-      flashcardsReviewed: Value(flashcardsReviewed),
-    );
-  }
-
-  factory DailyStudySummary.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return DailyStudySummary(
-      id: serializer.fromJson<String>(json['id']),
-      date: serializer.fromJson<DateTime>(json['date']),
-      totalStudySeconds: serializer.fromJson<int>(json['totalStudySeconds']),
-      sessionsCompleted: serializer.fromJson<int>(json['sessionsCompleted']),
-      topicsStudied: serializer.fromJson<int>(json['topicsStudied']),
-      reviewsCompleted: serializer.fromJson<int>(json['reviewsCompleted']),
-      flashcardsReviewed: serializer.fromJson<int>(json['flashcardsReviewed']),
-    );
-  }
-  @override
-  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return <String, dynamic>{
-      'id': serializer.toJson<String>(id),
-      'date': serializer.toJson<DateTime>(date),
-      'totalStudySeconds': serializer.toJson<int>(totalStudySeconds),
-      'sessionsCompleted': serializer.toJson<int>(sessionsCompleted),
-      'topicsStudied': serializer.toJson<int>(topicsStudied),
-      'reviewsCompleted': serializer.toJson<int>(reviewsCompleted),
-      'flashcardsReviewed': serializer.toJson<int>(flashcardsReviewed),
-    };
-  }
-
-  DailyStudySummary copyWith({
-    String? id,
-    DateTime? date,
-    int? totalStudySeconds,
-    int? sessionsCompleted,
-    int? topicsStudied,
-    int? reviewsCompleted,
-    int? flashcardsReviewed,
-  }) => DailyStudySummary(
-    id: id ?? this.id,
-    date: date ?? this.date,
-    totalStudySeconds: totalStudySeconds ?? this.totalStudySeconds,
-    sessionsCompleted: sessionsCompleted ?? this.sessionsCompleted,
-    topicsStudied: topicsStudied ?? this.topicsStudied,
-    reviewsCompleted: reviewsCompleted ?? this.reviewsCompleted,
-    flashcardsReviewed: flashcardsReviewed ?? this.flashcardsReviewed,
-  );
-  DailyStudySummary copyWithCompanion(DailyStudySummariesCompanion data) {
-    return DailyStudySummary(
-      id: data.id.present ? data.id.value : this.id,
-      date: data.date.present ? data.date.value : this.date,
-      totalStudySeconds: data.totalStudySeconds.present
-          ? data.totalStudySeconds.value
-          : this.totalStudySeconds,
-      sessionsCompleted: data.sessionsCompleted.present
-          ? data.sessionsCompleted.value
-          : this.sessionsCompleted,
-      topicsStudied: data.topicsStudied.present
-          ? data.topicsStudied.value
-          : this.topicsStudied,
-      reviewsCompleted: data.reviewsCompleted.present
-          ? data.reviewsCompleted.value
-          : this.reviewsCompleted,
-      flashcardsReviewed: data.flashcardsReviewed.present
-          ? data.flashcardsReviewed.value
-          : this.flashcardsReviewed,
-    );
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('DailyStudySummary(')
-          ..write('id: $id, ')
-          ..write('date: $date, ')
-          ..write('totalStudySeconds: $totalStudySeconds, ')
-          ..write('sessionsCompleted: $sessionsCompleted, ')
-          ..write('topicsStudied: $topicsStudied, ')
-          ..write('reviewsCompleted: $reviewsCompleted, ')
-          ..write('flashcardsReviewed: $flashcardsReviewed')
-          ..write(')'))
-        .toString();
-  }
-
-  @override
-  int get hashCode => Object.hash(
-    id,
-    date,
-    totalStudySeconds,
-    sessionsCompleted,
-    topicsStudied,
-    reviewsCompleted,
-    flashcardsReviewed,
-  );
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is DailyStudySummary &&
-          other.id == this.id &&
-          other.date == this.date &&
-          other.totalStudySeconds == this.totalStudySeconds &&
-          other.sessionsCompleted == this.sessionsCompleted &&
-          other.topicsStudied == this.topicsStudied &&
-          other.reviewsCompleted == this.reviewsCompleted &&
-          other.flashcardsReviewed == this.flashcardsReviewed);
-}
-
-class DailyStudySummariesCompanion extends UpdateCompanion<DailyStudySummary> {
-  final Value<String> id;
-  final Value<DateTime> date;
-  final Value<int> totalStudySeconds;
-  final Value<int> sessionsCompleted;
-  final Value<int> topicsStudied;
-  final Value<int> reviewsCompleted;
-  final Value<int> flashcardsReviewed;
-  final Value<int> rowid;
-  const DailyStudySummariesCompanion({
-    this.id = const Value.absent(),
-    this.date = const Value.absent(),
-    this.totalStudySeconds = const Value.absent(),
-    this.sessionsCompleted = const Value.absent(),
-    this.topicsStudied = const Value.absent(),
-    this.reviewsCompleted = const Value.absent(),
-    this.flashcardsReviewed = const Value.absent(),
-    this.rowid = const Value.absent(),
-  });
-  DailyStudySummariesCompanion.insert({
-    required String id,
-    required DateTime date,
-    this.totalStudySeconds = const Value.absent(),
-    this.sessionsCompleted = const Value.absent(),
-    this.topicsStudied = const Value.absent(),
-    this.reviewsCompleted = const Value.absent(),
-    this.flashcardsReviewed = const Value.absent(),
-    this.rowid = const Value.absent(),
-  }) : id = Value(id),
-       date = Value(date);
-  static Insertable<DailyStudySummary> custom({
-    Expression<String>? id,
-    Expression<DateTime>? date,
-    Expression<int>? totalStudySeconds,
-    Expression<int>? sessionsCompleted,
-    Expression<int>? topicsStudied,
-    Expression<int>? reviewsCompleted,
-    Expression<int>? flashcardsReviewed,
-    Expression<int>? rowid,
-  }) {
-    return RawValuesInsertable({
-      if (id != null) 'id': id,
-      if (date != null) 'date': date,
-      if (totalStudySeconds != null) 'total_study_seconds': totalStudySeconds,
-      if (sessionsCompleted != null) 'sessions_completed': sessionsCompleted,
-      if (topicsStudied != null) 'topics_studied': topicsStudied,
-      if (reviewsCompleted != null) 'reviews_completed': reviewsCompleted,
-      if (flashcardsReviewed != null) 'flashcards_reviewed': flashcardsReviewed,
-      if (rowid != null) 'rowid': rowid,
-    });
-  }
-
-  DailyStudySummariesCompanion copyWith({
-    Value<String>? id,
-    Value<DateTime>? date,
-    Value<int>? totalStudySeconds,
-    Value<int>? sessionsCompleted,
-    Value<int>? topicsStudied,
-    Value<int>? reviewsCompleted,
-    Value<int>? flashcardsReviewed,
-    Value<int>? rowid,
-  }) {
-    return DailyStudySummariesCompanion(
-      id: id ?? this.id,
-      date: date ?? this.date,
-      totalStudySeconds: totalStudySeconds ?? this.totalStudySeconds,
-      sessionsCompleted: sessionsCompleted ?? this.sessionsCompleted,
-      topicsStudied: topicsStudied ?? this.topicsStudied,
-      reviewsCompleted: reviewsCompleted ?? this.reviewsCompleted,
-      flashcardsReviewed: flashcardsReviewed ?? this.flashcardsReviewed,
-      rowid: rowid ?? this.rowid,
-    );
-  }
-
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    if (id.present) {
-      map['id'] = Variable<String>(id.value);
-    }
-    if (date.present) {
-      map['date'] = Variable<DateTime>(date.value);
-    }
-    if (totalStudySeconds.present) {
-      map['total_study_seconds'] = Variable<int>(totalStudySeconds.value);
-    }
-    if (sessionsCompleted.present) {
-      map['sessions_completed'] = Variable<int>(sessionsCompleted.value);
-    }
-    if (topicsStudied.present) {
-      map['topics_studied'] = Variable<int>(topicsStudied.value);
-    }
-    if (reviewsCompleted.present) {
-      map['reviews_completed'] = Variable<int>(reviewsCompleted.value);
-    }
-    if (flashcardsReviewed.present) {
-      map['flashcards_reviewed'] = Variable<int>(flashcardsReviewed.value);
-    }
-    if (rowid.present) {
-      map['rowid'] = Variable<int>(rowid.value);
-    }
-    return map;
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('DailyStudySummariesCompanion(')
-          ..write('id: $id, ')
-          ..write('date: $date, ')
-          ..write('totalStudySeconds: $totalStudySeconds, ')
-          ..write('sessionsCompleted: $sessionsCompleted, ')
-          ..write('topicsStudied: $topicsStudied, ')
-          ..write('reviewsCompleted: $reviewsCompleted, ')
-          ..write('flashcardsReviewed: $flashcardsReviewed, ')
-          ..write('rowid: $rowid')
-          ..write(')'))
-        .toString();
-  }
-}
-
 class $AppNotificationsTable extends AppNotifications
     with TableInfo<$AppNotificationsTable, AppNotification> {
   @override
@@ -4916,6 +4593,17 @@ class $StudyMaterialsTable extends StudyMaterials
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _lastPageMeta = const VerificationMeta(
+    'lastPage',
+  );
+  @override
+  late final GeneratedColumn<int> lastPage = GeneratedColumn<int>(
+    'last_page',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -4947,6 +4635,7 @@ class $StudyMaterialsTable extends StudyMaterials
     uri,
     fileSizeBytes,
     fileExtension,
+    lastPage,
     createdAt,
     updatedAt,
   ];
@@ -5017,6 +4706,12 @@ class $StudyMaterialsTable extends StudyMaterials
         ),
       );
     }
+    if (data.containsKey('last_page')) {
+      context.handle(
+        _lastPageMeta,
+        lastPage.isAcceptableOrUnknown(data['last_page']!, _lastPageMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -5070,6 +4765,10 @@ class $StudyMaterialsTable extends StudyMaterials
         DriftSqlType.string,
         data['${effectivePrefix}file_extension'],
       ),
+      lastPage: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}last_page'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -5095,6 +4794,7 @@ class StudyMaterial extends DataClass implements Insertable<StudyMaterial> {
   final String uri;
   final int? fileSizeBytes;
   final String? fileExtension;
+  final int? lastPage;
   final DateTime createdAt;
   final DateTime updatedAt;
   const StudyMaterial({
@@ -5105,6 +4805,7 @@ class StudyMaterial extends DataClass implements Insertable<StudyMaterial> {
     required this.uri,
     this.fileSizeBytes,
     this.fileExtension,
+    this.lastPage,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -5121,6 +4822,9 @@ class StudyMaterial extends DataClass implements Insertable<StudyMaterial> {
     }
     if (!nullToAbsent || fileExtension != null) {
       map['file_extension'] = Variable<String>(fileExtension);
+    }
+    if (!nullToAbsent || lastPage != null) {
+      map['last_page'] = Variable<int>(lastPage);
     }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
@@ -5140,6 +4844,9 @@ class StudyMaterial extends DataClass implements Insertable<StudyMaterial> {
       fileExtension: fileExtension == null && nullToAbsent
           ? const Value.absent()
           : Value(fileExtension),
+      lastPage: lastPage == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastPage),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -5158,6 +4865,7 @@ class StudyMaterial extends DataClass implements Insertable<StudyMaterial> {
       uri: serializer.fromJson<String>(json['uri']),
       fileSizeBytes: serializer.fromJson<int?>(json['fileSizeBytes']),
       fileExtension: serializer.fromJson<String?>(json['fileExtension']),
+      lastPage: serializer.fromJson<int?>(json['lastPage']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -5173,6 +4881,7 @@ class StudyMaterial extends DataClass implements Insertable<StudyMaterial> {
       'uri': serializer.toJson<String>(uri),
       'fileSizeBytes': serializer.toJson<int?>(fileSizeBytes),
       'fileExtension': serializer.toJson<String?>(fileExtension),
+      'lastPage': serializer.toJson<int?>(lastPage),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -5186,6 +4895,7 @@ class StudyMaterial extends DataClass implements Insertable<StudyMaterial> {
     String? uri,
     Value<int?> fileSizeBytes = const Value.absent(),
     Value<String?> fileExtension = const Value.absent(),
+    Value<int?> lastPage = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => StudyMaterial(
@@ -5200,6 +4910,7 @@ class StudyMaterial extends DataClass implements Insertable<StudyMaterial> {
     fileExtension: fileExtension.present
         ? fileExtension.value
         : this.fileExtension,
+    lastPage: lastPage.present ? lastPage.value : this.lastPage,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -5216,6 +4927,7 @@ class StudyMaterial extends DataClass implements Insertable<StudyMaterial> {
       fileExtension: data.fileExtension.present
           ? data.fileExtension.value
           : this.fileExtension,
+      lastPage: data.lastPage.present ? data.lastPage.value : this.lastPage,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -5231,6 +4943,7 @@ class StudyMaterial extends DataClass implements Insertable<StudyMaterial> {
           ..write('uri: $uri, ')
           ..write('fileSizeBytes: $fileSizeBytes, ')
           ..write('fileExtension: $fileExtension, ')
+          ..write('lastPage: $lastPage, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -5246,6 +4959,7 @@ class StudyMaterial extends DataClass implements Insertable<StudyMaterial> {
     uri,
     fileSizeBytes,
     fileExtension,
+    lastPage,
     createdAt,
     updatedAt,
   );
@@ -5260,6 +4974,7 @@ class StudyMaterial extends DataClass implements Insertable<StudyMaterial> {
           other.uri == this.uri &&
           other.fileSizeBytes == this.fileSizeBytes &&
           other.fileExtension == this.fileExtension &&
+          other.lastPage == this.lastPage &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -5272,6 +4987,7 @@ class StudyMaterialsCompanion extends UpdateCompanion<StudyMaterial> {
   final Value<String> uri;
   final Value<int?> fileSizeBytes;
   final Value<String?> fileExtension;
+  final Value<int?> lastPage;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
@@ -5283,6 +4999,7 @@ class StudyMaterialsCompanion extends UpdateCompanion<StudyMaterial> {
     this.uri = const Value.absent(),
     this.fileSizeBytes = const Value.absent(),
     this.fileExtension = const Value.absent(),
+    this.lastPage = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -5295,6 +5012,7 @@ class StudyMaterialsCompanion extends UpdateCompanion<StudyMaterial> {
     required String uri,
     this.fileSizeBytes = const Value.absent(),
     this.fileExtension = const Value.absent(),
+    this.lastPage = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
     this.rowid = const Value.absent(),
@@ -5313,6 +5031,7 @@ class StudyMaterialsCompanion extends UpdateCompanion<StudyMaterial> {
     Expression<String>? uri,
     Expression<int>? fileSizeBytes,
     Expression<String>? fileExtension,
+    Expression<int>? lastPage,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
@@ -5325,6 +5044,7 @@ class StudyMaterialsCompanion extends UpdateCompanion<StudyMaterial> {
       if (uri != null) 'uri': uri,
       if (fileSizeBytes != null) 'file_size_bytes': fileSizeBytes,
       if (fileExtension != null) 'file_extension': fileExtension,
+      if (lastPage != null) 'last_page': lastPage,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
@@ -5339,6 +5059,7 @@ class StudyMaterialsCompanion extends UpdateCompanion<StudyMaterial> {
     Value<String>? uri,
     Value<int?>? fileSizeBytes,
     Value<String?>? fileExtension,
+    Value<int?>? lastPage,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
@@ -5351,6 +5072,7 @@ class StudyMaterialsCompanion extends UpdateCompanion<StudyMaterial> {
       uri: uri ?? this.uri,
       fileSizeBytes: fileSizeBytes ?? this.fileSizeBytes,
       fileExtension: fileExtension ?? this.fileExtension,
+      lastPage: lastPage ?? this.lastPage,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
@@ -5381,6 +5103,9 @@ class StudyMaterialsCompanion extends UpdateCompanion<StudyMaterial> {
     if (fileExtension.present) {
       map['file_extension'] = Variable<String>(fileExtension.value);
     }
+    if (lastPage.present) {
+      map['last_page'] = Variable<int>(lastPage.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -5403,6 +5128,7 @@ class StudyMaterialsCompanion extends UpdateCompanion<StudyMaterial> {
           ..write('uri: $uri, ')
           ..write('fileSizeBytes: $fileSizeBytes, ')
           ..write('fileExtension: $fileExtension, ')
+          ..write('lastPage: $lastPage, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
@@ -5423,8 +5149,6 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     this,
   );
   late final $ReviewAttemptsTable reviewAttempts = $ReviewAttemptsTable(this);
-  late final $DailyStudySummariesTable dailyStudySummaries =
-      $DailyStudySummariesTable(this);
   late final $AppNotificationsTable appNotifications = $AppNotificationsTable(
     this,
   );
@@ -5441,7 +5165,6 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     studySessions,
     reviewSchedules,
     reviewAttempts,
-    dailyStudySummaries,
     appNotifications,
     studyMaterials,
   ];
@@ -5457,6 +5180,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     WritePropagation(
       on: TableUpdateQuery.onTableName(
         'sections',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('topics', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'topics',
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('topics', kind: UpdateKind.delete)],
@@ -6514,6 +6244,7 @@ typedef $$TopicsTableCreateCompanionBuilder =
     TopicsCompanion Function({
       required String id,
       required String sectionId,
+      Value<String?> parentTopicId,
       required String name,
       required int status,
       required int sortOrder,
@@ -6526,6 +6257,7 @@ typedef $$TopicsTableUpdateCompanionBuilder =
     TopicsCompanion Function({
       Value<String> id,
       Value<String> sectionId,
+      Value<String?> parentTopicId,
       Value<String> name,
       Value<int> status,
       Value<int> sortOrder,
@@ -6550,6 +6282,23 @@ final class $$TopicsTableReferences
       $_db.sections,
     ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_sectionIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $TopicsTable _parentTopicIdTable(_$AppDatabase db) =>
+      db.topics.createAlias('topics__parent_topic_id__topics__id');
+
+  $$TopicsTableProcessedTableManager? get parentTopicId {
+    final $_column = $_itemColumn<String>('parent_topic_id');
+    if ($_column == null) return null;
+    final manager = $$TopicsTableTableManager(
+      $_db,
+      $_db.topics,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_parentTopicIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -6707,6 +6456,29 @@ class $$TopicsTableFilterComposer
           }) => $$SectionsTableFilterComposer(
             $db: $db,
             $table: $db.sections,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$TopicsTableFilterComposer get parentTopicId {
+    final $$TopicsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.parentTopicId,
+      referencedTable: $db.topics,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TopicsTableFilterComposer(
+            $db: $db,
+            $table: $db.topics,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -6908,6 +6680,29 @@ class $$TopicsTableOrderingComposer
     );
     return composer;
   }
+
+  $$TopicsTableOrderingComposer get parentTopicId {
+    final $$TopicsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.parentTopicId,
+      referencedTable: $db.topics,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TopicsTableOrderingComposer(
+            $db: $db,
+            $table: $db.topics,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$TopicsTableAnnotationComposer
@@ -6954,6 +6749,29 @@ class $$TopicsTableAnnotationComposer
           }) => $$SectionsTableAnnotationComposer(
             $db: $db,
             $table: $db.sections,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$TopicsTableAnnotationComposer get parentTopicId {
+    final $$TopicsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.parentTopicId,
+      referencedTable: $db.topics,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TopicsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.topics,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -7104,6 +6922,7 @@ class $$TopicsTableTableManager
           Topic,
           PrefetchHooks Function({
             bool sectionId,
+            bool parentTopicId,
             bool flashcardsRefs,
             bool studySessionsRefs,
             bool reviewSchedulesRefs,
@@ -7126,6 +6945,7 @@ class $$TopicsTableTableManager
               ({
                 Value<String> id = const Value.absent(),
                 Value<String> sectionId = const Value.absent(),
+                Value<String?> parentTopicId = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<int> status = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
@@ -7136,6 +6956,7 @@ class $$TopicsTableTableManager
               }) => TopicsCompanion(
                 id: id,
                 sectionId: sectionId,
+                parentTopicId: parentTopicId,
                 name: name,
                 status: status,
                 sortOrder: sortOrder,
@@ -7148,6 +6969,7 @@ class $$TopicsTableTableManager
               ({
                 required String id,
                 required String sectionId,
+                Value<String?> parentTopicId = const Value.absent(),
                 required String name,
                 required int status,
                 required int sortOrder,
@@ -7158,6 +6980,7 @@ class $$TopicsTableTableManager
               }) => TopicsCompanion.insert(
                 id: id,
                 sectionId: sectionId,
+                parentTopicId: parentTopicId,
                 name: name,
                 status: status,
                 sortOrder: sortOrder,
@@ -7175,6 +6998,7 @@ class $$TopicsTableTableManager
           prefetchHooksCallback:
               ({
                 sectionId = false,
+                parentTopicId = false,
                 flashcardsRefs = false,
                 studySessionsRefs = false,
                 reviewSchedulesRefs = false,
@@ -7215,6 +7039,19 @@ class $$TopicsTableTableManager
                                         ._sectionIdTable(db),
                                     referencedColumn: $$TopicsTableReferences
                                         ._sectionIdTable(db)
+                                        .id,
+                                  )
+                                  as T;
+                        }
+                        if (parentTopicId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.parentTopicId,
+                                    referencedTable: $$TopicsTableReferences
+                                        ._parentTopicIdTable(db),
+                                    referencedColumn: $$TopicsTableReferences
+                                        ._parentTopicIdTable(db)
                                         .id,
                                   )
                                   as T;
@@ -7351,6 +7188,7 @@ typedef $$TopicsTableProcessedTableManager =
       Topic,
       PrefetchHooks Function({
         bool sectionId,
+        bool parentTopicId,
         bool flashcardsRefs,
         bool studySessionsRefs,
         bool reviewSchedulesRefs,
@@ -7370,6 +7208,8 @@ typedef $$FlashcardsTableCreateCompanionBuilder =
       Value<int> reviewCount,
       Value<int> correctCount,
       Value<int> incorrectCount,
+      Value<double> easeFactor,
+      Value<int> intervalDays,
       required DateTime createdAt,
       required DateTime updatedAt,
       Value<int> rowid,
@@ -7386,6 +7226,8 @@ typedef $$FlashcardsTableUpdateCompanionBuilder =
       Value<int> reviewCount,
       Value<int> correctCount,
       Value<int> incorrectCount,
+      Value<double> easeFactor,
+      Value<int> intervalDays,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<int> rowid,
@@ -7464,6 +7306,16 @@ class $$FlashcardsTableFilterComposer
 
   ColumnFilters<int> get incorrectCount => $composableBuilder(
     column: $table.incorrectCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get easeFactor => $composableBuilder(
+    column: $table.easeFactor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get intervalDays => $composableBuilder(
+    column: $table.intervalDays,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7555,6 +7407,16 @@ class $$FlashcardsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<double> get easeFactor => $composableBuilder(
+    column: $table.easeFactor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get intervalDays => $composableBuilder(
+    column: $table.intervalDays,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -7631,6 +7493,16 @@ class $$FlashcardsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<double> get easeFactor => $composableBuilder(
+    column: $table.easeFactor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get intervalDays => $composableBuilder(
+    column: $table.intervalDays,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
@@ -7699,6 +7571,8 @@ class $$FlashcardsTableTableManager
                 Value<int> reviewCount = const Value.absent(),
                 Value<int> correctCount = const Value.absent(),
                 Value<int> incorrectCount = const Value.absent(),
+                Value<double> easeFactor = const Value.absent(),
+                Value<int> intervalDays = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -7713,6 +7587,8 @@ class $$FlashcardsTableTableManager
                 reviewCount: reviewCount,
                 correctCount: correctCount,
                 incorrectCount: incorrectCount,
+                easeFactor: easeFactor,
+                intervalDays: intervalDays,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -7729,6 +7605,8 @@ class $$FlashcardsTableTableManager
                 Value<int> reviewCount = const Value.absent(),
                 Value<int> correctCount = const Value.absent(),
                 Value<int> incorrectCount = const Value.absent(),
+                Value<double> easeFactor = const Value.absent(),
+                Value<int> intervalDays = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
                 Value<int> rowid = const Value.absent(),
@@ -7743,6 +7621,8 @@ class $$FlashcardsTableTableManager
                 reviewCount: reviewCount,
                 correctCount: correctCount,
                 incorrectCount: incorrectCount,
+                easeFactor: easeFactor,
+                intervalDays: intervalDays,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -9391,270 +9271,6 @@ typedef $$ReviewAttemptsTableProcessedTableManager =
       ReviewAttempt,
       PrefetchHooks Function({bool reviewScheduleId, bool topicId})
     >;
-typedef $$DailyStudySummariesTableCreateCompanionBuilder =
-    DailyStudySummariesCompanion Function({
-      required String id,
-      required DateTime date,
-      Value<int> totalStudySeconds,
-      Value<int> sessionsCompleted,
-      Value<int> topicsStudied,
-      Value<int> reviewsCompleted,
-      Value<int> flashcardsReviewed,
-      Value<int> rowid,
-    });
-typedef $$DailyStudySummariesTableUpdateCompanionBuilder =
-    DailyStudySummariesCompanion Function({
-      Value<String> id,
-      Value<DateTime> date,
-      Value<int> totalStudySeconds,
-      Value<int> sessionsCompleted,
-      Value<int> topicsStudied,
-      Value<int> reviewsCompleted,
-      Value<int> flashcardsReviewed,
-      Value<int> rowid,
-    });
-
-class $$DailyStudySummariesTableFilterComposer
-    extends Composer<_$AppDatabase, $DailyStudySummariesTable> {
-  $$DailyStudySummariesTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<DateTime> get date => $composableBuilder(
-    column: $table.date,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get totalStudySeconds => $composableBuilder(
-    column: $table.totalStudySeconds,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get sessionsCompleted => $composableBuilder(
-    column: $table.sessionsCompleted,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get topicsStudied => $composableBuilder(
-    column: $table.topicsStudied,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get reviewsCompleted => $composableBuilder(
-    column: $table.reviewsCompleted,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get flashcardsReviewed => $composableBuilder(
-    column: $table.flashcardsReviewed,
-    builder: (column) => ColumnFilters(column),
-  );
-}
-
-class $$DailyStudySummariesTableOrderingComposer
-    extends Composer<_$AppDatabase, $DailyStudySummariesTable> {
-  $$DailyStudySummariesTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<DateTime> get date => $composableBuilder(
-    column: $table.date,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get totalStudySeconds => $composableBuilder(
-    column: $table.totalStudySeconds,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get sessionsCompleted => $composableBuilder(
-    column: $table.sessionsCompleted,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get topicsStudied => $composableBuilder(
-    column: $table.topicsStudied,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get reviewsCompleted => $composableBuilder(
-    column: $table.reviewsCompleted,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get flashcardsReviewed => $composableBuilder(
-    column: $table.flashcardsReviewed,
-    builder: (column) => ColumnOrderings(column),
-  );
-}
-
-class $$DailyStudySummariesTableAnnotationComposer
-    extends Composer<_$AppDatabase, $DailyStudySummariesTable> {
-  $$DailyStudySummariesTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get date =>
-      $composableBuilder(column: $table.date, builder: (column) => column);
-
-  GeneratedColumn<int> get totalStudySeconds => $composableBuilder(
-    column: $table.totalStudySeconds,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<int> get sessionsCompleted => $composableBuilder(
-    column: $table.sessionsCompleted,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<int> get topicsStudied => $composableBuilder(
-    column: $table.topicsStudied,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<int> get reviewsCompleted => $composableBuilder(
-    column: $table.reviewsCompleted,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<int> get flashcardsReviewed => $composableBuilder(
-    column: $table.flashcardsReviewed,
-    builder: (column) => column,
-  );
-}
-
-class $$DailyStudySummariesTableTableManager
-    extends
-        RootTableManager<
-          _$AppDatabase,
-          $DailyStudySummariesTable,
-          DailyStudySummary,
-          $$DailyStudySummariesTableFilterComposer,
-          $$DailyStudySummariesTableOrderingComposer,
-          $$DailyStudySummariesTableAnnotationComposer,
-          $$DailyStudySummariesTableCreateCompanionBuilder,
-          $$DailyStudySummariesTableUpdateCompanionBuilder,
-          (
-            DailyStudySummary,
-            BaseReferences<
-              _$AppDatabase,
-              $DailyStudySummariesTable,
-              DailyStudySummary
-            >,
-          ),
-          DailyStudySummary,
-          PrefetchHooks Function()
-        > {
-  $$DailyStudySummariesTableTableManager(
-    _$AppDatabase db,
-    $DailyStudySummariesTable table,
-  ) : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $$DailyStudySummariesTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$DailyStudySummariesTableOrderingComposer(
-                $db: db,
-                $table: table,
-              ),
-          createComputedFieldComposer: () =>
-              $$DailyStudySummariesTableAnnotationComposer(
-                $db: db,
-                $table: table,
-              ),
-          updateCompanionCallback:
-              ({
-                Value<String> id = const Value.absent(),
-                Value<DateTime> date = const Value.absent(),
-                Value<int> totalStudySeconds = const Value.absent(),
-                Value<int> sessionsCompleted = const Value.absent(),
-                Value<int> topicsStudied = const Value.absent(),
-                Value<int> reviewsCompleted = const Value.absent(),
-                Value<int> flashcardsReviewed = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => DailyStudySummariesCompanion(
-                id: id,
-                date: date,
-                totalStudySeconds: totalStudySeconds,
-                sessionsCompleted: sessionsCompleted,
-                topicsStudied: topicsStudied,
-                reviewsCompleted: reviewsCompleted,
-                flashcardsReviewed: flashcardsReviewed,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String id,
-                required DateTime date,
-                Value<int> totalStudySeconds = const Value.absent(),
-                Value<int> sessionsCompleted = const Value.absent(),
-                Value<int> topicsStudied = const Value.absent(),
-                Value<int> reviewsCompleted = const Value.absent(),
-                Value<int> flashcardsReviewed = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => DailyStudySummariesCompanion.insert(
-                id: id,
-                date: date,
-                totalStudySeconds: totalStudySeconds,
-                sessionsCompleted: sessionsCompleted,
-                topicsStudied: topicsStudied,
-                reviewsCompleted: reviewsCompleted,
-                flashcardsReviewed: flashcardsReviewed,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
-              .toList(),
-          prefetchHooksCallback: null,
-        ),
-      );
-}
-
-typedef $$DailyStudySummariesTableProcessedTableManager =
-    ProcessedTableManager<
-      _$AppDatabase,
-      $DailyStudySummariesTable,
-      DailyStudySummary,
-      $$DailyStudySummariesTableFilterComposer,
-      $$DailyStudySummariesTableOrderingComposer,
-      $$DailyStudySummariesTableAnnotationComposer,
-      $$DailyStudySummariesTableCreateCompanionBuilder,
-      $$DailyStudySummariesTableUpdateCompanionBuilder,
-      (
-        DailyStudySummary,
-        BaseReferences<
-          _$AppDatabase,
-          $DailyStudySummariesTable,
-          DailyStudySummary
-        >,
-      ),
-      DailyStudySummary,
-      PrefetchHooks Function()
-    >;
 typedef $$AppNotificationsTableCreateCompanionBuilder =
     AppNotificationsCompanion Function({
       required String id,
@@ -9908,6 +9524,7 @@ typedef $$StudyMaterialsTableCreateCompanionBuilder =
       required String uri,
       Value<int?> fileSizeBytes,
       Value<String?> fileExtension,
+      Value<int?> lastPage,
       required DateTime createdAt,
       required DateTime updatedAt,
       Value<int> rowid,
@@ -9921,6 +9538,7 @@ typedef $$StudyMaterialsTableUpdateCompanionBuilder =
       Value<String> uri,
       Value<int?> fileSizeBytes,
       Value<String?> fileExtension,
+      Value<int?> lastPage,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<int> rowid,
@@ -9988,6 +9606,11 @@ class $$StudyMaterialsTableFilterComposer
 
   ColumnFilters<String> get fileExtension => $composableBuilder(
     column: $table.fileExtension,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lastPage => $composableBuilder(
+    column: $table.lastPage,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -10064,6 +9687,11 @@ class $$StudyMaterialsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get lastPage => $composableBuilder(
+    column: $table.lastPage,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -10128,6 +9756,9 @@ class $$StudyMaterialsTableAnnotationComposer
     column: $table.fileExtension,
     builder: (column) => column,
   );
+
+  GeneratedColumn<int> get lastPage =>
+      $composableBuilder(column: $table.lastPage, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -10196,6 +9827,7 @@ class $$StudyMaterialsTableTableManager
                 Value<String> uri = const Value.absent(),
                 Value<int?> fileSizeBytes = const Value.absent(),
                 Value<String?> fileExtension = const Value.absent(),
+                Value<int?> lastPage = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -10207,6 +9839,7 @@ class $$StudyMaterialsTableTableManager
                 uri: uri,
                 fileSizeBytes: fileSizeBytes,
                 fileExtension: fileExtension,
+                lastPage: lastPage,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -10220,6 +9853,7 @@ class $$StudyMaterialsTableTableManager
                 required String uri,
                 Value<int?> fileSizeBytes = const Value.absent(),
                 Value<String?> fileExtension = const Value.absent(),
+                Value<int?> lastPage = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
                 Value<int> rowid = const Value.absent(),
@@ -10231,6 +9865,7 @@ class $$StudyMaterialsTableTableManager
                 uri: uri,
                 fileSizeBytes: fileSizeBytes,
                 fileExtension: fileExtension,
+                lastPage: lastPage,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -10321,8 +9956,6 @@ class $AppDatabaseManager {
       $$ReviewSchedulesTableTableManager(_db, _db.reviewSchedules);
   $$ReviewAttemptsTableTableManager get reviewAttempts =>
       $$ReviewAttemptsTableTableManager(_db, _db.reviewAttempts);
-  $$DailyStudySummariesTableTableManager get dailyStudySummaries =>
-      $$DailyStudySummariesTableTableManager(_db, _db.dailyStudySummaries);
   $$AppNotificationsTableTableManager get appNotifications =>
       $$AppNotificationsTableTableManager(_db, _db.appNotifications);
   $$StudyMaterialsTableTableManager get studyMaterials =>

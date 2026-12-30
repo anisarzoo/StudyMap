@@ -10,6 +10,7 @@ class StudyMaterials extends Table {
   TextColumn get uri => text()(); // Relative local path or web URL
   IntColumn get fileSizeBytes => integer().nullable()();
   TextColumn get fileExtension => text().nullable()();
+  IntColumn get lastPage => integer().nullable()();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
 

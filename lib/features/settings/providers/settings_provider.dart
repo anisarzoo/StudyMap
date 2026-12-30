@@ -5,17 +5,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/settings_state.dart';
 
-// Provides the SharedPreferences instance
 final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
-  throw UnimplementedError('sharedPreferencesProvider must be overridden in main');
+  throw UnimplementedError(
+      'sharedPreferencesProvider must be overridden in main');
 });
 
-// Provides the SettingsService
 final settingsServiceProvider = Provider<SettingsService>((ref) {
   return SettingsService(ref.watch(sharedPreferencesProvider));
 });
 
-// The main Settings Notifier
 final settingsProvider = NotifierProvider<SettingsNotifier, SettingsState>(() {
   return SettingsNotifier();
 });
@@ -30,9 +28,12 @@ class SettingsService {
     final jsonString = _prefs.getString(_key);
     if (jsonString != null) {
       try {
-        return SettingsState.fromJson(jsonDecode(jsonString));
-      } catch (e) {
-        // Fallback to default if there is a parsing error
+        final decoded = jsonDecode(jsonString) as Map<String, dynamic>;
+        // Existing users upgrading from pre-onboarding builds shouldn't be
+        // forced back through onboarding.
+        decoded.putIfAbsent('hasCompletedOnboarding', () => true);
+        return SettingsState.fromJson(decoded);
+      } catch (_) {
         return const SettingsState();
       }
     }
@@ -75,6 +76,45 @@ class SettingsNotifier extends Notifier<SettingsState> {
 
   Future<void> updateStudentStatus(String status) async {
     state = state.copyWith(studentStatus: status);
+    await _service.saveSettings(state);
+  }
+
+  Future<void> completeOnboarding() async {
+    state = state.copyWith(hasCompletedOnboarding: true);
+    await _service.saveSettings(state);
+  }
+
+  Future<void> updateAutoBackupEnabled(bool enabled) async {
+    state = state.copyWith(autoBackupEnabled: enabled);
+    await _service.saveSettings(state);
+  }
+
+  Future<void> recordLastFocusSetup({
+    required String topicId,
+    required String activityName,
+    int? durationSeconds,
+  }) async {
+    state = state.copyWith(
+      lastTopicId: topicId,
+      lastActivityName: activityName,
+      lastDurationSeconds: durationSeconds,
+    );
+    await _service.saveSettings(state);
+  }
+
+  Future<void> updatePomodoroSettings({
+    bool? enabled,
+    int? workMinutes,
+    int? breakMinutes,
+    int? longBreakMinutes,
+  }) async {
+    state = state.copyWith(
+      pomodoroMode: enabled ?? state.pomodoroMode,
+      pomodoroWorkMinutes: workMinutes ?? state.pomodoroWorkMinutes,
+      pomodoroBreakMinutes: breakMinutes ?? state.pomodoroBreakMinutes,
+      pomodoroLongBreakMinutes:
+          longBreakMinutes ?? state.pomodoroLongBreakMinutes,
+    );
     await _service.saveSettings(state);
   }
 }

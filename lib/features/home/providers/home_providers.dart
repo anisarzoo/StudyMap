@@ -5,7 +5,7 @@ import '../../../core/providers/clock_provider.dart';
 import '../../../core/utils/date_utils.dart';
 import '../../../data/models/daily_study_summary.dart';
 import '../../../data/models/study_recommendation.dart';
-import '../../../data/models/study_session.dart';
+import '../../../data/models/study_session_with_context.dart';
 import '../../../data/repositories/daily_summary_repository.dart';
 import '../../../data/repositories/flashcard_repository.dart';
 import '../../../data/repositories/review_schedule_repository.dart';
@@ -41,13 +41,13 @@ final _inProgressTopicsStreamProvider = StreamProvider((ref) {
 });
 
 final _mostRecentCompletedSessionProvider = StreamProvider((ref) {
-  return ref.watch(studySessionRepositoryProvider).watchMostRecentCompletedSession();
+  return ref
+      .watch(studySessionRepositoryProvider)
+      .watchMostRecentCompletedSession();
 });
 
-/// Reactive study recommendation ("What should I study right now?").
-/// Automatically updates whenever due reviews, flashcards, topic statuses,
-/// or completed sessions change.
-final recommendationProvider = Provider<AsyncValue<StudyRecommendation?>>((ref) {
+final recommendationProvider =
+    Provider<AsyncValue<StudyRecommendation?>>((ref) {
   final dueSchedulesAsync = ref.watch(_dueSchedulesStreamProvider);
   final dueFlashcardsAsync = ref.watch(_dueFlashcardsStreamProvider);
   final inProgressAsync = ref.watch(_inProgressTopicsStreamProvider);
@@ -119,16 +119,18 @@ final recommendationProvider = Provider<AsyncValue<StudyRecommendation?>>((ref) 
   return const AsyncValue.data(null);
 });
 
-final todaySessionsProvider = StreamProvider<List<StudySession>>((ref) {
+final todaySessionsProvider =
+    StreamProvider<List<StudySessionWithContext>>((ref) {
   final repo = ref.watch(studySessionRepositoryProvider);
   final today = ref.watch(currentLocalDateProvider).valueOrNull ??
       startOfLocalDay(DateTime.now());
-  return repo.watchCompletedSessionsForDate(today);
+  return repo.watchCompletedSessionsForDateWithContext(today);
 });
 
-final recentSessionsProvider = StreamProvider<List<StudySession>>((ref) {
+final recentSessionsProvider =
+    StreamProvider<List<StudySessionWithContext>>((ref) {
   final repo = ref.watch(studySessionRepositoryProvider);
-  return repo.watchRecentSessions(limit: 50);
+  return repo.watchRecentSessionsWithContext(limit: 50);
 });
 
 final weeklySummariesProvider = StreamProvider<List<DailyStudySummary>>((ref) {

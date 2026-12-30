@@ -1,7 +1,10 @@
 /// DST-safe local calendar date helpers.
 ///
-/// Never use `Duration(days: n)` when stepping across calendar days in local
-/// time, because DST transitions make days 23 or 25 hours long.
+/// Timestamps may be persisted in UTC (`DateTime.now().toUtc()`). These
+/// helpers always convert to local wall-clock time before computing calendar
+/// days, and avoid `Duration(days: n)` across DST transitions.
+DateTime nowUtc() => DateTime.now().toUtc();
+
 DateTime startOfLocalDay(DateTime date) {
   final local = date.toLocal();
   return DateTime(local.year, local.month, local.day);
@@ -13,25 +16,29 @@ DateTime endOfLocalDay(DateTime date) {
 }
 
 DateTime addCalendarDays(DateTime date, int days) {
+  final local = date.toLocal();
   return DateTime(
-    date.year,
-    date.month,
-    date.day + days,
-    date.hour,
-    date.minute,
-    date.second,
-    date.millisecond,
-    date.microsecond,
+    local.year,
+    local.month,
+    local.day + days,
+    local.hour,
+    local.minute,
+    local.second,
+    local.millisecond,
+    local.microsecond,
   );
 }
 
 int calendarDaysBetween(DateTime from, DateTime to) {
-  final a = DateTime.utc(from.year, from.month, from.day);
-  final b = DateTime.utc(to.year, to.month, to.day);
+  final aLocal = from.toLocal();
+  final bLocal = to.toLocal();
+  final a = DateTime.utc(aLocal.year, aLocal.month, aLocal.day);
+  final b = DateTime.utc(bLocal.year, bLocal.month, bLocal.day);
   return b.difference(a).inDays;
 }
 
 bool isSameCalendarDay(DateTime a, DateTime b) {
-  return a.year == b.year && a.month == b.month && a.day == b.day;
+  final al = a.toLocal();
+  final bl = b.toLocal();
+  return al.year == bl.year && al.month == bl.month && al.day == bl.day;
 }
-

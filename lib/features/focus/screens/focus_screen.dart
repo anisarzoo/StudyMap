@@ -10,6 +10,10 @@ import '../../../data/repositories/daily_summary_repository.dart';
 import '../../../data/repositories/section_repository.dart';
 import '../../../data/repositories/subject_repository.dart';
 import '../../../data/repositories/topic_repository.dart';
+import '../../../shared/widgets/custom_dropdown.dart';
+import '../../flashcards/providers/topic_selection_providers.dart';
+import '../../settings/providers/settings_provider.dart';
+import '../../subjects/providers/subject_provider.dart';
 import '../providers/ambient_sound_provider.dart';
 import '../providers/timer_provider.dart';
 import 'start_focus_dialog.dart';
@@ -82,6 +86,138 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
     }
   }
 
+  Future<void> _showChangeTopicSheet(BuildContext context) async {
+    String? subjectId;
+    String? sectionId;
+    String? topicId;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetCtx) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Consumer(
+                builder: (_, ref, _) {
+                  final subjects = ref.watch(subjectsProvider).valueOrNull ?? [];
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Switch Topic',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Your elapsed timer stays intact.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      CustomDropdownFormField<String>(
+                        value: subjectId,
+                        hint: 'Select Subject',
+                        items: subjects
+                            .map((s) => DropdownMenuItem(
+                                  value: s.id,
+                                  child: Text(s.name),
+                                ))
+                            .toList(),
+                        onChanged: (val) => setSheetState(() {
+                          subjectId = val;
+                          sectionId = null;
+                          topicId = null;
+                        }),
+                      ),
+                      if (subjectId != null) ...[
+                        const SizedBox(height: 12),
+                        CustomDropdownFormField<String>(
+                          value: sectionId,
+                          hint: 'Select Section',
+                          items: (ref
+                                      .watch(
+                                          sectionsForSubjectProvider(subjectId!))
+                                      .valueOrNull ??
+                                  [])
+                              .map((s) => DropdownMenuItem(
+                                    value: s.id,
+                                    child: Text(s.name),
+                                  ))
+                              .toList(),
+                          onChanged: (val) => setSheetState(() {
+                            sectionId = val;
+                            topicId = null;
+                          }),
+                        ),
+                      ],
+                      if (sectionId != null) ...[
+                        const SizedBox(height: 12),
+                        CustomDropdownFormField<String>(
+                          value: topicId,
+                          hint: 'Select Topic',
+                          items: (ref
+                                      .watch(topicsForSectionProvider(sectionId!))
+                                      .valueOrNull ??
+                                  [])
+                              .map((t) => DropdownMenuItem(
+                                    value: t.id,
+                                    child: Text(t.name),
+                                  ))
+                              .toList(),
+                          onChanged: (val) => setSheetState(() => topicId = val),
+                        ),
+                      ],
+                      const SizedBox(height: 20),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: (subjectId != null &&
+                                  sectionId != null &&
+                                  topicId != null)
+                              ? () async {
+                                  await ref
+                                      .read(timerProvider.notifier)
+                                      .changeTopic(
+                                        subjectId: subjectId!,
+                                        sectionId: sectionId!,
+                                        topicId: topicId!,
+                                      );
+                                  if (sheetCtx.mounted) {
+                                    Navigator.pop(sheetCtx);
+                                  }
+                                }
+                              : null,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                          ),
+                          child: const Text('Switch Topic'),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   Future<void> _showActivityPicker(
     BuildContext context,
     StudyActivityType current,
@@ -125,6 +261,10 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
   Future<void> _showCompletionSheet(StudySession completed) async {
     if (_sheetOpen || !mounted) return;
     _sheetOpen = true;
+    final timerState = ref.read(timerProvider);
+    final wasPomodoro = timerState.pomodoroPhase == PomodoroPhase.focus;
+    final round = timerState.pomodoroRound;
+    final settings = ref.read(settingsProvider);
     ref.read(timerProvider.notifier).clearLastCompleted();
 
     final topic =
@@ -147,6 +287,10 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
       showZeroMinutes: false,
     );
     final colorScheme = Theme.of(context).colorScheme;
+    final isLongBreak = round % 4 == 0;
+    final breakMinutes = isLongBreak
+        ? settings.pomodoroLongBreakMinutes
+        : settings.pomodoroBreakMinutes;
 
     await showModalBottomSheet<void>(
       context: context,
@@ -178,17 +322,25 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-              const Text(
-                'Session Complete!',
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+              Text(
+                wasPomodoro ? 'Round $round Complete!' : 'Session Complete!',
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               const SizedBox(height: 6),
               Text(
-                'Great work staying focused.',
+                wasPomodoro
+                    ? (isLongBreak
+                        ? 'Awesome streak — take a ${breakMinutes}m long break.'
+                        : 'Take a ${breakMinutes}m break before round ${round + 1}.')
+                    : 'Great work staying focused.',
                 style: TextStyle(
                   color: colorScheme.onSurfaceVariant,
                   fontSize: 14,
                 ),
+                textAlign: TextAlign.center,
               ),
               const SizedBox(height: 20),
               Container(
@@ -268,7 +420,15 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
                 child: ElevatedButton(
                   onPressed: () {
                     Navigator.pop(sheetCtx);
-                    if (mounted) context.go('/home');
+                    if (wasPomodoro) {
+                      ref.read(timerProvider.notifier).startBreak(
+                            durationSeconds: breakMinutes * 60,
+                            isLongBreak: isLongBreak,
+                            nextRound: isLongBreak ? 1 : round + 1,
+                          );
+                    } else if (mounted) {
+                      context.go('/home');
+                    }
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
@@ -278,9 +438,9 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  child: const Text(
-                    'Done',
-                    style: TextStyle(fontWeight: FontWeight.bold),
+                  child: Text(
+                    wasPomodoro ? 'Start ${breakMinutes}m Break' : 'Done',
+                    style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
               ),
@@ -319,7 +479,9 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
                         onPressed: () {
                           Navigator.pop(sheetCtx);
                           if (mounted) {
-                            context.go('/subjects/${subject.id}/topics/${topic.id}');
+                            context.go(
+                              '/subjects/${subject.id}/topics/${topic.id}',
+                            );
                           }
                         },
                         style: OutlinedButton.styleFrom(
@@ -359,8 +521,82 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
     final timerState = ref.watch(timerProvider);
     final timerNotifier = ref.read(timerProvider.notifier);
 
+    if (timerState.isOnBreak) {
+      final rem = timerState.breakRemainingSeconds ?? 0;
+      final isLong = timerState.pomodoroPhase == PomodoroPhase.longBreak;
+      return Scaffold(
+        backgroundColor: AppColors.success.withValues(alpha: 0.92),
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          centerTitle: true,
+          leading: IconButton(
+            icon: const Icon(
+              Icons.arrow_back_ios_new_rounded,
+              color: Colors.white,
+              size: 20,
+            ),
+            onPressed: () => _leaveScreen(context),
+          ),
+          title: Text(
+            isLong ? 'Long Break' : 'Short Break',
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w600,
+              fontSize: 18,
+            ),
+          ),
+        ),
+        body: SafeArea(
+          child: Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  formatTimerClock(rem),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 64,
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: [FontFeature.tabularFigures()],
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Next up: Round ${timerState.pomodoroRound}',
+                  style: const TextStyle(color: Colors.white70, fontSize: 16),
+                ),
+                const SizedBox(height: 40),
+                ElevatedButton(
+                  onPressed: () {
+                    timerNotifier.skipBreak();
+                    StartFocusDialog.show(context, openedFromFocusScreen: true);
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: AppColors.success,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 32,
+                      vertical: 14,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(30),
+                    ),
+                  ),
+                  child: const Text(
+                    'Skip Break & Start Focus',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     int displaySeconds = timerState.elapsedSeconds;
-    double? progress = 0.0;
+    double progress = 0.0;
     final hasTarget = timerState.hasSession &&
         timerState.currentSession!.targetDurationSeconds != null &&
         timerState.currentSession!.targetDurationSeconds! > 0;
@@ -370,7 +606,6 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
       displaySeconds = (target - timerState.elapsedSeconds).clamp(0, target);
       progress = (timerState.elapsedSeconds / target).clamp(0.0, 1.0);
     } else if (timerState.hasSession) {
-      // Stopwatch mode: animate a subtle 60-second lap ring.
       progress = (timerState.elapsedSeconds % 60) / 60.0;
     }
 
@@ -407,9 +642,11 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
               }
             },
           ),
-          title: const Text(
-            'Focus Session',
-            style: TextStyle(
+          title: Text(
+            timerState.pomodoroPhase == PomodoroPhase.focus
+                ? 'Pomodoro • Round ${timerState.pomodoroRound}'
+                : 'Focus Session',
+            style: const TextStyle(
               color: Colors.white,
               fontWeight: FontWeight.w600,
               fontSize: 18,
@@ -425,7 +662,9 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
               PopupMenuButton<String>(
                 icon: const Icon(Icons.more_vert, color: Colors.white),
                 onSelected: (value) {
-                  if (value == 'activity') {
+                  if (value == 'topic') {
+                    _showChangeTopicSheet(context);
+                  } else if (value == 'activity') {
                     _showActivityPicker(
                       context,
                       timerState.currentSession!.activityType,
@@ -435,6 +674,16 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
                   }
                 },
                 itemBuilder: (_) => const [
+                  PopupMenuItem(
+                    value: 'topic',
+                    child: Row(
+                      children: [
+                        Icon(Icons.menu_book_outlined, size: 20),
+                        SizedBox(width: 12),
+                        Text('Change Topic'),
+                      ],
+                    ),
+                  ),
                   PopupMenuItem(
                     value: 'activity',
                     child: Row(
@@ -702,101 +951,70 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
 
   Widget _buildTopicHeader(TimerState timerState) {
     final session = timerState.currentSession!;
-    final topicAsync = ref.watch(topicFutureProvider(session.topicId));
-    return topicAsync.when(
-      data: (topic) {
-        if (topic == null) {
-          return const Text(
-            'Unknown Topic',
-            style: TextStyle(color: Colors.white),
-          );
-        }
-        final sectionAsync = ref.watch(sectionFutureProvider(topic.sectionId));
-        return sectionAsync.when(
-          data: (section) {
-            if (section == null) return const SizedBox.shrink();
-            final subjectAsync =
-                ref.watch(subjectFutureProvider(section.subjectId));
-            return subjectAsync.when(
-              data: (subject) {
-                return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
-                  child: Column(
-                    children: [
-                      Text(
-                        '${subject?.name ?? 'Subject'} • ${section.name}',
-                        style: const TextStyle(
-                          color: Colors.white70,
-                          fontSize: 13,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        topic.name,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 26,
-                          fontWeight: FontWeight.bold,
-                        ),
-                        textAlign: TextAlign.center,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 12),
-                      InkWell(
-                        onTap: () =>
-                            _showActivityPicker(context, session.activityType),
-                        borderRadius: BorderRadius.circular(20),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.2),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                session.activityType.displayName,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              const SizedBox(width: 4),
-                              const Icon(
-                                Icons.expand_more_rounded,
-                                color: Colors.white70,
-                                size: 16,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              },
-              loading: () => const SizedBox.shrink(),
-              error: (_, _) => const SizedBox.shrink(),
-            );
-          },
-          loading: () => const CircularProgressIndicator(color: Colors.white),
-          error: (_, _) => const Text(
-            'Could not load section',
-            style: TextStyle(color: Colors.white),
+    final topic = ref.watch(topicFutureProvider(session.topicId)).valueOrNull;
+    if (topic == null) {
+      return const Text('Loading topic...', style: TextStyle(color: Colors.white70));
+    }
+    final section =
+        ref.watch(sectionFutureProvider(topic.sectionId)).valueOrNull;
+    final subject = section != null
+        ? ref.watch(subjectFutureProvider(section.subjectId)).valueOrNull
+        : null;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Column(
+        children: [
+          if (subject != null && section != null)
+            Text(
+              '${subject.name} • ${section.name}',
+              style: const TextStyle(color: Colors.white70, fontSize: 13),
+              textAlign: TextAlign.center,
+            ),
+          const SizedBox(height: 8),
+          Text(
+            topic.name,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 26,
+              fontWeight: FontWeight.bold,
+            ),
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
           ),
-        );
-      },
-      loading: () => const CircularProgressIndicator(color: Colors.white),
-      error: (_, _) => const Text(
-        'Could not load topic',
-        style: TextStyle(color: Colors.white),
+          const SizedBox(height: 12),
+          InkWell(
+            onTap: () => _showActivityPicker(context, session.activityType),
+            borderRadius: BorderRadius.circular(20),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.2),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    session.activityType.displayName,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  const Icon(
+                    Icons.expand_more_rounded,
+                    color: Colors.white70,
+                    size: 16,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

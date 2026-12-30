@@ -13,6 +13,7 @@ import 'package:studymap/data/repositories/flashcard_repository.dart';
 import 'package:studymap/data/repositories/review_schedule_repository.dart';
 import 'package:studymap/data/repositories/search_repository.dart';
 import 'package:studymap/data/repositories/section_repository.dart';
+import 'package:studymap/data/repositories/study_material_repository.dart';
 import 'package:studymap/data/repositories/study_session_repository.dart';
 import 'package:studymap/data/repositories/subject_repository.dart';
 import 'package:studymap/data/repositories/topic_repository.dart';
@@ -27,6 +28,7 @@ void main() {
   late ReviewScheduleRepository reviewRepo;
   late ReviewService reviewService;
   late StudySessionRepository sessionRepo;
+  late StudyMaterialRepository materialRepo;
   late DailySummaryRepository summaryRepo;
   late SearchRepository searchRepo;
 
@@ -39,6 +41,7 @@ void main() {
     reviewRepo = ReviewScheduleRepository(db);
     reviewService = ReviewService();
     sessionRepo = StudySessionRepository(db, reviewRepo, reviewService);
+    materialRepo = StudyMaterialRepository(db);
     summaryRepo = DailySummaryRepository(db);
     searchRepo = SearchRepository(db);
   });
@@ -100,9 +103,9 @@ void main() {
       name: 'Derivatives',
     );
 
-    final start = DateTime(2026, 6, 1, 10, 0, 0);
-    final pausedAt = DateTime(2026, 6, 1, 10, 20, 0);
-    final end = DateTime(2026, 6, 1, 10, 30, 0);
+    final start = DateTime.utc(2026, 6, 1, 10, 0, 0);
+    final pausedAt = DateTime.utc(2026, 6, 1, 10, 20, 0);
+    final end = DateTime.utc(2026, 6, 1, 10, 30, 0);
 
     final session = await sessionRepo.createSession(
       subjectId: subject.id,
@@ -159,7 +162,7 @@ void main() {
       name: 'Mitosis',
     );
 
-    final now = DateTime(2026, 9, 1, 9, 0);
+    final now = DateTime.utc(2026, 9, 1, 9, 0);
     await reviewRepo.createOrUpdateSchedule(
       topicId: topic.id,
       nextReviewDate: now,
@@ -178,12 +181,70 @@ void main() {
 
     final updated = await reviewRepo.getScheduleForTopic(topic.id);
     expect(updated?.status, ReviewStatus.completed);
-    final attempts = await db.select(db.reviewAttempts).get();
+    final attempts = await reviewRepo.watchAttemptsForTopic(topic.id).first;
     expect(attempts.length, 1);
     expect(attempts.first.durationSeconds, 300);
   });
 
-  test('flashcards progress monotonically and exclude archived subjects', () async {
+  test('ReviewSchedule supports pause, resume, reschedule, and reset', () async {
+    final subject = await subjectRepo.createSubject(
+      name: 'Economics',
+      colorIndex: 3,
+      iconName: 'show_chart',
+    );
+    final section = await sectionRepo.createSection(
+      subjectId: subject.id,
+      name: 'Micro',
+    );
+    final topic = await topicRepo.createTopic(
+      sectionId: section.id,
+      name: 'Elasticity',
+    );
+
+    final now = DateTime.utc(2026, 7, 1, 10, 0);
+    await reviewRepo.createOrUpdateSchedule(
+      topicId: topic.id,
+      nextReviewDate: now,
+      anchorDate: now,
+    );
+    final schedule = (await reviewRepo.getScheduleForTopic(topic.id))!;
+
+    await reviewRepo.pauseSchedule(schedule.id);
+    expect(
+      (await reviewRepo.getScheduleForTopic(topic.id))?.status,
+      ReviewStatus.paused,
+    );
+    // Completing a study session must keep paused schedules paused.
+    await reviewRepo.createOrUpdateSchedule(
+      topicId: topic.id,
+      nextReviewDate: now.add(const Duration(days: 5)),
+      anchorDate: now,
+    );
+    expect(
+      (await reviewRepo.getScheduleForTopic(topic.id))?.status,
+      ReviewStatus.paused,
+    );
+
+    await reviewRepo.resumeSchedule(schedule.id);
+    expect(
+      (await reviewRepo.getScheduleForTopic(topic.id))?.status,
+      ReviewStatus.scheduled,
+    );
+
+    final targetDate = DateTime(2026, 7, 15);
+    await reviewRepo.rescheduleTo(schedule.id, targetDate);
+    final rescheduled = (await reviewRepo.getScheduleForTopic(topic.id))!;
+    expect(rescheduled.nextReviewDate.toLocal().day, 15);
+    expect(rescheduled.nextReviewDate.toLocal().month, 7);
+
+    await reviewRepo.resetSchedule(schedule.id);
+    final reset = (await reviewRepo.getScheduleForTopic(topic.id))!;
+    expect(reset.currentStage, ReviewStage.oneDay);
+    expect(reset.completedStages, isEmpty);
+    expect(reset.status, ReviewStatus.scheduled);
+  });
+
+  test('flashcards use adaptive SM-2 intervals and exclude archived subjects', () async {
     final subject = await subjectRepo.createSubject(
       name: 'Chem',
       colorIndex: 3,
@@ -203,30 +264,145 @@ void main() {
       front: 'Q',
       back: 'A',
     );
-    final t0 = DateTime(2026, 6, 1, 12, 0);
+    final t0 = DateTime.utc(2026, 6, 1, 12, 0);
 
     await flashcardRepo.reviewFlashcard(card, FlashcardRating.good, nowOverride: t0);
     card = (await flashcardRepo.watchFlashcardsForTopic(topic.id).first).first;
     expect(card.status, FlashcardStatus.learning);
-    expect(card.dueAt, DateTime(2026, 6, 2, 12, 0)); // 1 day
+    expect(card.intervalDays, 1);
+    expect(card.easeFactor, 2.5);
 
     await flashcardRepo.reviewFlashcard(card, FlashcardRating.good, nowOverride: t0);
     card = (await flashcardRepo.watchFlashcardsForTopic(topic.id).first).first;
     expect(card.status, FlashcardStatus.review);
-    expect(card.dueAt, DateTime(2026, 6, 4, 12, 0)); // 3 days
+    expect(card.intervalDays, 3);
 
     await flashcardRepo.reviewFlashcard(card, FlashcardRating.good, nowOverride: t0);
     card = (await flashcardRepo.watchFlashcardsForTopic(topic.id).first).first;
-    expect(card.dueAt, DateTime(2026, 6, 8, 12, 0)); // 7 days
+    expect(card.intervalDays, 8); // round(3 * 2.5) = 8
 
     await flashcardRepo.reviewFlashcard(card, FlashcardRating.good, nowOverride: t0);
     card = (await flashcardRepo.watchFlashcardsForTopic(topic.id).first).first;
     expect(card.status, FlashcardStatus.mastered);
-    expect(card.dueAt, DateTime(2026, 6, 15, 12, 0)); // 14 days
+    expect(card.intervalDays, 20); // round(8 * 2.5) = 20
+
+    await flashcardRepo.reviewFlashcard(card, FlashcardRating.again, nowOverride: t0);
+    card = (await flashcardRepo.watchFlashcardsForTopic(topic.id).first).first;
+    expect(card.intervalDays, 0);
+    expect(card.easeFactor, closeTo(2.3, 0.001));
+    expect(card.status, FlashcardStatus.learning);
+
+    await flashcardRepo.reviewFlashcard(card, FlashcardRating.easy, nowOverride: t0);
+    card = (await flashcardRepo.watchFlashcardsForTopic(topic.id).first).first;
+    expect(card.intervalDays, 4);
+    expect(card.easeFactor, closeTo(2.45, 0.001));
 
     await subjectRepo.archiveSubject(subject.id);
     final activeCards = await flashcardRepo.watchAllActiveFlashcards().first;
     expect(activeCards, isEmpty);
+  });
+
+  test('CSV batch import inserts valid cards into topic', () async {
+    final subject = await subjectRepo.createSubject(
+      name: 'Latin',
+      colorIndex: 4,
+      iconName: 'translate',
+    );
+    final section = await sectionRepo.createSection(
+      subjectId: subject.id,
+      name: 'Vocab',
+    );
+    final topic = await topicRepo.createTopic(
+      sectionId: section.id,
+      name: 'Verbs',
+    );
+
+    final count = await flashcardRepo.importFlashcardsFromCsv(
+      topicId: topic.id,
+      csvContent: 'front,back,hint\namo,I love,1st conj\nvideo,I see,',
+    );
+    expect(count, 2);
+    final cards = await flashcardRepo.watchFlashcardsForTopic(topic.id).first;
+    expect(cards.length, 2);
+    expect(cards.any((c) => c.hint == '1st conj'), isTrue);
+  });
+
+  test('subtopics support nesting, dynamic indexing, and recursive deletion', () async {
+    final subject = await subjectRepo.createSubject(
+      name: 'Physics',
+      colorIndex: 0,
+      iconName: 'science',
+    );
+    final section = await sectionRepo.createSection(
+      subjectId: subject.id,
+      name: 'Mechanics',
+    );
+    final parent = await topicRepo.createTopic(
+      sectionId: section.id,
+      name: 'Kinematics',
+    );
+    final child = await topicRepo.createTopic(
+      sectionId: section.id,
+      parentTopicId: parent.id,
+      name: 'Equations of Motion',
+    );
+    await flashcardRepo.createFlashcard(
+      topicId: child.id,
+      front: 'v = ?',
+      back: 'u + at',
+    );
+
+    final topLevel = await topicRepo.watchTopicsForSection(section.id).first;
+    expect(topLevel.length, 1);
+    expect(topLevel.first.id, parent.id);
+
+    final children = await topicRepo.watchSubtopics(parent.id).first;
+    expect(children.length, 1);
+    expect(children.first.id, child.id);
+
+    final ancestors = await topicRepo.getTopicAncestors(child.id);
+    expect(ancestors.map((t) => t.name).toList(), [
+      'Kinematics',
+      'Equations of Motion',
+    ]);
+    expect(await topicRepo.computeDisplayIndex(child), '01.01.01');
+
+    final impact = await topicRepo.getDeleteImpact(parent.id);
+    expect(impact.subtopicCount, 1);
+    expect(impact.flashcardCount, 1);
+
+    await topicRepo.deleteTopic(parent.id);
+    expect(await db.select(db.topics).get(), isEmpty);
+    expect(await db.select(db.flashcards).get(), isEmpty);
+  });
+
+  test('StudyMaterials persists lastPage bookmark', () async {
+    final subject = await subjectRepo.createSubject(
+      name: 'CS',
+      colorIndex: 0,
+      iconName: 'computer',
+    );
+    final section = await sectionRepo.createSection(
+      subjectId: subject.id,
+      name: 'Systems',
+    );
+    final topic = await topicRepo.createTopic(
+      sectionId: section.id,
+      name: 'OS',
+    );
+    final link = await materialRepo.addWebLink(
+      topicId: topic.id,
+      title: 'Textbook',
+      url: 'https://example.com/os',
+    );
+
+    await materialRepo.updateLastPage(link.id, 42);
+    final list = await materialRepo.getMaterialsForTopic(topic.id);
+    expect(list.first.lastPage, 42);
+
+    await materialRepo.updateLastPage(link.id, null);
+    final cleared = await materialRepo.getMaterialsForTopic(topic.id);
+    expect(cleared.first.lastPage, isNull);
   });
 
   test('search escapes LIKE wildcards, searches notes, and excludes archived subjects', () async {

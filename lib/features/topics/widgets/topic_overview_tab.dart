@@ -6,8 +6,10 @@ import '../../../app/theme/app_colors.dart';
 import '../../../core/enums/study_activity_type.dart';
 import '../../../core/enums/topic_status.dart';
 import '../../../core/utils/duration_utils.dart';
+import '../../../data/repositories/topic_repository.dart';
 import '../../focus/screens/start_focus_dialog.dart';
 import '../providers/topic_stats_provider.dart';
+import 'create_topic_dialog.dart';
 import 'topic_dialogs.dart';
 import 'topic_shared_widgets.dart';
 
@@ -18,6 +20,8 @@ class TopicOverviewTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final statsAsync = ref.watch(topicStatsProvider(topicId));
+    final topicAsync = ref.watch(topicFutureProvider(topicId));
+    final subtopicsAsync = ref.watch(subtopicsProvider(topicId));
     final colorScheme = Theme.of(context).colorScheme;
 
     return statsAsync.when(
@@ -187,6 +191,121 @@ class TopicOverviewTab extends ConsumerWidget {
                       borderRadius: BorderRadius.circular(16),
                     ),
                   ),
+                ),
+              ),
+              const SizedBox(height: 28),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Subtopics',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                  if (topicAsync.valueOrNull != null)
+                    TextButton.icon(
+                      onPressed: () {
+                        showDialog(
+                          context: context,
+                          builder: (_) => CreateTopicDialog(
+                            sectionId: topicAsync.valueOrNull!.sectionId,
+                            parentTopicId: topicId,
+                          ),
+                        );
+                      },
+                      icon: const Icon(
+                        Icons.add_rounded,
+                        size: 18,
+                        color: AppColors.primary,
+                      ),
+                      label: const Text(
+                        'Add Subtopic',
+                        style: TextStyle(
+                          color: AppColors.primary,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              subtopicsAsync.when(
+                data: (subtopics) {
+                  if (subtopics.isEmpty) {
+                    return Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: colorScheme.surfaceContainerHighest
+                            .withValues(alpha: 0.35),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: Theme.of(context)
+                              .dividerColor
+                              .withValues(alpha: 0.2),
+                        ),
+                      ),
+                      child: Text(
+                        'Break this topic into smaller subtopics to track finer progress.',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    );
+                  }
+                  return Column(
+                    children: subtopics.map((sub) {
+                      final (dotColor, icon) = switch (sub.status) {
+                        TopicStatus.completed => (
+                            AppColors.success,
+                            Icons.check_circle_rounded,
+                          ),
+                        TopicStatus.inProgress => (
+                            AppColors.warning,
+                            Icons.timelapse_rounded,
+                          ),
+                        TopicStatus.notStarted => (
+                            colorScheme.onSurfaceVariant,
+                            Icons.radio_button_unchecked_rounded,
+                          ),
+                      };
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: 8),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).cardTheme.color,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: Theme.of(context)
+                                .dividerColor
+                                .withValues(alpha: 0.25),
+                          ),
+                        ),
+                        child: ListTile(
+                          leading: Icon(icon, color: dotColor, size: 22),
+                          title: Text(
+                            sub.name,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 14,
+                            ),
+                          ),
+                          trailing: Icon(
+                            Icons.chevron_right_rounded,
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                          onTap: () => context.push('/topics/${sub.id}'),
+                        ),
+                      );
+                    }).toList(),
+                  );
+                },
+                loading: () => const Padding(
+                  padding: EdgeInsets.all(12),
+                  child: Center(child: CircularProgressIndicator()),
+                ),
+                error: (_, _) => Text(
+                  'Could not load subtopics.',
+                  style: TextStyle(color: colorScheme.onSurfaceVariant),
                 ),
               ),
             ],

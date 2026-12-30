@@ -12,6 +12,15 @@ abstract class SettingsState with _$SettingsState {
     @Default("09:00") String dailyReminderTime,
     @Default(120) int dailyGoalMinutes,
     @Default("Student") String studentStatus,
+    @Default(false) bool hasCompletedOnboarding,
+    @Default(true) bool autoBackupEnabled,
+    String? lastTopicId,
+    String? lastActivityName,
+    int? lastDurationSeconds,
+    @Default(false) bool pomodoroMode,
+    @Default(25) int pomodoroWorkMinutes,
+    @Default(5) int pomodoroBreakMinutes,
+    @Default(15) int pomodoroLongBreakMinutes,
   }) = _SettingsState;
 
   factory SettingsState.fromJson(Map<String, dynamic> json) =>

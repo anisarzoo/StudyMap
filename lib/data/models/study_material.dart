@@ -14,9 +14,11 @@ abstract class StudyMaterial with _$StudyMaterial {
     required String uri,
     int? fileSizeBytes,
     String? fileExtension,
+    int? lastPage,
     required DateTime createdAt,
     required DateTime updatedAt,
   }) = _StudyMaterial;
 
-  factory StudyMaterial.fromJson(Map<String, dynamic> json) => _$StudyMaterialFromJson(json);
+  factory StudyMaterial.fromJson(Map<String, dynamic> json) =>
+      _$StudyMaterialFromJson(json);
 }

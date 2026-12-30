@@ -145,6 +145,12 @@ class MoreScreen extends ConsumerWidget {
           ),
           _buildSettingsGroup(context, [
             _SettingsItem(
+              icon: Icons.inventory_2_outlined,
+              iconColor: Colors.blueGrey.shade400,
+              title: 'Archived Subjects',
+              onTap: () => context.go('/more/archived-subjects'),
+            ),
+            _SettingsItem(
               icon: Icons.settings_rounded,
               iconColor: colorScheme.onSurfaceVariant,
               title: 'Settings',

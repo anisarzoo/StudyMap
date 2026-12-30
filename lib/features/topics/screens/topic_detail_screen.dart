@@ -17,6 +17,23 @@ import '../widgets/topic_notes_tab.dart';
 import '../widgets/topic_overview_tab.dart';
 import '../widgets/topic_stats_tab.dart';
 
+final topicHierarchyMetaProvider = FutureProvider.family<
+    ({String indexLabel, List<String> ancestorNames}), String>(
+  (ref, topicId) async {
+    final repo = ref.watch(topicRepositoryProvider);
+    final topic = await repo.getTopic(topicId);
+    if (topic == null) {
+      return (indexLabel: '', ancestorNames: const <String>[]);
+    }
+    final indexLabel = await repo.computeDisplayIndex(topic);
+    final ancestors = await repo.getTopicAncestors(topicId);
+    return (
+      indexLabel: indexLabel,
+      ancestorNames: ancestors.map((t) => t.name).toList(),
+    );
+  },
+);
+
 class TopicDetailScreen extends ConsumerStatefulWidget {
   final String topicId;
   const TopicDetailScreen({super.key, required this.topicId});
@@ -49,6 +66,8 @@ class _TopicDetailScreenState extends ConsumerState<TopicDetailScreen>
 
       final lines = <String>[
         'This will permanently remove:',
+        if (impact.subtopicCount > 0)
+          '• ${pluralize(impact.subtopicCount, 'subtopic')}',
         if (impact.flashcardCount > 0)
           '• ${pluralize(impact.flashcardCount, 'flashcard')}',
         if (impact.materialCount > 0)
@@ -57,7 +76,8 @@ class _TopicDetailScreenState extends ConsumerState<TopicDetailScreen>
           '• ${pluralize(impact.sessionCount, 'study session')}',
       ];
 
-      final content = (impact.flashcardCount == 0 &&
+      final content = (impact.subtopicCount == 0 &&
+              impact.flashcardCount == 0 &&
               impact.materialCount == 0 &&
               impact.sessionCount == 0)
           ? 'This will permanently delete this topic and its review schedule. Continue?'
@@ -223,6 +243,16 @@ class _TopicDetailScreenState extends ConsumerState<TopicDetailScreen>
           final subject = section != null
               ? ref.watch(subjectFutureProvider(section.subjectId)).valueOrNull
               : null;
+          final hierarchyMeta =
+              ref.watch(topicHierarchyMetaProvider(topic.id)).valueOrNull;
+          final breadcrumbParts = <String>[
+            if (subject != null) subject.name,
+            if (section != null) section.name,
+            if (hierarchyMeta != null && hierarchyMeta.ancestorNames.isNotEmpty)
+              ...hierarchyMeta.ancestorNames
+            else
+              topic.name,
+          ];
 
           return Container(
             width: double.infinity,
@@ -234,21 +264,50 @@ class _TopicDetailScreenState extends ConsumerState<TopicDetailScreen>
             ),
             child: Column(
               children: [
-                if (subject != null && section != null)
+                if (breadcrumbParts.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(
                       top: 14,
                       left: 20,
                       right: 20,
                     ),
-                    child: Text(
-                      '${subject.name} → ${section.name} → ${topic.name}',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        if (hierarchyMeta != null &&
+                            hierarchyMeta.indexLabel.isNotEmpty) ...[
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.primary.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              hierarchyMeta.indexLabel,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                        ],
+                        Flexible(
+                          child: Text(
+                            breadcrumbParts.join(' → '),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 const SizedBox(height: 8),

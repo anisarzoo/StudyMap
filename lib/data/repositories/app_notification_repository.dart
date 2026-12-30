@@ -74,7 +74,7 @@ class AppNotificationRepository {
       type: type,
       relatedId: relatedId,
       isRead: false,
-      createdAt: DateTime.now(),
+      createdAt: nowUtc(),
     );
 
     await _db

@@ -14,6 +14,7 @@ import '../../../data/repositories/study_session_repository.dart';
 import '../../../data/repositories/topic_repository.dart';
 import '../../../shared/widgets/custom_dropdown.dart';
 import '../../flashcards/providers/topic_selection_providers.dart';
+import '../../settings/providers/settings_provider.dart';
 import '../../subjects/providers/subject_provider.dart';
 import '../providers/timer_provider.dart';
 
@@ -21,12 +22,14 @@ class StartFocusDialog extends ConsumerStatefulWidget {
   final String? topicId;
   final StudyActivityType? initialActivityType;
   final bool openedFromFocusScreen;
+  final int? initialDurationSeconds;
 
   const StartFocusDialog({
     super.key,
     this.topicId,
     this.initialActivityType,
     this.openedFromFocusScreen = false,
+    this.initialDurationSeconds,
   });
 
   static Future<void> show(
@@ -34,6 +37,7 @@ class StartFocusDialog extends ConsumerStatefulWidget {
     String? topicId,
     StudyActivityType? initialActivityType,
     bool openedFromFocusScreen = false,
+    int? initialDurationSeconds,
   }) {
     return showModalBottomSheet(
       context: context,
@@ -47,6 +51,7 @@ class StartFocusDialog extends ConsumerStatefulWidget {
         topicId: topicId,
         initialActivityType: initialActivityType,
         openedFromFocusScreen: openedFromFocusScreen,
+        initialDurationSeconds: initialDurationSeconds,
       ),
     );
   }
@@ -58,6 +63,7 @@ class StartFocusDialog extends ConsumerStatefulWidget {
 class _StartFocusDialogState extends ConsumerState<StartFocusDialog> {
   late StudyActivityType _selectedActivity;
   int? _selectedDuration; // null means stopwatch
+  late bool _pomodoroMode;
   String? _selectedSubjectId;
   String? _selectedSectionId;
   String? _selectedTopicId;
@@ -66,7 +72,11 @@ class _StartFocusDialogState extends ConsumerState<StartFocusDialog> {
   @override
   void initState() {
     super.initState();
+    final settings = ref.read(settingsProvider);
     _selectedActivity = widget.initialActivityType ?? StudyActivityType.reading;
+    _pomodoroMode = settings.pomodoroMode;
+    _selectedDuration = widget.initialDurationSeconds ??
+        (_pomodoroMode ? settings.pomodoroWorkMinutes * 60 : null);
     if (widget.topicId != null) {
       _selectedTopicId = widget.topicId;
     }
@@ -103,8 +113,7 @@ class _StartFocusDialogState extends ConsumerState<StartFocusDialog> {
           ],
         ),
       );
-      if (replace != true) return;
-      if (!mounted) return;
+      if (replace != true || !mounted) return;
     }
 
     setState(() => _isStarting = true);
@@ -131,19 +140,36 @@ class _StartFocusDialogState extends ConsumerState<StartFocusDialog> {
         return;
       }
 
+      final settings = ref.read(settingsProvider);
+      final duration = _pomodoroMode
+          ? (_selectedDuration ?? settings.pomodoroWorkMinutes * 60)
+          : _selectedDuration;
+
       final session =
           await ref.read(studySessionRepositoryProvider).createSession(
                 subjectId: section.subjectId,
                 sectionId: section.id,
                 topicId: topic.id,
                 activityType: _selectedActivity,
-                targetDurationSeconds: _selectedDuration,
+                targetDurationSeconds: duration,
               );
 
-      await ref.read(timerProvider.notifier).startSession(session);
+      await ref.read(settingsProvider.notifier).recordLastFocusSetup(
+            topicId: topic.id,
+            activityName: _selectedActivity.name,
+            durationSeconds: duration,
+          );
+      await ref
+          .read(settingsProvider.notifier)
+          .updatePomodoroSettings(enabled: _pomodoroMode);
 
-      // Request notification permission without blocking navigation.
-      if (_selectedDuration != null) {
+      await ref.read(timerProvider.notifier).startSession(
+            session,
+            isPomodoro: _pomodoroMode,
+            pomodoroRound: 1,
+          );
+
+      if (duration != null) {
         unawaited(
           NotificationService()
               .requestPermissions(requestExactAlarms: false)
@@ -185,6 +211,7 @@ class _StartFocusDialogState extends ConsumerState<StartFocusDialog> {
   @override
   Widget build(BuildContext context) {
     final subjectsAsync = ref.watch(subjectsProvider);
+    final settings = ref.watch(settingsProvider);
     final needsTopicSelection = widget.topicId == null;
     final colorScheme = Theme.of(context).colorScheme;
 
@@ -218,7 +245,7 @@ class _StartFocusDialogState extends ConsumerState<StartFocusDialog> {
                   'Start Focus Session',
                   style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 20),
                 if (needsTopicSelection) ...[
                   const Text(
                     'What do you want to study?',
@@ -317,13 +344,13 @@ class _StartFocusDialogState extends ConsumerState<StartFocusDialog> {
                           loading: () => const CircularProgressIndicator(),
                           error: (_, _) => const Text('Failed to load topics.'),
                         ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 20),
                 ],
                 const Text(
                   'Activity',
                   style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
                 CustomDropdownFormField<StudyActivityType>(
                   value: _selectedActivity,
                   items: StudyActivityType.values
@@ -336,17 +363,42 @@ class _StartFocusDialogState extends ConsumerState<StartFocusDialog> {
                     if (val != null) setState(() => _selectedActivity = val);
                   },
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 20),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text(
+                    'Pomodoro Cycle',
+                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                  ),
+                  subtitle: Text(
+                    '${settings.pomodoroWorkMinutes}m focus • ${settings.pomodoroBreakMinutes}m break • ${settings.pomodoroLongBreakMinutes}m long break',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  value: _pomodoroMode,
+                  activeThumbColor: AppColors.primary,
+                  onChanged: (val) {
+                    setState(() {
+                      _pomodoroMode = val;
+                      if (val) {
+                        _selectedDuration = settings.pomodoroWorkMinutes * 60;
+                      }
+                    });
+                  },
+                ),
+                const SizedBox(height: 12),
                 const Text(
                   'Duration',
                   style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
                 Wrap(
                   spacing: 8.0,
                   runSpacing: 8.0,
                   children: [
-                    _buildDurationChip(null, 'Stopwatch'),
+                    if (!_pomodoroMode) _buildDurationChip(null, 'Stopwatch'),
                     _buildDurationChip(15 * 60, '15m'),
                     _buildDurationChip(25 * 60, '25m'),
                     _buildDurationChip(45 * 60, '45m'),
@@ -354,7 +406,7 @@ class _StartFocusDialogState extends ConsumerState<StartFocusDialog> {
                     _buildCustomDurationChip(),
                   ],
                 ),
-                const SizedBox(height: 32),
+                const SizedBox(height: 28),
                 Row(
                   children: [
                     Expanded(
@@ -473,18 +525,14 @@ class _StartFocusDialogState extends ConsumerState<StartFocusDialog> {
         ),
       ),
       onPressed: () async {
-        final val = await _showCustomDurationDialog();
+        final val = await showDialog<int>(
+          context: context,
+          builder: (_) => const _CustomDurationDialog(),
+        );
         if (val != null && mounted) {
           setState(() => _selectedDuration = val * 60);
         }
       },
-    );
-  }
-
-  Future<int?> _showCustomDurationDialog() async {
-    return showDialog<int>(
-      context: context,
-      builder: (_) => const _CustomDurationDialog(),
     );
   }
 }

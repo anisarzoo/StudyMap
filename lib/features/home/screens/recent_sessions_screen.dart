@@ -8,9 +8,6 @@ import '../../../core/enums/study_activity_type.dart';
 import '../../../core/utils/duration_utils.dart';
 import '../../../data/models/study_session.dart';
 import '../../../data/models/subject.dart';
-import '../../../data/repositories/section_repository.dart';
-import '../../../data/repositories/subject_repository.dart';
-import '../../../data/repositories/topic_repository.dart';
 import '../providers/home_providers.dart';
 
 class RecentSessionsScreen extends ConsumerWidget {
@@ -34,8 +31,8 @@ class RecentSessionsScreen extends ConsumerWidget {
         centerTitle: true,
       ),
       body: recentAsync.when(
-        data: (sessions) {
-          if (sessions.isEmpty) {
+        data: (items) {
+          if (items.isEmpty) {
             return Center(
               child: Text(
                 'No recent study sessions found.',
@@ -45,125 +42,108 @@ class RecentSessionsScreen extends ConsumerWidget {
           }
           return ListView.builder(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-            itemCount: sessions.length,
+            itemCount: items.length,
             itemBuilder: (context, index) {
-              final session = sessions[index];
+              final item = items[index];
               final durationStr = formatStudyDuration(
-                session.effectiveDurationSeconds(),
+                item.session.effectiveDurationSeconds(),
               );
-              final dateStr = DateFormat.yMMMd().format(session.startedAt);
+              final dateStr =
+                  DateFormat.yMMMd().format(item.session.startedAt.toLocal());
 
-              return Consumer(
-                builder: (context, ref, _) {
-                  final topic = ref
-                      .watch(topicFutureProvider(session.topicId))
-                      .valueOrNull;
-                  if (topic == null) return const SizedBox.shrink();
-                  final section = ref
-                      .watch(sectionFutureProvider(topic.sectionId))
-                      .valueOrNull;
-                  if (section == null) return const SizedBox.shrink();
-                  final subject = ref
-                      .watch(subjectFutureProvider(section.subjectId))
-                      .valueOrNull;
-                  if (subject == null) return const SizedBox.shrink();
-
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: 12),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).cardTheme.color,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: Theme.of(context)
-                            .dividerColor
-                            .withValues(alpha: 0.25),
-                      ),
-                    ),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(16),
-                      onTap: () => context.push(
-                        '/subjects/${subject.id}/topics/${topic.id}',
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Row(
+              return Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).cardTheme.color,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color:
+                        Theme.of(context).dividerColor.withValues(alpha: 0.25),
+                  ),
+                ),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () => context.push(
+                    '/subjects/${item.subject.id}/topics/${item.topic.id}',
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Row(
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.all(8),
+                          child: Icon(
+                            item.subject.displayIcon,
+                            color: item.subject.displayColor,
+                            size: 24,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                item.section.name,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 14,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                item.topic.name,
+                                style: TextStyle(
+                                  color: colorScheme.onSurfaceVariant,
+                                  fontSize: 12,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                dateStr,
+                                style: TextStyle(
+                                  color: colorScheme.onSurfaceVariant
+                                      .withValues(alpha: 0.8),
+                                  fontSize: 10,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
-                            Padding(
-                              padding: const EdgeInsets.all(8),
-                              child: Icon(
-                                subject.displayIcon,
-                                color: subject.displayColor,
-                                size: 24,
+                            Text(
+                              item.session.activityType.displayName,
+                              style: TextStyle(
+                                color: colorScheme.onSurfaceVariant,
+                                fontSize: 12,
                               ),
                             ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    section.name,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    topic.name,
-                                    style: TextStyle(
-                                      color: colorScheme.onSurfaceVariant,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    dateStr,
-                                    style: TextStyle(
-                                      color: colorScheme.onSurfaceVariant
-                                          .withValues(alpha: 0.8),
-                                      fontSize: 10,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.end,
+                            const SizedBox(height: 4),
+                            Row(
                               children: [
                                 Text(
-                                  session.activityType.displayName,
-                                  style: TextStyle(
-                                    color: colorScheme.onSurfaceVariant,
-                                    fontSize: 12,
+                                  durationStr,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 13,
                                   ),
                                 ),
-                                const SizedBox(height: 4),
-                                Row(
-                                  children: [
-                                    Text(
-                                      durationStr,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w600,
-                                        fontSize: 13,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    const Icon(
-                                      Icons.check_circle,
-                                      color: AppColors.success,
-                                      size: 16,
-                                    ),
-                                  ],
+                                const SizedBox(width: 8),
+                                const Icon(
+                                  Icons.check_circle,
+                                  color: AppColors.success,
+                                  size: 16,
                                 ),
                               ],
                             ),
                           ],
                         ),
-                      ),
+                      ],
                     ),
-                  );
-                },
+                  ),
+                ),
               );
             },
           );

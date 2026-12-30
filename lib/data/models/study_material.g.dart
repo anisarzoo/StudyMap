@@ -15,6 +15,7 @@ _StudyMaterial _$StudyMaterialFromJson(Map<String, dynamic> json) =>
       uri: json['uri'] as String,
       fileSizeBytes: (json['fileSizeBytes'] as num?)?.toInt(),
       fileExtension: json['fileExtension'] as String?,
+      lastPage: (json['lastPage'] as num?)?.toInt(),
       createdAt: DateTime.parse(json['createdAt'] as String),
       updatedAt: DateTime.parse(json['updatedAt'] as String),
     );
@@ -28,6 +29,7 @@ Map<String, dynamic> _$StudyMaterialToJson(_StudyMaterial instance) =>
       'uri': instance.uri,
       'fileSizeBytes': instance.fileSizeBytes,
       'fileExtension': instance.fileExtension,
+      'lastPage': instance.lastPage,
       'createdAt': instance.createdAt.toIso8601String(),
       'updatedAt': instance.updatedAt.toIso8601String(),
     };

@@ -7,6 +7,11 @@ final subjectsProvider = StreamProvider<List<Subject>>((ref) {
   return repository.watchAllSubjects();
 });
 
+final archivedSubjectsProvider = StreamProvider<List<Subject>>((ref) {
+  final repository = ref.watch(subjectRepositoryProvider);
+  return repository.watchArchivedSubjects();
+});
+
 final allSubjectsIncludingArchivedProvider =
     StreamProvider<List<Subject>>((ref) {
   final repository = ref.watch(subjectRepositoryProvider);

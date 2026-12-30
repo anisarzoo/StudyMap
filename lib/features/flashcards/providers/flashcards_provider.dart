@@ -32,6 +32,12 @@ final masteredFlashcardsProvider = StreamProvider<List<Flashcard>>((ref) {
   return repo.watchFlashcardsByStatus(FlashcardStatus.mastered);
 });
 
+final allActiveFlashcardsWithContextProvider =
+    StreamProvider<List<FlashcardWithContext>>((ref) {
+  final repo = ref.watch(flashcardRepositoryProvider);
+  return repo.watchAllActiveFlashcardsWithContext();
+});
+
 final topicFlashcardsProvider = StreamProvider.family<List<Flashcard>, String>((
   ref,
   topicId,

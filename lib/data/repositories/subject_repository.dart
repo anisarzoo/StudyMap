@@ -2,13 +2,17 @@ import 'package:drift/drift.dart' as drift;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../core/enums/study_material_type.dart';
+import '../../core/utils/date_utils.dart';
 import '../database/app_database.dart';
 import '../database/database_provider.dart';
 import '../models/subject.dart' as domain;
+import 'study_material_repository.dart';
 
 final subjectRepositoryProvider = Provider<SubjectRepository>((ref) {
   final db = ref.watch(databaseProvider);
-  return SubjectRepository(db);
+  final materialRepo = ref.watch(studyMaterialRepositoryProvider);
+  return SubjectRepository(db, materialRepo);
 });
 
 final subjectFutureProvider =
@@ -16,11 +20,28 @@ final subjectFutureProvider =
   return ref.watch(subjectRepositoryProvider).watchSubject(id);
 });
 
+class SubjectDeleteImpact {
+  final int sectionCount;
+  final int topicCount;
+  final int flashcardCount;
+  final int materialCount;
+  final int sessionCount;
+
+  const SubjectDeleteImpact({
+    required this.sectionCount,
+    required this.topicCount,
+    required this.flashcardCount,
+    required this.materialCount,
+    required this.sessionCount,
+  });
+}
+
 class SubjectRepository {
   final AppDatabase _db;
+  final StudyMaterialRepository? _materialRepo;
   final _uuid = const Uuid();
 
-  SubjectRepository(this._db);
+  SubjectRepository(this._db, [this._materialRepo]);
 
   domain.Subject _mapRow(Subject row) {
     return domain.Subject(
@@ -43,6 +64,17 @@ class SubjectRepository {
         .map((rows) => rows.map(_mapRow).toList());
   }
 
+  Stream<List<domain.Subject>> watchArchivedSubjects() {
+    return (_db.select(_db.subjects)
+          ..where((t) => t.isArchived.equals(true))
+          ..orderBy([
+            (t) => drift.OrderingTerm(
+                expression: t.updatedAt, mode: drift.OrderingMode.desc)
+          ]))
+        .watch()
+        .map((rows) => rows.map(_mapRow).toList());
+  }
+
   Stream<List<domain.Subject>> watchAllSubjectsIncludingArchived() {
     return (_db.select(_db.subjects)
           ..orderBy([(t) => drift.OrderingTerm(expression: t.sortOrder)]))
@@ -56,7 +88,7 @@ class SubjectRepository {
     required String iconName,
     int? sortOrder,
   }) async {
-    final now = DateTime.now();
+    final now = nowUtc();
     final effectiveSortOrder = sortOrder ?? await _getNextSortOrder();
     final subject = domain.Subject(
       id: _uuid.v4(),
@@ -94,7 +126,7 @@ class SubjectRepository {
   Future<void> updateSubject(domain.Subject subject) async {
     final updated = subject.copyWith(
       name: subject.name.trim(),
-      updatedAt: DateTime.now(),
+      updatedAt: nowUtc(),
     );
     await (_db.update(_db.subjects)..where((t) => t.id.equals(updated.id)))
         .write(
@@ -110,7 +142,7 @@ class SubjectRepository {
   }
 
   Future<void> updateSubjectOrders(List<domain.Subject> orderedSubjects) async {
-    final now = DateTime.now();
+    final now = nowUtc();
     await _db.batch((batch) {
       for (int i = 0; i < orderedSubjects.length; i++) {
         final subject = orderedSubjects[i];
@@ -142,8 +174,138 @@ class SubjectRepository {
     await (_db.update(_db.subjects)..where((t) => t.id.equals(id))).write(
       SubjectsCompanion(
         isArchived: const drift.Value(true),
-        updatedAt: drift.Value(DateTime.now()),
+        updatedAt: drift.Value(nowUtc()),
       ),
     );
+  }
+
+  Future<void> unarchiveSubject(String id) async {
+    await (_db.update(_db.subjects)..where((t) => t.id.equals(id))).write(
+      SubjectsCompanion(
+        isArchived: const drift.Value(false),
+        updatedAt: drift.Value(nowUtc()),
+      ),
+    );
+  }
+
+  Future<SubjectDeleteImpact> getDeleteImpact(String subjectId) async {
+    final sections = await (_db.select(_db.sections)
+          ..where((t) => t.subjectId.equals(subjectId)))
+        .get();
+    final sectionIds = sections.map((s) => s.id).toList();
+    if (sectionIds.isEmpty) {
+      return const SubjectDeleteImpact(
+        sectionCount: 0,
+        topicCount: 0,
+        flashcardCount: 0,
+        materialCount: 0,
+        sessionCount: 0,
+      );
+    }
+
+    final topics = await (_db.select(_db.topics)
+          ..where((t) => t.sectionId.isIn(sectionIds)))
+        .get();
+    final topicIds = topics.map((t) => t.id).toList();
+
+    final fcExp = _db.flashcards.id.count();
+    final fcCount = topicIds.isEmpty
+        ? 0
+        : ((await (_db.selectOnly(_db.flashcards)
+                  ..addColumns([fcExp])
+                  ..where(_db.flashcards.topicId.isIn(topicIds)))
+                .getSingle())
+            .read(fcExp) ??
+            0);
+
+    final matExp = _db.studyMaterials.id.count();
+    final matCount = topicIds.isEmpty
+        ? 0
+        : ((await (_db.selectOnly(_db.studyMaterials)
+                  ..addColumns([matExp])
+                  ..where(_db.studyMaterials.topicId.isIn(topicIds)))
+                .getSingle())
+            .read(matExp) ??
+            0);
+
+    final sessExp = _db.studySessions.id.count();
+    final sessCount = (await (_db.selectOnly(_db.studySessions)
+              ..addColumns([sessExp])
+              ..where(_db.studySessions.subjectId.equals(subjectId)))
+            .getSingle())
+        .read(sessExp) ??
+        0;
+
+    return SubjectDeleteImpact(
+      sectionCount: sections.length,
+      topicCount: topics.length,
+      flashcardCount: fcCount,
+      materialCount: matCount,
+      sessionCount: sessCount,
+    );
+  }
+
+  /// Permanently removes a subject, all descendant entities, and local files.
+  Future<void> deleteSubjectPermanently(String subjectId) async {
+    final localMaterialUris = <String>[];
+
+    await _db.transaction(() async {
+      final sections = await (_db.select(_db.sections)
+            ..where((t) => t.subjectId.equals(subjectId)))
+          .get();
+      final sectionIds = sections.map((s) => s.id).toList();
+
+      if (sectionIds.isNotEmpty) {
+        final topics = await (_db.select(_db.topics)
+              ..where((t) => t.sectionId.isIn(sectionIds)))
+            .get();
+        final topicIds = topics.map((t) => t.id).toList();
+
+        if (topicIds.isNotEmpty) {
+          final materials = await (_db.select(_db.studyMaterials)
+                ..where((t) => t.topicId.isIn(topicIds)))
+              .get();
+          for (final m in materials) {
+            if (m.type == StudyMaterialType.localFile.index) {
+              localMaterialUris.add(m.uri);
+            }
+          }
+
+          await (_db.delete(_db.reviewAttempts)
+                ..where((t) => t.topicId.isIn(topicIds)))
+              .go();
+          await (_db.delete(_db.reviewSchedules)
+                ..where((t) => t.topicId.isIn(topicIds)))
+              .go();
+          await (_db.delete(_db.flashcards)
+                ..where((t) => t.topicId.isIn(topicIds)))
+              .go();
+          await (_db.delete(_db.studyMaterials)
+                ..where((t) => t.topicId.isIn(topicIds)))
+              .go();
+          await (_db.delete(_db.studySessions)
+                ..where((t) => t.topicId.isIn(topicIds)))
+              .go();
+          await (_db.delete(_db.topics)..where((t) => t.id.isIn(topicIds)))
+              .go();
+        }
+
+        await (_db.delete(_db.studySessions)
+              ..where((t) => t.sectionId.isIn(sectionIds)))
+            .go();
+        await (_db.delete(_db.sections)..where((t) => t.id.isIn(sectionIds)))
+            .go();
+      }
+
+      await (_db.delete(_db.studySessions)
+            ..where((t) => t.subjectId.equals(subjectId)))
+          .go();
+      await (_db.delete(_db.subjects)..where((t) => t.id.equals(subjectId)))
+          .go();
+    });
+
+    if (localMaterialUris.isNotEmpty && _materialRepo != null) {
+      await _materialRepo.deleteLocalFiles(localMaterialUris);
+    }
   }
 }

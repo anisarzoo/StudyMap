@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../core/services/backup_service.dart';
 import '../../../core/services/notification_service.dart';
+import '../../../core/utils/duration_utils.dart';
 import '../../../core/utils/error_utils.dart';
 import '../providers/settings_provider.dart';
 
@@ -15,6 +17,136 @@ class SettingsScreen extends ConsumerStatefulWidget {
 }
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+  Future<void> _showAutoBackupsSheet(BuildContext context) async {
+    final service = ref.read(backupServiceProvider);
+    final backups = await service.listAutoBackups();
+    if (!context.mounted) return;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetCtx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'Automatic Local Backups',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 8),
+              if (backups.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Text('No automatic backups created yet.'),
+                )
+              else
+                ...backups.map(
+                  (b) => ListTile(
+                    leading: const Icon(Icons.archive_outlined),
+                    title: Text(DateFormat.yMMMd().add_jm().format(b.createdAt)),
+                    subtitle: Text('${b.name} • ${formatFileSizeBytes(b.sizeBytes)}'),
+                    trailing: TextButton(
+                      onPressed: () async {
+                        Navigator.pop(sheetCtx);
+                        try {
+                          await service.restoreFromFile(b.file);
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Backup restored successfully.'),
+                                backgroundColor: AppColors.success,
+                              ),
+                            );
+                          }
+                        } catch (e) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  userFriendlyError(
+                                    e,
+                                    fallback: 'Could not restore auto-backup.',
+                                  ),
+                                ),
+                              ),
+                            );
+                          }
+                        }
+                      },
+                      child: const Text('Restore'),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showPomodoroPicker(BuildContext context) async {
+    final settings = ref.read(settingsProvider);
+    int work = settings.pomodoroWorkMinutes;
+    int shortBreak = settings.pomodoroBreakMinutes;
+    int longBreak = settings.pomodoroLongBreakMinutes;
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogCtx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Pomodoro Durations'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _DurationSliderRow(
+                label: 'Focus',
+                value: work,
+                min: 10,
+                max: 60,
+                onChanged: (v) => setDialogState(() => work = v),
+              ),
+              _DurationSliderRow(
+                label: 'Short Break',
+                value: shortBreak,
+                min: 3,
+                max: 15,
+                onChanged: (v) => setDialogState(() => shortBreak = v),
+              ),
+              _DurationSliderRow(
+                label: 'Long Break',
+                value: longBreak,
+                min: 10,
+                max: 30,
+                onChanged: (v) => setDialogState(() => longBreak = v),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogCtx),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                ref.read(settingsProvider.notifier).updatePomodoroSettings(
+                      workMinutes: work,
+                      breakMinutes: shortBreak,
+                      longBreakMinutes: longBreak,
+                    );
+                Navigator.pop(dialogCtx);
+              },
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider);
@@ -96,7 +228,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           const Padding(
             padding: EdgeInsets.only(left: 8.0, bottom: 8.0),
             child: Text(
-              'STUDY GOALS',
+              'STUDY GOALS & TIMER',
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
@@ -137,6 +269,27 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 context,
                 settings.dailyGoalMinutes,
               ),
+            ),
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 4,
+              ),
+              leading: const Icon(
+                Icons.av_timer_rounded,
+                color: AppColors.primary,
+                size: 28,
+              ),
+              title: const Text(
+                'Pomodoro Intervals',
+                style: TextStyle(fontWeight: FontWeight.w500),
+              ),
+              subtitle: Text(
+                '${settings.pomodoroWorkMinutes}m / ${settings.pomodoroBreakMinutes}m / ${settings.pomodoroLongBreakMinutes}m',
+                style: const TextStyle(fontSize: 12),
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => _showPomodoroPicker(context),
             ),
           ]),
           const SizedBox(height: 24),
@@ -244,6 +397,41 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
           ),
           _buildSettingsGroup([
+            SwitchListTile(
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 4,
+              ),
+              secondary: const Icon(
+                Icons.history_rounded,
+                color: AppColors.info,
+                size: 28,
+              ),
+              title: const Text(
+                'Daily Auto-Backup',
+                style: TextStyle(fontWeight: FontWeight.w500),
+              ),
+              subtitle: const Text(
+                'Keep latest 3 local ZIP snapshots',
+                style: TextStyle(fontSize: 12),
+              ),
+              value: settings.autoBackupEnabled,
+              activeThumbColor: AppColors.primary,
+              onChanged: (v) => settingsNotifier.updateAutoBackupEnabled(v),
+            ),
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 4,
+              ),
+              leading: const SizedBox(width: 28, height: 28),
+              title: const Text(
+                'Restore Auto-Backup',
+                style: TextStyle(fontWeight: FontWeight.w500),
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => _showAutoBackupsSheet(context),
+            ),
             ListTile(
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 16,
@@ -255,11 +443,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 size: 28,
               ),
               title: const Text(
-                'Export Data',
+                'Export Full Backup (.zip)',
                 style: TextStyle(fontWeight: FontWeight.w500),
               ),
               subtitle: const Text(
-                'Save a SQLite backup of your database',
+                'Includes database & attached materials',
                 style: TextStyle(fontSize: 12),
               ),
               trailing: const Icon(Icons.chevron_right),
@@ -273,7 +461,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         content: Text(
                           userFriendlyError(
                             e,
-                            fallback: 'Could not export backup. Please try again.',
+                            fallback:
+                                'Could not export backup. Please try again.',
                           ),
                         ),
                       ),
@@ -293,11 +482,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 size: 28,
               ),
               title: const Text(
-                'Import Data',
+                'Import Backup (.zip / .sqlite)',
                 style: TextStyle(fontWeight: FontWeight.w500),
               ),
               subtitle: const Text(
-                'Restore from a validated backup file',
+                'Restore database and materials from backup',
                 style: TextStyle(fontSize: 12),
               ),
               trailing: const Icon(Icons.chevron_right),
@@ -305,7 +494,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 final confirm = await showDialog<bool>(
                   context: context,
                   builder: (dialogCtx) => AlertDialog(
-                    title: const Text('Import Data?'),
+                    title: const Text('Import Backup?'),
                     content: const Text(
                       'This will permanently replace your current StudyMap database with the selected backup. This cannot be undone.',
                     ),
@@ -346,7 +535,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           userFriendlyError(
                             e,
                             fallback:
-                                'Could not import backup. Make sure you picked a valid StudyMap SQLite file.',
+                                'Could not import backup. Make sure you picked a valid StudyMap backup.',
                           ),
                         ),
                       ),
@@ -475,6 +664,49 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _DurationSliderRow extends StatelessWidget {
+  final String label;
+  final int value;
+  final int min;
+  final int max;
+  final ValueChanged<int> onChanged;
+
+  const _DurationSliderRow({
+    required this.label,
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        SizedBox(width: 84, child: Text(label)),
+        Expanded(
+          child: Slider(
+            value: value.toDouble().clamp(min.toDouble(), max.toDouble()),
+            min: min.toDouble(),
+            max: max.toDouble(),
+            divisions: max - min,
+            activeColor: AppColors.primary,
+            onChanged: (v) => onChanged(v.round()),
+          ),
+        ),
+        SizedBox(
+          width: 36,
+          child: Text(
+            '${value}m',
+            textAlign: TextAlign.end,
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
+        ),
+      ],
     );
   }
 }

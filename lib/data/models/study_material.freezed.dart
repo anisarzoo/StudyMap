@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$StudyMaterial {
 
- String get id; String get topicId; String get title; StudyMaterialType get type; String get uri; int? get fileSizeBytes; String? get fileExtension; DateTime get createdAt; DateTime get updatedAt;
+ String get id; String get topicId; String get title; StudyMaterialType get type; String get uri; int? get fileSizeBytes; String? get fileExtension; int? get lastPage; DateTime get createdAt; DateTime get updatedAt;
 /// Create a copy of StudyMaterial
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -29,16 +29,16 @@ $StudyMaterialCopyWith<StudyMaterial> get copyWith => _$StudyMaterialCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is StudyMaterial&&(identical(other.id, id) || other.id == id)&&(identical(other.topicId, topicId) || other.topicId == topicId)&&(identical(other.title, title) || other.title == title)&&(identical(other.type, type) || other.type == type)&&(identical(other.uri, uri) || other.uri == uri)&&(identical(other.fileSizeBytes, fileSizeBytes) || other.fileSizeBytes == fileSizeBytes)&&(identical(other.fileExtension, fileExtension) || other.fileExtension == fileExtension)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is StudyMaterial&&(identical(other.id, id) || other.id == id)&&(identical(other.topicId, topicId) || other.topicId == topicId)&&(identical(other.title, title) || other.title == title)&&(identical(other.type, type) || other.type == type)&&(identical(other.uri, uri) || other.uri == uri)&&(identical(other.fileSizeBytes, fileSizeBytes) || other.fileSizeBytes == fileSizeBytes)&&(identical(other.fileExtension, fileExtension) || other.fileExtension == fileExtension)&&(identical(other.lastPage, lastPage) || other.lastPage == lastPage)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,topicId,title,type,uri,fileSizeBytes,fileExtension,createdAt,updatedAt);
+int get hashCode => Object.hash(runtimeType,id,topicId,title,type,uri,fileSizeBytes,fileExtension,lastPage,createdAt,updatedAt);
 
 @override
 String toString() {
-  return 'StudyMaterial(id: $id, topicId: $topicId, title: $title, type: $type, uri: $uri, fileSizeBytes: $fileSizeBytes, fileExtension: $fileExtension, createdAt: $createdAt, updatedAt: $updatedAt)';
+  return 'StudyMaterial(id: $id, topicId: $topicId, title: $title, type: $type, uri: $uri, fileSizeBytes: $fileSizeBytes, fileExtension: $fileExtension, lastPage: $lastPage, createdAt: $createdAt, updatedAt: $updatedAt)';
 }
 
 
@@ -49,7 +49,7 @@ abstract mixin class $StudyMaterialCopyWith<$Res>  {
   factory $StudyMaterialCopyWith(StudyMaterial value, $Res Function(StudyMaterial) _then) = _$StudyMaterialCopyWithImpl;
 @useResult
 $Res call({
- String id, String topicId, String title, StudyMaterialType type, String uri, int? fileSizeBytes, String? fileExtension, DateTime createdAt, DateTime updatedAt
+ String id, String topicId, String title, StudyMaterialType type, String uri, int? fileSizeBytes, String? fileExtension, int? lastPage, DateTime createdAt, DateTime updatedAt
 });
 
 
@@ -66,7 +66,7 @@ class _$StudyMaterialCopyWithImpl<$Res>
 
 /// Create a copy of StudyMaterial
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? topicId = null,Object? title = null,Object? type = null,Object? uri = null,Object? fileSizeBytes = freezed,Object? fileExtension = freezed,Object? createdAt = null,Object? updatedAt = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? topicId = null,Object? title = null,Object? type = null,Object? uri = null,Object? fileSizeBytes = freezed,Object? fileExtension = freezed,Object? lastPage = freezed,Object? createdAt = null,Object? updatedAt = null,}) {
   return _then(StudyMaterial(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,topicId: null == topicId ? _self.topicId : topicId // ignore: cast_nullable_to_non_nullable
@@ -75,7 +75,8 @@ as String,type: null == type ? _self.type : type // ignore: cast_nullable_to_non
 as StudyMaterialType,uri: null == uri ? _self.uri : uri // ignore: cast_nullable_to_non_nullable
 as String,fileSizeBytes: freezed == fileSizeBytes ? _self.fileSizeBytes : fileSizeBytes // ignore: cast_nullable_to_non_nullable
 as int?,fileExtension: freezed == fileExtension ? _self.fileExtension : fileExtension // ignore: cast_nullable_to_non_nullable
-as String?,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as String?,lastPage: freezed == lastPage ? _self.lastPage : lastPage // ignore: cast_nullable_to_non_nullable
+as int?,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime,updatedAt: null == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
 as DateTime,
   ));
@@ -162,10 +163,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String topicId,  String title,  StudyMaterialType type,  String uri,  int? fileSizeBytes,  String? fileExtension,  DateTime createdAt,  DateTime updatedAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String topicId,  String title,  StudyMaterialType type,  String uri,  int? fileSizeBytes,  String? fileExtension,  int? lastPage,  DateTime createdAt,  DateTime updatedAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _StudyMaterial() when $default != null:
-return $default(_that.id,_that.topicId,_that.title,_that.type,_that.uri,_that.fileSizeBytes,_that.fileExtension,_that.createdAt,_that.updatedAt);case _:
+return $default(_that.id,_that.topicId,_that.title,_that.type,_that.uri,_that.fileSizeBytes,_that.fileExtension,_that.lastPage,_that.createdAt,_that.updatedAt);case _:
   return orElse();
 
 }
@@ -183,10 +184,10 @@ return $default(_that.id,_that.topicId,_that.title,_that.type,_that.uri,_that.fi
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String topicId,  String title,  StudyMaterialType type,  String uri,  int? fileSizeBytes,  String? fileExtension,  DateTime createdAt,  DateTime updatedAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String topicId,  String title,  StudyMaterialType type,  String uri,  int? fileSizeBytes,  String? fileExtension,  int? lastPage,  DateTime createdAt,  DateTime updatedAt)  $default,) {final _that = this;
 switch (_that) {
 case _StudyMaterial():
-return $default(_that.id,_that.topicId,_that.title,_that.type,_that.uri,_that.fileSizeBytes,_that.fileExtension,_that.createdAt,_that.updatedAt);case _:
+return $default(_that.id,_that.topicId,_that.title,_that.type,_that.uri,_that.fileSizeBytes,_that.fileExtension,_that.lastPage,_that.createdAt,_that.updatedAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -203,10 +204,10 @@ return $default(_that.id,_that.topicId,_that.title,_that.type,_that.uri,_that.fi
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String topicId,  String title,  StudyMaterialType type,  String uri,  int? fileSizeBytes,  String? fileExtension,  DateTime createdAt,  DateTime updatedAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String topicId,  String title,  StudyMaterialType type,  String uri,  int? fileSizeBytes,  String? fileExtension,  int? lastPage,  DateTime createdAt,  DateTime updatedAt)?  $default,) {final _that = this;
 switch (_that) {
 case _StudyMaterial() when $default != null:
-return $default(_that.id,_that.topicId,_that.title,_that.type,_that.uri,_that.fileSizeBytes,_that.fileExtension,_that.createdAt,_that.updatedAt);case _:
+return $default(_that.id,_that.topicId,_that.title,_that.type,_that.uri,_that.fileSizeBytes,_that.fileExtension,_that.lastPage,_that.createdAt,_that.updatedAt);case _:
   return null;
 
 }
@@ -218,7 +219,7 @@ return $default(_that.id,_that.topicId,_that.title,_that.type,_that.uri,_that.fi
 @JsonSerializable()
 
 class _StudyMaterial implements StudyMaterial {
-  const _StudyMaterial({required this.id, required this.topicId, required this.title, required this.type, required this.uri, this.fileSizeBytes, this.fileExtension, required this.createdAt, required this.updatedAt});
+  const _StudyMaterial({required this.id, required this.topicId, required this.title, required this.type, required this.uri, this.fileSizeBytes, this.fileExtension, this.lastPage, required this.createdAt, required this.updatedAt});
   factory _StudyMaterial.fromJson(Map<String, dynamic> json) => _$StudyMaterialFromJson(json);
 
 @override final  String id;
@@ -228,6 +229,7 @@ class _StudyMaterial implements StudyMaterial {
 @override final  String uri;
 @override final  int? fileSizeBytes;
 @override final  String? fileExtension;
+@override final  int? lastPage;
 @override final  DateTime createdAt;
 @override final  DateTime updatedAt;
 
@@ -244,16 +246,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _StudyMaterial&&(identical(other.id, id) || other.id == id)&&(identical(other.topicId, topicId) || other.topicId == topicId)&&(identical(other.title, title) || other.title == title)&&(identical(other.type, type) || other.type == type)&&(identical(other.uri, uri) || other.uri == uri)&&(identical(other.fileSizeBytes, fileSizeBytes) || other.fileSizeBytes == fileSizeBytes)&&(identical(other.fileExtension, fileExtension) || other.fileExtension == fileExtension)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _StudyMaterial&&(identical(other.id, id) || other.id == id)&&(identical(other.topicId, topicId) || other.topicId == topicId)&&(identical(other.title, title) || other.title == title)&&(identical(other.type, type) || other.type == type)&&(identical(other.uri, uri) || other.uri == uri)&&(identical(other.fileSizeBytes, fileSizeBytes) || other.fileSizeBytes == fileSizeBytes)&&(identical(other.fileExtension, fileExtension) || other.fileExtension == fileExtension)&&(identical(other.lastPage, lastPage) || other.lastPage == lastPage)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,topicId,title,type,uri,fileSizeBytes,fileExtension,createdAt,updatedAt);
+int get hashCode => Object.hash(runtimeType,id,topicId,title,type,uri,fileSizeBytes,fileExtension,lastPage,createdAt,updatedAt);
 
 @override
 String toString() {
-  return 'StudyMaterial(id: $id, topicId: $topicId, title: $title, type: $type, uri: $uri, fileSizeBytes: $fileSizeBytes, fileExtension: $fileExtension, createdAt: $createdAt, updatedAt: $updatedAt)';
+  return 'StudyMaterial(id: $id, topicId: $topicId, title: $title, type: $type, uri: $uri, fileSizeBytes: $fileSizeBytes, fileExtension: $fileExtension, lastPage: $lastPage, createdAt: $createdAt, updatedAt: $updatedAt)';
 }
 
 
@@ -264,7 +266,7 @@ abstract mixin class _$StudyMaterialCopyWith<$Res> implements $StudyMaterialCopy
   factory _$StudyMaterialCopyWith(_StudyMaterial value, $Res Function(_StudyMaterial) _then) = __$StudyMaterialCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String topicId, String title, StudyMaterialType type, String uri, int? fileSizeBytes, String? fileExtension, DateTime createdAt, DateTime updatedAt
+ String id, String topicId, String title, StudyMaterialType type, String uri, int? fileSizeBytes, String? fileExtension, int? lastPage, DateTime createdAt, DateTime updatedAt
 });
 
 
@@ -281,7 +283,7 @@ class __$StudyMaterialCopyWithImpl<$Res>
 
 /// Create a copy of StudyMaterial
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? topicId = null,Object? title = null,Object? type = null,Object? uri = null,Object? fileSizeBytes = freezed,Object? fileExtension = freezed,Object? createdAt = null,Object? updatedAt = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? topicId = null,Object? title = null,Object? type = null,Object? uri = null,Object? fileSizeBytes = freezed,Object? fileExtension = freezed,Object? lastPage = freezed,Object? createdAt = null,Object? updatedAt = null,}) {
   return _then(_StudyMaterial(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,topicId: null == topicId ? _self.topicId : topicId // ignore: cast_nullable_to_non_nullable
@@ -290,7 +292,8 @@ as String,type: null == type ? _self.type : type // ignore: cast_nullable_to_non
 as StudyMaterialType,uri: null == uri ? _self.uri : uri // ignore: cast_nullable_to_non_nullable
 as String,fileSizeBytes: freezed == fileSizeBytes ? _self.fileSizeBytes : fileSizeBytes // ignore: cast_nullable_to_non_nullable
 as int?,fileExtension: freezed == fileExtension ? _self.fileExtension : fileExtension // ignore: cast_nullable_to_non_nullable
-as String?,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as String?,lastPage: freezed == lastPage ? _self.lastPage : lastPage // ignore: cast_nullable_to_non_nullable
+as int?,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime,updatedAt: null == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
 as DateTime,
   ));

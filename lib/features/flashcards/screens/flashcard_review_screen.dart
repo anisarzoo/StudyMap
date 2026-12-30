@@ -1,8 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../core/enums/flashcard_status.dart';
 import '../../../core/utils/error_utils.dart';
 import '../../../data/models/flashcard.dart';
 import '../../../data/repositories/flashcard_repository.dart';
@@ -11,14 +14,21 @@ import '../providers/flashcards_provider.dart';
 
 class FlashcardReviewScreen extends ConsumerStatefulWidget {
   final String? topicId;
-  const FlashcardReviewScreen({super.key, this.topicId});
+  final String? statusFilter;
+
+  const FlashcardReviewScreen({
+    super.key,
+    this.topicId,
+    this.statusFilter,
+  });
 
   @override
   ConsumerState<FlashcardReviewScreen> createState() =>
       _FlashcardReviewScreenState();
 }
 
-class _FlashcardReviewScreenState extends ConsumerState<FlashcardReviewScreen> {
+class _FlashcardReviewScreenState extends ConsumerState<FlashcardReviewScreen>
+    with SingleTickerProviderStateMixin {
   // Snapshot the queue once per session so live DB updates never shift indices
   // and skip the next card after answering.
   List<Flashcard>? _sessionQueue;
@@ -27,12 +37,76 @@ class _FlashcardReviewScreenState extends ConsumerState<FlashcardReviewScreen> {
   bool _showHint = false;
   bool _isSubmitting = false;
 
+  late final AnimationController _flipController;
+  late final Animation<double> _flipAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _flipController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 360),
+    );
+    _flipAnimation = CurvedAnimation(
+      parent: _flipController,
+      curve: Curves.easeInOutCubic,
+    );
+  }
+
+  @override
+  void dispose() {
+    _flipController.dispose();
+    super.dispose();
+  }
+
+  FlashcardStatus? _parseStatusFilter(String? raw) {
+    switch (raw) {
+      case 'newCard':
+      case 'new':
+        return FlashcardStatus.newCard;
+      case 'learning':
+        return FlashcardStatus.learning;
+      case 'review':
+        return FlashcardStatus.review;
+      case 'mastered':
+        return FlashcardStatus.mastered;
+      default:
+        return null;
+    }
+  }
+
+  String _sessionTitle(String? topicName, FlashcardStatus? status) {
+    if (topicName != null) return '$topicName • Practice';
+    switch (status) {
+      case FlashcardStatus.newCard:
+        return 'New Flashcards';
+      case FlashcardStatus.learning:
+        return 'Learning Flashcards';
+      case FlashcardStatus.review:
+        return 'Review Flashcards';
+      case FlashcardStatus.mastered:
+        return 'Mastered Flashcards';
+      case null:
+        return 'Due Flashcards';
+    }
+  }
+
+  void _flipCard({required bool reveal}) {
+    setState(() => _showAnswer = reveal);
+    if (reveal) {
+      _flipController.forward();
+    } else {
+      _flipController.reverse();
+    }
+  }
+
   Future<void> _rateCard(Flashcard card, FlashcardRating rating) async {
     if (_isSubmitting) return;
     setState(() => _isSubmitting = true);
     try {
       await ref.read(flashcardRepositoryProvider).reviewFlashcard(card, rating);
       if (!mounted) return;
+      _flipController.reset();
       setState(() {
         _showAnswer = false;
         _showHint = false;
@@ -60,9 +134,23 @@ class _FlashcardReviewScreenState extends ConsumerState<FlashcardReviewScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final cardsAsync = widget.topicId != null
-        ? ref.watch(topicFlashcardsProvider(widget.topicId!))
-        : ref.watch(dueFlashcardsProvider);
+    final parsedStatus = _parseStatusFilter(widget.statusFilter);
+    final AsyncValue<List<Flashcard>> cardsAsync;
+
+    if (widget.topicId != null) {
+      cardsAsync = ref.watch(topicFlashcardsProvider(widget.topicId!));
+    } else if (parsedStatus == FlashcardStatus.newCard) {
+      cardsAsync = ref.watch(newFlashcardsProvider);
+    } else if (parsedStatus == FlashcardStatus.learning) {
+      cardsAsync = ref.watch(learningFlashcardsProvider);
+    } else if (parsedStatus == FlashcardStatus.review) {
+      cardsAsync = ref.watch(reviewFlashcardsProvider);
+    } else if (parsedStatus == FlashcardStatus.mastered) {
+      cardsAsync = ref.watch(masteredFlashcardsProvider);
+    } else {
+      cardsAsync = ref.watch(dueFlashcardsProvider);
+    }
+
     final topic = widget.topicId != null
         ? ref.watch(topicFutureProvider(widget.topicId!)).valueOrNull
         : null;
@@ -82,9 +170,7 @@ class _FlashcardReviewScreenState extends ConsumerState<FlashcardReviewScreen> {
         title: Column(
           children: [
             Text(
-              topic != null
-                  ? '${topic.name} • Practice'
-                  : 'Due Flashcards',
+              _sessionTitle(topic?.name, parsedStatus),
               style: TextStyle(
                 fontSize: 12,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -183,89 +269,115 @@ class _FlashcardReviewScreenState extends ConsumerState<FlashcardReviewScreen> {
       child: Column(
         children: [
           Expanded(
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(28.0),
-              decoration: BoxDecoration(
-                color: colorScheme.surface,
-                borderRadius: BorderRadius.circular(32),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.06),
-                    blurRadius: 20,
-                    offset: const Offset(0, 10),
-                  ),
-                ],
-              ),
-              child: Center(
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        card.front,
-                        style: const TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.w600,
-                          height: 1.4,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                      if (hasHint && !_showAnswer) ...[
-                        const SizedBox(height: 20),
-                        if (_showHint)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 10,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.warning.withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Text(
-                              'Hint: ${card.hint!}',
-                              style: TextStyle(
-                                color: colorScheme.onSurface,
-                                fontSize: 14,
-                                fontStyle: FontStyle.italic,
+            child: GestureDetector(
+              onTap: () => _flipCard(reveal: !_showAnswer),
+              child: AnimatedBuilder(
+                animation: _flipAnimation,
+                builder: (context, _) {
+                  final angle = _flipAnimation.value * math.pi;
+                  final showBack = angle >= (math.pi / 2);
+
+                  final transform = Matrix4.identity()
+                    ..setEntry(3, 2, 0.001)
+                    ..rotateY(angle);
+
+                  return Transform(
+                    alignment: Alignment.center,
+                    transform: transform,
+                    child: showBack
+                        ? Transform(
+                            alignment: Alignment.center,
+                            transform: Matrix4.identity()..rotateY(math.pi),
+                            child: _buildCardFace(
+                              colorScheme: colorScheme,
+                              isBack: true,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    card.front,
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      color: colorScheme.onSurfaceVariant,
+                                    ),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                  const SizedBox(height: 24),
+                                  Divider(
+                                    color: Theme.of(context)
+                                        .dividerColor
+                                        .withValues(alpha: 0.4),
+                                    thickness: 1.5,
+                                  ),
+                                  const SizedBox(height: 24),
+                                  Text(
+                                    card.back,
+                                    style: const TextStyle(
+                                      fontSize: 22,
+                                      color: AppColors.primary,
+                                      height: 1.4,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ],
                               ),
-                              textAlign: TextAlign.center,
                             ),
                           )
-                        else
-                          TextButton.icon(
-                            onPressed: () => setState(() => _showHint = true),
-                            icon: const Icon(
-                              Icons.lightbulb_outline_rounded,
-                              size: 18,
+                        : _buildCardFace(
+                            colorScheme: colorScheme,
+                            isBack: false,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  card.front,
+                                  style: const TextStyle(
+                                    fontSize: 24,
+                                    fontWeight: FontWeight.w600,
+                                    height: 1.4,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                ),
+                                if (hasHint) ...[
+                                  const SizedBox(height: 20),
+                                  if (_showHint)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 14,
+                                        vertical: 10,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.warning
+                                            .withValues(alpha: 0.12),
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: Text(
+                                        'Hint: ${card.hint!}',
+                                        style: TextStyle(
+                                          color: colorScheme.onSurface,
+                                          fontSize: 14,
+                                          fontStyle: FontStyle.italic,
+                                        ),
+                                        textAlign: TextAlign.center,
+                                      ),
+                                    )
+                                  else
+                                    TextButton.icon(
+                                      onPressed: () =>
+                                          setState(() => _showHint = true),
+                                      icon: const Icon(
+                                        Icons.lightbulb_outline_rounded,
+                                        size: 18,
+                                      ),
+                                      label: const Text('Show Hint'),
+                                    ),
+                                ],
+                              ],
                             ),
-                            label: const Text('Show Hint'),
                           ),
-                      ],
-                      if (_showAnswer) ...[
-                        const SizedBox(height: 32),
-                        Divider(
-                          color: Theme.of(context)
-                              .dividerColor
-                              .withValues(alpha: 0.4),
-                          thickness: 1.5,
-                        ),
-                        const SizedBox(height: 32),
-                        Text(
-                          card.back,
-                          style: const TextStyle(
-                            fontSize: 20,
-                            color: AppColors.primary,
-                            height: 1.4,
-                            fontWeight: FontWeight.w500,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
+                  );
+                },
               ),
             ),
           ),
@@ -274,7 +386,7 @@ class _FlashcardReviewScreenState extends ConsumerState<FlashcardReviewScreen> {
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                onPressed: () => setState(() => _showAnswer = true),
+                onPressed: () => _flipCard(reveal: true),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
                   foregroundColor: Colors.white,
@@ -324,6 +436,38 @@ class _FlashcardReviewScreenState extends ConsumerState<FlashcardReviewScreen> {
             ),
           const SizedBox(height: 24),
         ],
+      ),
+    );
+  }
+
+  Widget _buildCardFace({
+    required ColorScheme colorScheme,
+    required bool isBack,
+    required Widget child,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(28.0),
+      decoration: BoxDecoration(
+        color: isBack
+            ? colorScheme.surfaceContainerLow
+            : colorScheme.surface,
+        borderRadius: BorderRadius.circular(32),
+        border: Border.all(
+          color: isBack
+              ? AppColors.primary.withValues(alpha: 0.25)
+              : Theme.of(context).dividerColor.withValues(alpha: 0.15),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.06),
+            blurRadius: 20,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Center(
+        child: SingleChildScrollView(child: child),
       ),
     );
   }

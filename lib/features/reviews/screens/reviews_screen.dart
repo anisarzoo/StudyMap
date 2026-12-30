@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../core/enums/review_stage.dart';
@@ -233,12 +234,79 @@ class _ReviewCard extends ConsumerWidget {
                   ),
                 ),
               ),
-              Text(
-                'Stage: ${review.currentStage.displayName}',
-                style: TextStyle(
-                  color: colorScheme.onSurfaceVariant,
-                  fontSize: 12,
-                ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Stage: ${review.currentStage.displayName}',
+                    style: TextStyle(
+                      color: colorScheme.onSurfaceVariant,
+                      fontSize: 12,
+                    ),
+                  ),
+                  PopupMenuButton<String>(
+                    tooltip: 'Schedule options',
+                    padding: EdgeInsets.zero,
+                    icon: Icon(
+                      Icons.more_vert_rounded,
+                      size: 18,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                    onSelected: (value) async {
+                      if (value == 'pause') {
+                        await _runScheduleOp(
+                          context,
+                          () => ref
+                              .read(reviewScheduleRepositoryProvider)
+                              .pauseSchedule(review.id),
+                          'Review paused.',
+                        );
+                      } else if (value == 'reschedule') {
+                        await _reschedule(context, ref);
+                      } else if (value == 'reset') {
+                        await _runScheduleOp(
+                          context,
+                          () => ref
+                              .read(reviewScheduleRepositoryProvider)
+                              .resetSchedule(review.id),
+                          'Schedule reset to 1-day review.',
+                        );
+                      }
+                    },
+                    itemBuilder: (_) => const [
+                      PopupMenuItem(
+                        value: 'reschedule',
+                        child: Row(
+                          children: [
+                            Icon(Icons.event_rounded, size: 18),
+                            SizedBox(width: 10),
+                            Text('Reschedule'),
+                          ],
+                        ),
+                      ),
+                      PopupMenuItem(
+                        value: 'pause',
+                        child: Row(
+                          children: [
+                            Icon(Icons.pause_rounded, size: 18),
+                            SizedBox(width: 10),
+                            Text('Pause'),
+                          ],
+                        ),
+                      ),
+                      PopupMenuItem(
+                        value: 'reset',
+                        child: Row(
+                          children: [
+                            Icon(Icons.restart_alt_rounded, size: 18),
+                            SizedBox(width: 10),
+                            Text('Reset Schedule'),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ],
           ),
@@ -355,6 +423,55 @@ class _ReviewCard extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+
+  Future<void> _runScheduleOp(
+    BuildContext context,
+    Future<void> Function() op,
+    String successMsg,
+  ) async {
+    try {
+      await op();
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(successMsg)),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              userFriendlyError(
+                e,
+                fallback: 'Could not update schedule. Please try again.',
+              ),
+            ),
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _reschedule(BuildContext context, WidgetRef ref) async {
+    final now = DateTime.now();
+    final initial = review.nextReviewDate.toLocal().isBefore(now)
+        ? now
+        : review.nextReviewDate.toLocal();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: now,
+      lastDate: now.add(const Duration(days: 365)),
+    );
+    if (picked == null || !context.mounted) return;
+    await _runScheduleOp(
+      context,
+      () => ref
+          .read(reviewScheduleRepositoryProvider)
+          .rescheduleTo(review.id, picked),
+      'Rescheduled to ${DateFormat('MMM d, y').format(picked)}.',
     );
   }
 

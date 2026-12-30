@@ -15,6 +15,17 @@ _SettingsState _$SettingsStateFromJson(Map<String, dynamic> json) =>
       dailyReminderTime: json['dailyReminderTime'] as String? ?? "09:00",
       dailyGoalMinutes: (json['dailyGoalMinutes'] as num?)?.toInt() ?? 120,
       studentStatus: json['studentStatus'] as String? ?? "Student",
+      hasCompletedOnboarding: json['hasCompletedOnboarding'] as bool? ?? false,
+      autoBackupEnabled: json['autoBackupEnabled'] as bool? ?? true,
+      lastTopicId: json['lastTopicId'] as String?,
+      lastActivityName: json['lastActivityName'] as String?,
+      lastDurationSeconds: (json['lastDurationSeconds'] as num?)?.toInt(),
+      pomodoroMode: json['pomodoroMode'] as bool? ?? false,
+      pomodoroWorkMinutes: (json['pomodoroWorkMinutes'] as num?)?.toInt() ?? 25,
+      pomodoroBreakMinutes:
+          (json['pomodoroBreakMinutes'] as num?)?.toInt() ?? 5,
+      pomodoroLongBreakMinutes:
+          (json['pomodoroLongBreakMinutes'] as num?)?.toInt() ?? 15,
     );
 
 Map<String, dynamic> _$SettingsStateToJson(_SettingsState instance) =>
@@ -24,6 +35,15 @@ Map<String, dynamic> _$SettingsStateToJson(_SettingsState instance) =>
       'dailyReminderTime': instance.dailyReminderTime,
       'dailyGoalMinutes': instance.dailyGoalMinutes,
       'studentStatus': instance.studentStatus,
+      'hasCompletedOnboarding': instance.hasCompletedOnboarding,
+      'autoBackupEnabled': instance.autoBackupEnabled,
+      'lastTopicId': instance.lastTopicId,
+      'lastActivityName': instance.lastActivityName,
+      'lastDurationSeconds': instance.lastDurationSeconds,
+      'pomodoroMode': instance.pomodoroMode,
+      'pomodoroWorkMinutes': instance.pomodoroWorkMinutes,
+      'pomodoroBreakMinutes': instance.pomodoroBreakMinutes,
+      'pomodoroLongBreakMinutes': instance.pomodoroLongBreakMinutes,
     };
 
 const _$ThemeModeEnumMap = {

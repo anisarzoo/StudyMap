@@ -9,6 +9,7 @@ part of 'topic.dart';
 _Topic _$TopicFromJson(Map<String, dynamic> json) => _Topic(
   id: json['id'] as String,
   sectionId: json['sectionId'] as String,
+  parentTopicId: json['parentTopicId'] as String?,
   name: json['name'] as String,
   status:
       $enumDecodeNullable(_$TopicStatusEnumMap, json['status']) ??
@@ -22,6 +23,7 @@ _Topic _$TopicFromJson(Map<String, dynamic> json) => _Topic(
 Map<String, dynamic> _$TopicToJson(_Topic instance) => <String, dynamic>{
   'id': instance.id,
   'sectionId': instance.sectionId,
+  'parentTopicId': instance.parentTopicId,
   'name': instance.name,
   'status': _$TopicStatusEnumMap[instance.status]!,
   'notes': instance.notes,

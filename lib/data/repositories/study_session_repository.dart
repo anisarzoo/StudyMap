@@ -5,11 +5,16 @@ import 'package:uuid/uuid.dart';
 import '../../core/enums/review_stage.dart';
 import '../../core/enums/study_activity_type.dart';
 import '../../core/enums/study_session_status.dart';
+import '../../core/enums/topic_status.dart';
 import '../../core/utils/date_utils.dart';
 import '../../features/reviews/services/review_service.dart';
 import '../database/app_database.dart';
 import '../database/database_provider.dart';
+import '../models/section.dart' as domain_sec;
 import '../models/study_session.dart' as domain;
+import '../models/study_session_with_context.dart';
+import '../models/subject.dart' as domain_sub;
+import '../models/topic.dart' as domain_topic;
 import 'review_schedule_repository.dart';
 
 final studySessionRepositoryProvider = Provider<StudySessionRepository>((ref) {
@@ -44,6 +49,45 @@ class StudySessionRepository {
     );
   }
 
+  StudySessionWithContext _mapJoinedRow(drift.TypedResult row) {
+    final s = row.readTable(_db.studySessions);
+    final sub = row.readTable(_db.subjects);
+    final sec = row.readTable(_db.sections);
+    final top = row.readTable(_db.topics);
+    return StudySessionWithContext(
+      session: _mapRowToDomain(s),
+      subject: domain_sub.Subject(
+        id: sub.id,
+        name: sub.name,
+        colorIndex: sub.colorIndex,
+        iconName: sub.iconName,
+        sortOrder: sub.sortOrder,
+        isArchived: sub.isArchived,
+        createdAt: sub.createdAt,
+        updatedAt: sub.updatedAt,
+      ),
+      section: domain_sec.Section(
+        id: sec.id,
+        subjectId: sec.subjectId,
+        name: sec.name,
+        sortOrder: sec.sortOrder,
+        createdAt: sec.createdAt,
+        updatedAt: sec.updatedAt,
+      ),
+      topic: domain_topic.Topic(
+        id: top.id,
+        sectionId: top.sectionId,
+        parentTopicId: top.parentTopicId,
+        name: top.name,
+        status: TopicStatus.values[top.status],
+        notes: top.notes,
+        sortOrder: top.sortOrder,
+        createdAt: top.createdAt,
+        updatedAt: top.updatedAt,
+      ),
+    );
+  }
+
   Future<domain.StudySession> createSession({
     required String subjectId,
     required String sectionId,
@@ -51,7 +95,7 @@ class StudySessionRepository {
     required StudyActivityType activityType,
     int? targetDurationSeconds,
   }) async {
-    final now = DateTime.now();
+    final now = nowUtc();
     final session = domain.StudySession(
       id: _uuid.v4(),
       subjectId: subjectId,
@@ -66,7 +110,6 @@ class StudySessionRepository {
     );
 
     await _db.transaction(() async {
-      // Cancel any stray active/paused session so at most one exists.
       await (_db.update(_db.studySessions)
             ..where((t) =>
                 t.status.equals(StudySessionStatus.active.index) |
@@ -147,6 +190,53 @@ class StudySessionRepository {
     });
   }
 
+  /// Single joined Drift query for Recent Sessions screen (eliminates N+1 lookups).
+  Stream<List<StudySessionWithContext>> watchRecentSessionsWithContext({
+    int limit = 50,
+  }) {
+    final query = _db.select(_db.studySessions).join([
+      drift.innerJoin(
+          _db.subjects, _db.subjects.id.equalsExp(_db.studySessions.subjectId)),
+      drift.innerJoin(
+          _db.sections, _db.sections.id.equalsExp(_db.studySessions.sectionId)),
+      drift.innerJoin(
+          _db.topics, _db.topics.id.equalsExp(_db.studySessions.topicId)),
+    ])
+      ..where(_db.studySessions.status.equals(StudySessionStatus.completed.index))
+      ..orderBy([
+        drift.OrderingTerm(
+            expression: _db.studySessions.endedAt, mode: drift.OrderingMode.desc)
+      ])
+      ..limit(limit);
+
+    return query.watch().map((rows) => rows.map(_mapJoinedRow).toList());
+  }
+
+  /// Single joined Drift query for Home screen today's sessions.
+  Stream<List<StudySessionWithContext>> watchCompletedSessionsForDateWithContext(
+      DateTime date) {
+    final startOfDay = startOfLocalDay(date).toUtc();
+    final endOfDay = addCalendarDays(startOfLocalDay(date), 1).toUtc();
+
+    final query = _db.select(_db.studySessions).join([
+      drift.innerJoin(
+          _db.subjects, _db.subjects.id.equalsExp(_db.studySessions.subjectId)),
+      drift.innerJoin(
+          _db.sections, _db.sections.id.equalsExp(_db.studySessions.sectionId)),
+      drift.innerJoin(
+          _db.topics, _db.topics.id.equalsExp(_db.studySessions.topicId)),
+    ])
+      ..where(_db.studySessions.status.equals(StudySessionStatus.completed.index) &
+          _db.studySessions.endedAt.isBiggerOrEqualValue(startOfDay) &
+          _db.studySessions.endedAt.isSmallerThanValue(endOfDay))
+      ..orderBy([
+        drift.OrderingTerm(
+            expression: _db.studySessions.endedAt, mode: drift.OrderingMode.desc)
+      ]);
+
+    return query.watch().map((rows) => rows.map(_mapJoinedRow).toList());
+  }
+
   Future<List<domain.StudySession>> getRecentSessions({int limit = 50}) async {
     final rows = await (_db.select(_db.studySessions)
           ..where((tbl) => tbl.status.equals(StudySessionStatus.completed.index))
@@ -174,8 +264,8 @@ class StudySessionRepository {
 
   Future<List<domain.StudySession>> getCompletedSessionsForDate(
       DateTime date) async {
-    final startOfDay = startOfLocalDay(date);
-    final endOfDay = addCalendarDays(startOfDay, 1);
+    final startOfDay = startOfLocalDay(date).toUtc();
+    final endOfDay = addCalendarDays(startOfLocalDay(date), 1).toUtc();
 
     final rows = await (_db.select(_db.studySessions)
           ..where((t) => t.status.equals(StudySessionStatus.completed.index))
@@ -192,8 +282,8 @@ class StudySessionRepository {
   }
 
   Stream<List<domain.StudySession>> watchCompletedSessionsForDate(DateTime date) {
-    final startOfDay = startOfLocalDay(date);
-    final endOfDay = addCalendarDays(startOfDay, 1);
+    final startOfDay = startOfLocalDay(date).toUtc();
+    final endOfDay = addCalendarDays(startOfLocalDay(date), 1).toUtc();
 
     return (_db.select(_db.studySessions)
           ..where((t) => t.status.equals(StudySessionStatus.completed.index))
@@ -214,7 +304,7 @@ class StudySessionRepository {
       ..where((t) => t.status.equals(StudySessionStatus.completed.index));
 
     if (startDate != null) {
-      final startOfDay = startOfLocalDay(startDate);
+      final startOfDay = startOfLocalDay(startDate).toUtc();
       query = query..where((t) => t.endedAt.isBiggerOrEqualValue(startOfDay));
     }
 
@@ -234,7 +324,7 @@ class StudySessionRepository {
       ..where((t) => t.status.equals(StudySessionStatus.completed.index));
 
     if (startDate != null) {
-      final startOfDay = startOfLocalDay(startDate);
+      final startOfDay = startOfLocalDay(startDate).toUtc();
       query = query..where((t) => t.endedAt.isBiggerOrEqualValue(startOfDay));
     }
 
@@ -245,20 +335,6 @@ class StudySessionRepository {
       ]);
 
     return query.watch().map((rows) => rows.map(_mapRowToDomain).toList());
-  }
-
-  Future<List<domain.StudySession>> getCompletedSessionsForTopic(
-      String topicId) async {
-    final rows = await (_db.select(_db.studySessions)
-          ..where((t) => t.status.equals(StudySessionStatus.completed.index))
-          ..where((t) => t.topicId.equals(topicId))
-          ..orderBy([
-            (t) => drift.OrderingTerm(
-                expression: t.endedAt, mode: drift.OrderingMode.desc)
-          ]))
-        .get();
-
-    return rows.map(_mapRowToDomain).toList();
   }
 
   Stream<List<domain.StudySession>> watchCompletedSessionsForTopic(
@@ -284,8 +360,8 @@ class StudySessionRepository {
         topicId: drift.Value(session.topicId),
         activityType: drift.Value(session.activityType.index),
         status: drift.Value(session.status.index),
-        pausedAt: drift.Value(session.pausedAt),
-        endedAt: drift.Value(session.endedAt),
+        pausedAt: drift.Value(session.pausedAt?.toUtc()),
+        endedAt: drift.Value(session.endedAt?.toUtc()),
         totalPausedDurationSeconds:
             drift.Value(session.totalPausedDurationSeconds),
         targetDurationSeconds: drift.Value(session.targetDurationSeconds),
@@ -293,15 +369,11 @@ class StudySessionRepository {
     );
   }
 
-  /// Atomically completes [session], folds any ongoing pause into
-  /// `totalPausedDurationSeconds`, records a `ReviewAttempt` when revising,
-  /// and creates/advances the topic's spaced-repetition schedule using
-  /// DST-safe anchor-based calendar math.
   Future<domain.StudySession> completeSession(
     domain.StudySession session, {
     DateTime? endedAtOverride,
   }) async {
-    final now = endedAtOverride ?? DateTime.now();
+    final now = (endedAtOverride ?? nowUtc()).toUtc();
 
     var totalPaused = session.totalPausedDurationSeconds;
     if (session.status == StudySessionStatus.paused && session.pausedAt != null) {

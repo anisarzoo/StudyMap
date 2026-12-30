@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../core/enums/study_material_type.dart';
+import '../../core/utils/date_utils.dart';
 import '../database/app_database.dart';
 import '../database/database_provider.dart';
 import '../models/study_material.dart' as domain;
@@ -56,7 +57,6 @@ class StudyMaterialRepository {
     return rows.map(_mapToDomain).toList();
   }
 
-  /// Validates and normalizes a web URL string. Throws [FormatException] if invalid.
   static String normalizeAndValidateUrl(String rawUrl) {
     var formattedUrl = rawUrl.trim();
     if (formattedUrl.isEmpty) {
@@ -65,7 +65,8 @@ class StudyMaterialRepository {
     if (!formattedUrl.startsWith('http://') &&
         !formattedUrl.startsWith('https://')) {
       if (formattedUrl.contains('://')) {
-        throw const FormatException('Only http:// and https:// links are supported.');
+        throw const FormatException(
+            'Only http:// and https:// links are supported.');
       }
       formattedUrl = 'https://$formattedUrl';
     }
@@ -108,7 +109,7 @@ class StudyMaterialRepository {
     await sourceFile.copy(targetPath);
 
     final relativeUri = p.join('materials', topicId, safeFileName);
-    final now = DateTime.now();
+    final now = nowUtc();
 
     try {
       await _db.into(_db.studyMaterials).insert(
@@ -125,7 +126,6 @@ class StudyMaterialRepository {
             ),
           );
     } catch (_) {
-      // Avoid leaving an orphaned file if the DB insert fails.
       final copied = File(targetPath);
       if (await copied.exists()) {
         try {
@@ -155,7 +155,7 @@ class StudyMaterialRepository {
   }) async {
     final formattedUrl = normalizeAndValidateUrl(url);
     final id = _uuid.v4();
-    final now = DateTime.now();
+    final now = nowUtc();
 
     await _db.into(_db.studyMaterials).insert(
           StudyMaterialsCompanion.insert(
@@ -186,13 +186,21 @@ class StudyMaterialRepository {
     await (_db.update(_db.studyMaterials)..where((t) => t.id.equals(id))).write(
       StudyMaterialsCompanion(
         title: drift.Value(newTitle.trim()),
-        updatedAt: drift.Value(DateTime.now()),
+        updatedAt: drift.Value(nowUtc()),
+      ),
+    );
+  }
+
+  Future<void> updateLastPage(String id, int? page) async {
+    await (_db.update(_db.studyMaterials)..where((t) => t.id.equals(id))).write(
+      StudyMaterialsCompanion(
+        lastPage: drift.Value(page),
+        updatedAt: drift.Value(nowUtc()),
       ),
     );
   }
 
   Future<void> deleteMaterial(domain.StudyMaterial material) async {
-    // Delete DB row first so a DB failure never leaves a broken DB pointer.
     await (_db.delete(_db.studyMaterials)
           ..where((tbl) => tbl.id.equals(material.id)))
         .go();
@@ -246,6 +254,7 @@ class StudyMaterialRepository {
       uri: row.uri,
       fileSizeBytes: row.fileSizeBytes,
       fileExtension: row.fileExtension,
+      lastPage: row.lastPage,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
     );

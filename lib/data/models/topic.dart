@@ -9,6 +9,7 @@ abstract class Topic with _$Topic {
   const factory Topic({
     required String id,
     required String sectionId,
+    String? parentTopicId,
     required String name,
     @Default(TopicStatus.notStarted) TopicStatus status,
     String? notes,

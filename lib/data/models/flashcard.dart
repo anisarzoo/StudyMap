@@ -17,9 +17,12 @@ abstract class Flashcard with _$Flashcard {
     @Default(0) int reviewCount,
     @Default(0) int correctCount,
     @Default(0) int incorrectCount,
+    @Default(2.5) double easeFactor,
+    @Default(0) int intervalDays,
     required DateTime createdAt,
     required DateTime updatedAt,
   }) = _Flashcard;
 
-  factory Flashcard.fromJson(Map<String, dynamic> json) => _$FlashcardFromJson(json);
+  factory Flashcard.fromJson(Map<String, dynamic> json) =>
+      _$FlashcardFromJson(json);
 }

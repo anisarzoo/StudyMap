@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$Flashcard {
 
- String get id; String get topicId; String get front; String get back; String? get hint; FlashcardStatus get status; DateTime get dueAt; int get reviewCount; int get correctCount; int get incorrectCount; DateTime get createdAt; DateTime get updatedAt;
+ String get id; String get topicId; String get front; String get back; String? get hint; FlashcardStatus get status; DateTime get dueAt; int get reviewCount; int get correctCount; int get incorrectCount; double get easeFactor; int get intervalDays; DateTime get createdAt; DateTime get updatedAt;
 /// Create a copy of Flashcard
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -29,16 +29,16 @@ $FlashcardCopyWith<Flashcard> get copyWith => _$FlashcardCopyWithImpl<Flashcard>
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Flashcard&&(identical(other.id, id) || other.id == id)&&(identical(other.topicId, topicId) || other.topicId == topicId)&&(identical(other.front, front) || other.front == front)&&(identical(other.back, back) || other.back == back)&&(identical(other.hint, hint) || other.hint == hint)&&(identical(other.status, status) || other.status == status)&&(identical(other.dueAt, dueAt) || other.dueAt == dueAt)&&(identical(other.reviewCount, reviewCount) || other.reviewCount == reviewCount)&&(identical(other.correctCount, correctCount) || other.correctCount == correctCount)&&(identical(other.incorrectCount, incorrectCount) || other.incorrectCount == incorrectCount)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Flashcard&&(identical(other.id, id) || other.id == id)&&(identical(other.topicId, topicId) || other.topicId == topicId)&&(identical(other.front, front) || other.front == front)&&(identical(other.back, back) || other.back == back)&&(identical(other.hint, hint) || other.hint == hint)&&(identical(other.status, status) || other.status == status)&&(identical(other.dueAt, dueAt) || other.dueAt == dueAt)&&(identical(other.reviewCount, reviewCount) || other.reviewCount == reviewCount)&&(identical(other.correctCount, correctCount) || other.correctCount == correctCount)&&(identical(other.incorrectCount, incorrectCount) || other.incorrectCount == incorrectCount)&&(identical(other.easeFactor, easeFactor) || other.easeFactor == easeFactor)&&(identical(other.intervalDays, intervalDays) || other.intervalDays == intervalDays)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,topicId,front,back,hint,status,dueAt,reviewCount,correctCount,incorrectCount,createdAt,updatedAt);
+int get hashCode => Object.hash(runtimeType,id,topicId,front,back,hint,status,dueAt,reviewCount,correctCount,incorrectCount,easeFactor,intervalDays,createdAt,updatedAt);
 
 @override
 String toString() {
-  return 'Flashcard(id: $id, topicId: $topicId, front: $front, back: $back, hint: $hint, status: $status, dueAt: $dueAt, reviewCount: $reviewCount, correctCount: $correctCount, incorrectCount: $incorrectCount, createdAt: $createdAt, updatedAt: $updatedAt)';
+  return 'Flashcard(id: $id, topicId: $topicId, front: $front, back: $back, hint: $hint, status: $status, dueAt: $dueAt, reviewCount: $reviewCount, correctCount: $correctCount, incorrectCount: $incorrectCount, easeFactor: $easeFactor, intervalDays: $intervalDays, createdAt: $createdAt, updatedAt: $updatedAt)';
 }
 
 
@@ -49,7 +49,7 @@ abstract mixin class $FlashcardCopyWith<$Res>  {
   factory $FlashcardCopyWith(Flashcard value, $Res Function(Flashcard) _then) = _$FlashcardCopyWithImpl;
 @useResult
 $Res call({
- String id, String topicId, String front, String back, String? hint, FlashcardStatus status, DateTime dueAt, int reviewCount, int correctCount, int incorrectCount, DateTime createdAt, DateTime updatedAt
+ String id, String topicId, String front, String back, String? hint, FlashcardStatus status, DateTime dueAt, int reviewCount, int correctCount, int incorrectCount, double easeFactor, int intervalDays, DateTime createdAt, DateTime updatedAt
 });
 
 
@@ -66,7 +66,7 @@ class _$FlashcardCopyWithImpl<$Res>
 
 /// Create a copy of Flashcard
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? topicId = null,Object? front = null,Object? back = null,Object? hint = freezed,Object? status = null,Object? dueAt = null,Object? reviewCount = null,Object? correctCount = null,Object? incorrectCount = null,Object? createdAt = null,Object? updatedAt = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? topicId = null,Object? front = null,Object? back = null,Object? hint = freezed,Object? status = null,Object? dueAt = null,Object? reviewCount = null,Object? correctCount = null,Object? incorrectCount = null,Object? easeFactor = null,Object? intervalDays = null,Object? createdAt = null,Object? updatedAt = null,}) {
   return _then(Flashcard(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,topicId: null == topicId ? _self.topicId : topicId // ignore: cast_nullable_to_non_nullable
@@ -78,6 +78,8 @@ as FlashcardStatus,dueAt: null == dueAt ? _self.dueAt : dueAt // ignore: cast_nu
 as DateTime,reviewCount: null == reviewCount ? _self.reviewCount : reviewCount // ignore: cast_nullable_to_non_nullable
 as int,correctCount: null == correctCount ? _self.correctCount : correctCount // ignore: cast_nullable_to_non_nullable
 as int,incorrectCount: null == incorrectCount ? _self.incorrectCount : incorrectCount // ignore: cast_nullable_to_non_nullable
+as int,easeFactor: null == easeFactor ? _self.easeFactor : easeFactor // ignore: cast_nullable_to_non_nullable
+as double,intervalDays: null == intervalDays ? _self.intervalDays : intervalDays // ignore: cast_nullable_to_non_nullable
 as int,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime,updatedAt: null == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
 as DateTime,
@@ -165,10 +167,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String topicId,  String front,  String back,  String? hint,  FlashcardStatus status,  DateTime dueAt,  int reviewCount,  int correctCount,  int incorrectCount,  DateTime createdAt,  DateTime updatedAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String topicId,  String front,  String back,  String? hint,  FlashcardStatus status,  DateTime dueAt,  int reviewCount,  int correctCount,  int incorrectCount,  double easeFactor,  int intervalDays,  DateTime createdAt,  DateTime updatedAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Flashcard() when $default != null:
-return $default(_that.id,_that.topicId,_that.front,_that.back,_that.hint,_that.status,_that.dueAt,_that.reviewCount,_that.correctCount,_that.incorrectCount,_that.createdAt,_that.updatedAt);case _:
+return $default(_that.id,_that.topicId,_that.front,_that.back,_that.hint,_that.status,_that.dueAt,_that.reviewCount,_that.correctCount,_that.incorrectCount,_that.easeFactor,_that.intervalDays,_that.createdAt,_that.updatedAt);case _:
   return orElse();
 
 }
@@ -186,10 +188,10 @@ return $default(_that.id,_that.topicId,_that.front,_that.back,_that.hint,_that.s
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String topicId,  String front,  String back,  String? hint,  FlashcardStatus status,  DateTime dueAt,  int reviewCount,  int correctCount,  int incorrectCount,  DateTime createdAt,  DateTime updatedAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String topicId,  String front,  String back,  String? hint,  FlashcardStatus status,  DateTime dueAt,  int reviewCount,  int correctCount,  int incorrectCount,  double easeFactor,  int intervalDays,  DateTime createdAt,  DateTime updatedAt)  $default,) {final _that = this;
 switch (_that) {
 case _Flashcard():
-return $default(_that.id,_that.topicId,_that.front,_that.back,_that.hint,_that.status,_that.dueAt,_that.reviewCount,_that.correctCount,_that.incorrectCount,_that.createdAt,_that.updatedAt);case _:
+return $default(_that.id,_that.topicId,_that.front,_that.back,_that.hint,_that.status,_that.dueAt,_that.reviewCount,_that.correctCount,_that.incorrectCount,_that.easeFactor,_that.intervalDays,_that.createdAt,_that.updatedAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -206,10 +208,10 @@ return $default(_that.id,_that.topicId,_that.front,_that.back,_that.hint,_that.s
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String topicId,  String front,  String back,  String? hint,  FlashcardStatus status,  DateTime dueAt,  int reviewCount,  int correctCount,  int incorrectCount,  DateTime createdAt,  DateTime updatedAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String topicId,  String front,  String back,  String? hint,  FlashcardStatus status,  DateTime dueAt,  int reviewCount,  int correctCount,  int incorrectCount,  double easeFactor,  int intervalDays,  DateTime createdAt,  DateTime updatedAt)?  $default,) {final _that = this;
 switch (_that) {
 case _Flashcard() when $default != null:
-return $default(_that.id,_that.topicId,_that.front,_that.back,_that.hint,_that.status,_that.dueAt,_that.reviewCount,_that.correctCount,_that.incorrectCount,_that.createdAt,_that.updatedAt);case _:
+return $default(_that.id,_that.topicId,_that.front,_that.back,_that.hint,_that.status,_that.dueAt,_that.reviewCount,_that.correctCount,_that.incorrectCount,_that.easeFactor,_that.intervalDays,_that.createdAt,_that.updatedAt);case _:
   return null;
 
 }
@@ -221,7 +223,7 @@ return $default(_that.id,_that.topicId,_that.front,_that.back,_that.hint,_that.s
 @JsonSerializable()
 
 class _Flashcard implements Flashcard {
-  const _Flashcard({required this.id, required this.topicId, required this.front, required this.back, this.hint, this.status = FlashcardStatus.newCard, required this.dueAt, this.reviewCount = 0, this.correctCount = 0, this.incorrectCount = 0, required this.createdAt, required this.updatedAt});
+  const _Flashcard({required this.id, required this.topicId, required this.front, required this.back, this.hint, this.status = FlashcardStatus.newCard, required this.dueAt, this.reviewCount = 0, this.correctCount = 0, this.incorrectCount = 0, this.easeFactor = 2.5, this.intervalDays = 0, required this.createdAt, required this.updatedAt});
   factory _Flashcard.fromJson(Map<String, dynamic> json) => _$FlashcardFromJson(json);
 
 @override final  String id;
@@ -234,6 +236,8 @@ class _Flashcard implements Flashcard {
 @override@JsonKey() final  int reviewCount;
 @override@JsonKey() final  int correctCount;
 @override@JsonKey() final  int incorrectCount;
+@override@JsonKey() final  double easeFactor;
+@override@JsonKey() final  int intervalDays;
 @override final  DateTime createdAt;
 @override final  DateTime updatedAt;
 
@@ -250,16 +254,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Flashcard&&(identical(other.id, id) || other.id == id)&&(identical(other.topicId, topicId) || other.topicId == topicId)&&(identical(other.front, front) || other.front == front)&&(identical(other.back, back) || other.back == back)&&(identical(other.hint, hint) || other.hint == hint)&&(identical(other.status, status) || other.status == status)&&(identical(other.dueAt, dueAt) || other.dueAt == dueAt)&&(identical(other.reviewCount, reviewCount) || other.reviewCount == reviewCount)&&(identical(other.correctCount, correctCount) || other.correctCount == correctCount)&&(identical(other.incorrectCount, incorrectCount) || other.incorrectCount == incorrectCount)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Flashcard&&(identical(other.id, id) || other.id == id)&&(identical(other.topicId, topicId) || other.topicId == topicId)&&(identical(other.front, front) || other.front == front)&&(identical(other.back, back) || other.back == back)&&(identical(other.hint, hint) || other.hint == hint)&&(identical(other.status, status) || other.status == status)&&(identical(other.dueAt, dueAt) || other.dueAt == dueAt)&&(identical(other.reviewCount, reviewCount) || other.reviewCount == reviewCount)&&(identical(other.correctCount, correctCount) || other.correctCount == correctCount)&&(identical(other.incorrectCount, incorrectCount) || other.incorrectCount == incorrectCount)&&(identical(other.easeFactor, easeFactor) || other.easeFactor == easeFactor)&&(identical(other.intervalDays, intervalDays) || other.intervalDays == intervalDays)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,topicId,front,back,hint,status,dueAt,reviewCount,correctCount,incorrectCount,createdAt,updatedAt);
+int get hashCode => Object.hash(runtimeType,id,topicId,front,back,hint,status,dueAt,reviewCount,correctCount,incorrectCount,easeFactor,intervalDays,createdAt,updatedAt);
 
 @override
 String toString() {
-  return 'Flashcard(id: $id, topicId: $topicId, front: $front, back: $back, hint: $hint, status: $status, dueAt: $dueAt, reviewCount: $reviewCount, correctCount: $correctCount, incorrectCount: $incorrectCount, createdAt: $createdAt, updatedAt: $updatedAt)';
+  return 'Flashcard(id: $id, topicId: $topicId, front: $front, back: $back, hint: $hint, status: $status, dueAt: $dueAt, reviewCount: $reviewCount, correctCount: $correctCount, incorrectCount: $incorrectCount, easeFactor: $easeFactor, intervalDays: $intervalDays, createdAt: $createdAt, updatedAt: $updatedAt)';
 }
 
 
@@ -270,7 +274,7 @@ abstract mixin class _$FlashcardCopyWith<$Res> implements $FlashcardCopyWith<$Re
   factory _$FlashcardCopyWith(_Flashcard value, $Res Function(_Flashcard) _then) = __$FlashcardCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String topicId, String front, String back, String? hint, FlashcardStatus status, DateTime dueAt, int reviewCount, int correctCount, int incorrectCount, DateTime createdAt, DateTime updatedAt
+ String id, String topicId, String front, String back, String? hint, FlashcardStatus status, DateTime dueAt, int reviewCount, int correctCount, int incorrectCount, double easeFactor, int intervalDays, DateTime createdAt, DateTime updatedAt
 });
 
 
@@ -287,7 +291,7 @@ class __$FlashcardCopyWithImpl<$Res>
 
 /// Create a copy of Flashcard
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? topicId = null,Object? front = null,Object? back = null,Object? hint = freezed,Object? status = null,Object? dueAt = null,Object? reviewCount = null,Object? correctCount = null,Object? incorrectCount = null,Object? createdAt = null,Object? updatedAt = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? topicId = null,Object? front = null,Object? back = null,Object? hint = freezed,Object? status = null,Object? dueAt = null,Object? reviewCount = null,Object? correctCount = null,Object? incorrectCount = null,Object? easeFactor = null,Object? intervalDays = null,Object? createdAt = null,Object? updatedAt = null,}) {
   return _then(_Flashcard(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,topicId: null == topicId ? _self.topicId : topicId // ignore: cast_nullable_to_non_nullable
@@ -299,6 +303,8 @@ as FlashcardStatus,dueAt: null == dueAt ? _self.dueAt : dueAt // ignore: cast_nu
 as DateTime,reviewCount: null == reviewCount ? _self.reviewCount : reviewCount // ignore: cast_nullable_to_non_nullable
 as int,correctCount: null == correctCount ? _self.correctCount : correctCount // ignore: cast_nullable_to_non_nullable
 as int,incorrectCount: null == incorrectCount ? _self.incorrectCount : incorrectCount // ignore: cast_nullable_to_non_nullable
+as int,easeFactor: null == easeFactor ? _self.easeFactor : easeFactor // ignore: cast_nullable_to_non_nullable
+as double,intervalDays: null == intervalDays ? _self.intervalDays : intervalDays // ignore: cast_nullable_to_non_nullable
 as int,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime,updatedAt: null == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
 as DateTime,

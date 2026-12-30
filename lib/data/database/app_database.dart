@@ -6,7 +6,6 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import 'tables/app_notifications_table.dart';
-import 'tables/daily_study_summaries_table.dart';
 import 'tables/flashcards_table.dart';
 import 'tables/review_attempts_table.dart';
 import 'tables/review_schedules_table.dart';
@@ -26,7 +25,6 @@ part 'app_database.g.dart';
   StudySessions,
   ReviewSchedules,
   ReviewAttempts,
-  DailyStudySummaries,
   AppNotifications,
   StudyMaterials,
 ])
@@ -36,7 +34,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -55,20 +53,23 @@ class AppDatabase extends _$AppDatabase {
             await m.createTable(studyMaterials);
           }
           if (from < 5) {
-            // Deduplicate before adding unique indexes on upgraded v4 DBs.
             await customStatement('''
               DELETE FROM review_schedules
               WHERE rowid NOT IN (
                 SELECT MIN(rowid) FROM review_schedules GROUP BY topic_id
               )
             ''');
-            await customStatement('''
-              DELETE FROM daily_study_summaries
-              WHERE rowid NOT IN (
-                SELECT MIN(rowid) FROM daily_study_summaries GROUP BY date
-              )
-            ''');
             await _createIndexes();
+          }
+          if (from < 6) {
+            await m.addColumn(topics, topics.parentTopicId);
+            await m.addColumn(flashcards, flashcards.easeFactor);
+            await m.addColumn(flashcards, flashcards.intervalDays);
+            await m.addColumn(studyMaterials, studyMaterials.lastPage);
+            await customStatement('DROP TABLE IF EXISTS daily_study_summaries');
+            await customStatement(
+              'CREATE INDEX IF NOT EXISTS idx_topics_parent_topic_id ON topics(parent_topic_id)',
+            );
           }
         },
         beforeOpen: (OpeningDetails details) async {
@@ -80,6 +81,7 @@ class AppDatabase extends _$AppDatabase {
     const statements = [
       'CREATE INDEX IF NOT EXISTS idx_sections_subject_id ON sections(subject_id)',
       'CREATE INDEX IF NOT EXISTS idx_topics_section_id ON topics(section_id)',
+      'CREATE INDEX IF NOT EXISTS idx_topics_parent_topic_id ON topics(parent_topic_id)',
       'CREATE INDEX IF NOT EXISTS idx_topics_status ON topics(status)',
       'CREATE INDEX IF NOT EXISTS idx_flashcards_topic_id ON flashcards(topic_id)',
       'CREATE INDEX IF NOT EXISTS idx_flashcards_due_at ON flashcards(due_at)',
@@ -94,7 +96,6 @@ class AppDatabase extends _$AppDatabase {
       'CREATE INDEX IF NOT EXISTS idx_review_attempts_topic_id ON review_attempts(topic_id)',
       'CREATE INDEX IF NOT EXISTS idx_review_attempts_completed_at ON review_attempts(completed_at)',
       'CREATE INDEX IF NOT EXISTS idx_study_materials_topic_id ON study_materials(topic_id)',
-      'CREATE UNIQUE INDEX IF NOT EXISTS idx_daily_study_summaries_date ON daily_study_summaries(date)',
     ];
     for (final sql in statements) {
       await customStatement(sql);

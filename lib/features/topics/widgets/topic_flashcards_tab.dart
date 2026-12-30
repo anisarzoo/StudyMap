@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -14,6 +17,56 @@ import 'topic_dialogs.dart';
 class TopicFlashcardsTab extends ConsumerWidget {
   final domain.Topic topic;
   const TopicFlashcardsTab({super.key, required this.topic});
+
+  Future<void> _importCsv(BuildContext context, WidgetRef ref) async {
+    try {
+      final result = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['csv', 'tsv', 'txt'],
+      );
+      if (result.isEmpty || result.first.path == null || !context.mounted) {
+        return;
+      }
+
+      final raw = await File(result.first.path!).readAsString();
+      final count = await ref
+          .read(flashcardRepositoryProvider)
+          .importFlashcardsFromCsv(topicId: topic.id, csvContent: raw);
+
+      if (!context.mounted) return;
+      if (count == 0) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'No valid rows found. Use columns: front,back[,hint].',
+            ),
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Imported $count ${count == 1 ? 'flashcard' : 'flashcards'}.',
+            ),
+            backgroundColor: AppColors.success,
+          ),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              userFriendlyError(
+                e,
+                fallback: 'Could not import flashcards. Please check the file.',
+              ),
+            ),
+          ),
+        );
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -57,25 +110,46 @@ class TopicFlashcardsTab extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 24),
-                  ElevatedButton.icon(
-                    onPressed: () => showFlashcardEditorDialog(
-                      context,
-                      ref,
-                      topicId: topic.id,
-                    ),
-                    icon: const Icon(Icons.add_rounded, color: Colors.white),
-                    label: const Text('Add Flashcard'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 24,
-                        vertical: 12,
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 12,
+                    runSpacing: 8,
+                    children: [
+                      ElevatedButton.icon(
+                        onPressed: () => showFlashcardEditorDialog(
+                          context,
+                          ref,
+                          topicId: topic.id,
+                        ),
+                        icon: const Icon(Icons.add_rounded, color: Colors.white),
+                        label: const Text('Add Flashcard'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primary,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 24,
+                            vertical: 12,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
                       ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                      OutlinedButton.icon(
+                        onPressed: () => _importCsv(context, ref),
+                        icon: const Icon(Icons.upload_file_rounded, size: 18),
+                        label: const Text('Import CSV'),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 18,
+                            vertical: 12,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
                       ),
-                    ),
+                    ],
                   ),
                 ],
               ),
@@ -112,6 +186,21 @@ class TopicFlashcardsTab extends ConsumerWidget {
                       ),
                       label: const Text(
                         'Practice',
+                        style: TextStyle(
+                          color: AppColors.primary,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    TextButton.icon(
+                      onPressed: () => _importCsv(context, ref),
+                      icon: const Icon(
+                        Icons.upload_file_rounded,
+                        size: 18,
+                        color: AppColors.primary,
+                      ),
+                      label: const Text(
+                        'Import',
                         style: TextStyle(
                           color: AppColors.primary,
                           fontWeight: FontWeight.bold,

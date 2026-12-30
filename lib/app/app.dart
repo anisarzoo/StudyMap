@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/services/backup_service.dart';
 import '../core/services/notification_service.dart';
 import '../features/reviews/providers/notification_controller.dart';
 import '../features/settings/providers/settings_provider.dart';
@@ -19,7 +20,12 @@ class _StudyMapAppState extends ConsumerState<StudyMapApp> {
   void initState() {
     super.initState();
     NotificationService().pendingRoute.addListener(_onNotificationRoute);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _onNotificationRoute());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _onNotificationRoute();
+      if (ref.read(settingsProvider).autoBackupEnabled) {
+        ref.read(backupServiceProvider).runAutoBackupIfDue();
+      }
+    });
   }
 
   @override

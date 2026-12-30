@@ -19,6 +19,8 @@ _Flashcard _$FlashcardFromJson(Map<String, dynamic> json) => _Flashcard(
   reviewCount: (json['reviewCount'] as num?)?.toInt() ?? 0,
   correctCount: (json['correctCount'] as num?)?.toInt() ?? 0,
   incorrectCount: (json['incorrectCount'] as num?)?.toInt() ?? 0,
+  easeFactor: (json['easeFactor'] as num?)?.toDouble() ?? 2.5,
+  intervalDays: (json['intervalDays'] as num?)?.toInt() ?? 0,
   createdAt: DateTime.parse(json['createdAt'] as String),
   updatedAt: DateTime.parse(json['updatedAt'] as String),
 );
@@ -35,6 +37,8 @@ Map<String, dynamic> _$FlashcardToJson(_Flashcard instance) =>
       'reviewCount': instance.reviewCount,
       'correctCount': instance.correctCount,
       'incorrectCount': instance.incorrectCount,
+      'easeFactor': instance.easeFactor,
+      'intervalDays': instance.intervalDays,
       'createdAt': instance.createdAt.toIso8601String(),
       'updatedAt': instance.updatedAt.toIso8601String(),
     };

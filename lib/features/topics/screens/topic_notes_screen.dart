@@ -29,6 +29,35 @@ class _TopicNotesScreenState extends ConsumerState<TopicNotesScreen> {
     super.dispose();
   }
 
+  void _wrapSelection(String prefix, String suffix, String placeholder) {
+    final value = _controller.value;
+    final text = value.text;
+    final selection = value.selection;
+    final start = selection.isValid ? selection.start : text.length;
+    final end = selection.isValid ? selection.end : text.length;
+    final selected = start < end ? text.substring(start, end) : placeholder;
+    final replacement = '$prefix$selected$suffix';
+
+    final newText = text.replaceRange(start, end, replacement);
+    final cursorOffset = start + prefix.length + selected.length;
+    _controller.value = TextEditingValue(
+      text: newText,
+      selection: TextSelection.collapsed(offset: cursorOffset),
+    );
+  }
+
+  void _insertLinePrefix(String prefix) {
+    final value = _controller.value;
+    final text = value.text;
+    final cursor = value.selection.isValid ? value.selection.start : text.length;
+    final lineStart = cursor == 0 ? 0 : text.lastIndexOf('\n', cursor - 1) + 1;
+    final newText = text.replaceRange(lineStart, lineStart, prefix);
+    _controller.value = TextEditingValue(
+      text: newText,
+      selection: TextSelection.collapsed(offset: cursor + prefix.length),
+    );
+  }
+
   Future<bool> _confirmDiscard() async {
     final discard = await showDialog<bool>(
       context: context,
@@ -92,6 +121,7 @@ class _TopicNotesScreenState extends ConsumerState<TopicNotesScreen> {
   @override
   Widget build(BuildContext context) {
     final topicAsync = ref.watch(topicFutureProvider(widget.topicId));
+    final colorScheme = Theme.of(context).colorScheme;
 
     return PopScope(
       canPop: !_hasUnsavedChanges,
@@ -159,22 +189,88 @@ class _TopicNotesScreenState extends ConsumerState<TopicNotesScreen> {
               _initialized = true;
             }
 
-            return Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: TextField(
-                controller: _controller,
-                maxLines: null,
-                expands: true,
-                textAlignVertical: TextAlignVertical.top,
-                decoration: InputDecoration(
-                  hintText: 'Write your notes for ${topic.name} here...',
-                  hintStyle: TextStyle(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+            return Column(
+              children: [
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16.0),
+                    child: TextField(
+                      controller: _controller,
+                      maxLines: null,
+                      expands: true,
+                      textAlignVertical: TextAlignVertical.top,
+                      decoration: InputDecoration(
+                        hintText:
+                            'Write Markdown notes for ${topic.name} here...\nUse # Heading, **bold**, - bullet, - [ ] checklist',
+                        hintStyle: TextStyle(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                        border: InputBorder.none,
+                      ),
+                      style: const TextStyle(fontSize: 16, height: 1.5),
+                    ),
                   ),
-                  border: InputBorder.none,
                 ),
-                style: const TextStyle(fontSize: 16, height: 1.5),
-              ),
+                SafeArea(
+                  top: false,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colorScheme.surfaceContainerHighest
+                          .withValues(alpha: 0.45),
+                      border: Border(
+                        top: BorderSide(
+                          color: Theme.of(context)
+                              .dividerColor
+                              .withValues(alpha: 0.3),
+                        ),
+                      ),
+                    ),
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          _ToolbarButton(
+                            label: 'H',
+                            tooltip: 'Heading',
+                            onTap: () => _insertLinePrefix('## '),
+                          ),
+                          _ToolbarButton(
+                            label: 'B',
+                            tooltip: 'Bold',
+                            bold: true,
+                            onTap: () => _wrapSelection('**', '**', 'bold'),
+                          ),
+                          _ToolbarButton(
+                            label: 'I',
+                            tooltip: 'Italic',
+                            italic: true,
+                            onTap: () => _wrapSelection('*', '*', 'italic'),
+                          ),
+                          _ToolbarButton(
+                            icon: Icons.code_rounded,
+                            tooltip: 'Inline code',
+                            onTap: () => _wrapSelection('`', '`', 'code'),
+                          ),
+                          _ToolbarButton(
+                            icon: Icons.check_box_outlined,
+                            tooltip: 'Checklist item',
+                            onTap: () => _insertLinePrefix('- [ ] '),
+                          ),
+                          _ToolbarButton(
+                            icon: Icons.format_list_bulleted_rounded,
+                            tooltip: 'Bullet item',
+                            onTap: () => _insertLinePrefix('- '),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             );
           },
           loading: () => const Center(child: CircularProgressIndicator()),
@@ -183,6 +279,42 @@ class _TopicNotesScreenState extends ConsumerState<TopicNotesScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _ToolbarButton extends StatelessWidget {
+  final String? label;
+  final IconData? icon;
+  final String tooltip;
+  final bool bold;
+  final bool italic;
+  final VoidCallback onTap;
+
+  const _ToolbarButton({
+    this.label,
+    this.icon,
+    required this.tooltip,
+    this.bold = false,
+    this.italic = false,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: tooltip,
+      onPressed: onTap,
+      icon: icon != null
+          ? Icon(icon, size: 20)
+          : Text(
+              label!,
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: bold ? FontWeight.w900 : FontWeight.w700,
+                fontStyle: italic ? FontStyle.italic : FontStyle.normal,
+              ),
+            ),
     );
   }
 }

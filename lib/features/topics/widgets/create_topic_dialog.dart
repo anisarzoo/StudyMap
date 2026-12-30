@@ -8,11 +8,13 @@ import '../../../shared/widgets/premium_dialog.dart';
 
 class CreateTopicDialog extends ConsumerStatefulWidget {
   final String sectionId;
+  final String? parentTopicId;
   final Topic? existingTopic;
 
   const CreateTopicDialog({
     super.key,
     required this.sectionId,
+    this.parentTopicId,
     this.existingTopic,
   });
 
@@ -25,6 +27,7 @@ class _CreateTopicDialogState extends ConsumerState<CreateTopicDialog> {
   bool _isLoading = false;
 
   bool get _isEditing => widget.existingTopic != null;
+  bool get _isSubtopic => widget.parentTopicId != null;
 
   @override
   void initState() {
@@ -60,6 +63,7 @@ class _CreateTopicDialogState extends ConsumerState<CreateTopicDialog> {
       } else {
         await repository.createTopic(
           sectionId: widget.sectionId,
+          parentTopicId: widget.parentTopicId,
           name: name,
         );
       }
@@ -88,12 +92,15 @@ class _CreateTopicDialogState extends ConsumerState<CreateTopicDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final title = _isEditing
+        ? 'Rename Topic'
+        : (_isSubtopic ? 'New Subtopic' : 'New Topic');
     return PremiumDialog(
-      title: _isEditing ? 'Rename Topic' : 'New Topic',
+      title: title,
       content: PremiumDialogTextField(
         controller: _nameController,
-        labelText: 'Topic Name',
-        hintText: 'e.g., Kinematics',
+        labelText: _isSubtopic ? 'Subtopic Name' : 'Topic Name',
+        hintText: _isSubtopic ? 'e.g., Equations of Motion' : 'e.g., Kinematics',
         autofocus: true,
         textInputAction: TextInputAction.done,
         onSubmitted: (_) => _submit(),

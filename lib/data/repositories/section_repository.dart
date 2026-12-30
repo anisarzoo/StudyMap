@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../core/enums/study_material_type.dart';
+import '../../core/utils/date_utils.dart';
 import '../database/app_database.dart';
 import '../database/database_provider.dart';
 import '../models/section.dart' as domain;
@@ -72,7 +73,7 @@ class SectionRepository {
     required String name,
     int? sortOrder,
   }) async {
-    final now = DateTime.now();
+    final now = nowUtc();
     final effectiveSortOrder = sortOrder ?? await _getNextSortOrder(subjectId);
     final section = domain.Section(
       id: _uuid.v4(),
@@ -111,7 +112,7 @@ class SectionRepository {
       SectionsCompanion(
         name: drift.Value(section.name.trim()),
         sortOrder: drift.Value(section.sortOrder),
-        updatedAt: drift.Value(DateTime.now()),
+        updatedAt: drift.Value(nowUtc()),
       ),
     );
   }
@@ -220,7 +221,7 @@ class SectionRepository {
   }
 
   Future<void> updateSectionOrders(List<domain.Section> orderedSections) async {
-    final now = DateTime.now();
+    final now = nowUtc();
     await _db.batch((batch) {
       for (int i = 0; i < orderedSections.length; i++) {
         final section = orderedSections[i];

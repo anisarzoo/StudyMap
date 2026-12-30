@@ -16,10 +16,10 @@ class NotificationService {
   final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
       FlutterLocalNotificationsPlugin();
 
-  /// Emits navigation routes when the user taps a notification (e.g., '/reviews', '/focus').
   final ValueNotifier<String?> pendingRoute = ValueNotifier<String?>(null);
 
   static const int focusTimerId = 100;
+  static const int ongoingFocusId = 101;
   static const int dailyReminderBaseId = 200;
 
   static const String payloadFocus = 'route:/focus';
@@ -51,7 +51,6 @@ class NotificationService {
       onDidReceiveNotificationResponse: _handleNotificationResponse,
     );
 
-    // Capture cold-start launch payload if app was opened by tapping a notification.
     final launchDetails =
         await flutterLocalNotificationsPlugin.getNotificationAppLaunchDetails();
     if (launchDetails?.didNotificationLaunchApp == true &&
@@ -90,6 +89,51 @@ class NotificationService {
     } catch (e) {
       debugPrint('Failed to configure local timezone, falling back to UTC: $e');
       tz.setLocalLocation(tz.getLocation('UTC'));
+    }
+  }
+
+  /// Displays a silent persistent Android notification with a live chronometer
+  /// while a Focus session is actively running in the background.
+  Future<void> showOngoingFocusNotification({
+    required String title,
+    required String body,
+    required DateTime chronometerStart,
+    bool countDown = false,
+  }) async {
+    final androidDetails = AndroidNotificationDetails(
+      'focus_ongoing_channel',
+      'Active Focus Session',
+      channelDescription: 'Shows progress of your active focus session',
+      importance: Importance.low,
+      priority: Priority.low,
+      ongoing: true,
+      autoCancel: false,
+      onlyAlertOnce: true,
+      usesChronometer: true,
+      chronometerCountDown: countDown,
+      when: chronometerStart.millisecondsSinceEpoch,
+      icon: 'ic_notification',
+    );
+    final platformDetails = NotificationDetails(android: androidDetails);
+
+    try {
+      await flutterLocalNotificationsPlugin.show(
+        id: ongoingFocusId,
+        title: title,
+        body: body,
+        notificationDetails: platformDetails,
+        payload: payloadFocus,
+      );
+    } catch (e) {
+      debugPrint('Failed to show ongoing focus notification: $e');
+    }
+  }
+
+  Future<void> cancelOngoingFocusNotification() async {
+    try {
+      await flutterLocalNotificationsPlugin.cancel(id: ongoingFocusId);
+    } catch (e) {
+      debugPrint('Failed to cancel ongoing focus notification: $e');
     }
   }
 

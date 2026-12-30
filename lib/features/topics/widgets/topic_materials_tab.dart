@@ -80,6 +80,79 @@ class TopicMaterialsTab extends ConsumerWidget {
     }
   }
 
+  Future<void> _bookmarkPage(
+    BuildContext context,
+    WidgetRef ref,
+    StudyMaterial material,
+  ) async {
+    final controller = TextEditingController(
+      text: material.lastPage?.toString() ?? '',
+    );
+    final result = await showDialog<int?>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        title: const Text('Bookmark Page'),
+        content: TextField(
+          controller: controller,
+          keyboardType: TextInputType.number,
+          autofocus: true,
+          decoration: const InputDecoration(
+            labelText: 'Last read page',
+            hintText: 'e.g., 42 (leave empty to clear)',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogCtx, -1),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () {
+              final raw = controller.text.trim();
+              if (raw.isEmpty) {
+                Navigator.pop(dialogCtx, null);
+                return;
+              }
+              final parsed = int.tryParse(raw);
+              if (parsed == null || parsed < 1) {
+                ScaffoldMessenger.of(dialogCtx).showSnackBar(
+                  const SnackBar(
+                    content: Text('Please enter a valid positive page number.'),
+                  ),
+                );
+                return;
+              }
+              Navigator.pop(dialogCtx, parsed);
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (result == -1) return;
+
+    try {
+      await ref
+          .read(studyMaterialRepositoryProvider)
+          .updateLastPage(material.id, result);
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              userFriendlyError(
+                e,
+                fallback: 'Could not update bookmark. Please try again.',
+              ),
+            ),
+          ),
+        );
+      }
+    }
+  }
+
   Future<void> _confirmDelete(
     BuildContext context,
     WidgetRef ref,
@@ -282,14 +355,40 @@ class TopicMaterialsTab extends ConsumerWidget {
                   ),
                   subtitle: Padding(
                     padding: const EdgeInsets.only(top: 4.0),
-                    child: Text(
-                      subtitleText,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: colorScheme.onSurfaceVariant,
-                        fontSize: 12,
-                      ),
+                    child: Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [
+                        Text(
+                          subtitleText,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: colorScheme.onSurfaceVariant,
+                            fontSize: 12,
+                          ),
+                        ),
+                        if (material.lastPage != null)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.primary.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              'Page ${material.lastPage}',
+                              style: const TextStyle(
+                                color: AppColors.primary,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                   trailing: PopupMenuButton<String>(
@@ -300,6 +399,8 @@ class TopicMaterialsTab extends ConsumerWidget {
                     onSelected: (value) {
                       if (value == 'open') {
                         _openMaterial(context, ref, material);
+                      } else if (value == 'bookmark') {
+                        _bookmarkPage(context, ref, material);
                       } else if (value == 'rename') {
                         showRenameMaterialDialog(context, ref, material);
                       } else if (value == 'share') {
@@ -316,6 +417,16 @@ class TopicMaterialsTab extends ConsumerWidget {
                             Icon(Icons.open_in_new_rounded, size: 20),
                             SizedBox(width: 12),
                             Text('Open'),
+                          ],
+                        ),
+                      ),
+                      PopupMenuItem(
+                        value: 'bookmark',
+                        child: Row(
+                          children: [
+                            Icon(Icons.bookmark_outline_rounded, size: 20),
+                            SizedBox(width: 12),
+                            Text('Bookmark Page'),
                           ],
                         ),
                       ),

@@ -6,8 +6,10 @@ import 'package:uuid/uuid.dart';
 
 import '../../core/enums/review_stage.dart';
 import '../../core/enums/review_status.dart';
+import '../../core/utils/date_utils.dart';
 import '../database/app_database.dart';
 import '../database/database_provider.dart';
+import '../models/review_attempt.dart' as domain_attempt;
 import '../models/review_schedule.dart' as domain;
 
 final reviewScheduleRepositoryProvider =
@@ -16,15 +18,20 @@ final reviewScheduleRepositoryProvider =
   return ReviewScheduleRepository(db);
 });
 
+final topicReviewAttemptsProvider =
+    StreamProvider.family<List<domain_attempt.ReviewAttempt>, String>(
+        (ref, topicId) {
+  return ref
+      .watch(reviewScheduleRepositoryProvider)
+      .watchAttemptsForTopic(topicId);
+});
+
 class ReviewScheduleRepository {
   final AppDatabase _db;
   final _uuid = const Uuid();
 
   ReviewScheduleRepository(this._db);
 
-  /// Watches all active (non-archived subject) scheduled reviews.
-  /// Callers should filter by current timestamp/day reactively so streams do
-  /// not freeze `DateTime.now()`.
   Stream<List<domain.ReviewSchedule>> watchAllActiveSchedules() {
     final query = _db.select(_db.reviewSchedules).join([
       drift.innerJoin(
@@ -65,6 +72,31 @@ class ReviewScheduleRepository {
         .map((row) => row == null ? null : _mapToDomain(row));
   }
 
+  Stream<List<domain_attempt.ReviewAttempt>> watchAttemptsForTopic(
+      String topicId) {
+    return (_db.select(_db.reviewAttempts)
+          ..where((t) => t.topicId.equals(topicId))
+          ..orderBy([
+            (t) => drift.OrderingTerm(
+                expression: t.completedAt, mode: drift.OrderingMode.desc)
+          ]))
+        .watch()
+        .map(
+          (rows) => rows
+              .map(
+                (r) => domain_attempt.ReviewAttempt(
+                  id: r.id,
+                  reviewScheduleId: r.reviewScheduleId,
+                  topicId: r.topicId,
+                  stage: ReviewStage.values[r.stage],
+                  completedAt: r.completedAt,
+                  durationSeconds: r.durationSeconds,
+                ),
+              )
+              .toList(),
+        );
+  }
+
   domain.ReviewSchedule _mapToDomain(ReviewSchedule row) {
     List<ReviewStage> completed = [];
     try {
@@ -94,8 +126,9 @@ class ReviewScheduleRepository {
     required DateTime nextReviewDate,
     DateTime? anchorDate,
   }) async {
-    final now = DateTime.now();
-    final effectiveAnchor = anchorDate ?? now;
+    final now = nowUtc();
+    final effectiveAnchor = (anchorDate ?? now).toUtc();
+    final effectiveNext = nextReviewDate.toUtc();
     final existing = await (_db.select(_db.reviewSchedules)
           ..where((t) => t.topicId.equals(topicId)))
         .getSingleOrNull();
@@ -107,28 +140,80 @@ class ReviewScheduleRepository {
               topicId: topicId,
               anchorDate: effectiveAnchor,
               currentStage: ReviewStage.oneDay.index,
-              nextReviewDate: nextReviewDate,
+              nextReviewDate: effectiveNext,
               completedStages: '[]',
               status: ReviewStatus.scheduled.index,
               createdAt: now,
               updatedAt: now,
             ),
           );
-    } else if (existing.status != ReviewStatus.scheduled.index) {
-      // Reactivate a paused/completed/archived schedule when the user studies again.
+    } else if (existing.status == ReviewStatus.completed.index ||
+        existing.status == ReviewStatus.archived.index) {
       await (_db.update(_db.reviewSchedules)
             ..where((t) => t.id.equals(existing.id)))
           .write(
         ReviewSchedulesCompanion(
           anchorDate: drift.Value(effectiveAnchor),
           currentStage: drift.Value(ReviewStage.oneDay.index),
-          nextReviewDate: drift.Value(nextReviewDate),
+          nextReviewDate: drift.Value(effectiveNext),
           completedStages: const drift.Value('[]'),
           status: drift.Value(ReviewStatus.scheduled.index),
           updatedAt: drift.Value(now),
         ),
       );
     }
+  }
+
+  Future<void> pauseSchedule(String scheduleId) async {
+    await (_db.update(_db.reviewSchedules)
+          ..where((t) => t.id.equals(scheduleId)))
+        .write(
+      ReviewSchedulesCompanion(
+        status: drift.Value(ReviewStatus.paused.index),
+        updatedAt: drift.Value(nowUtc()),
+      ),
+    );
+  }
+
+  Future<void> resumeSchedule(String scheduleId) async {
+    await (_db.update(_db.reviewSchedules)
+          ..where((t) => t.id.equals(scheduleId)))
+        .write(
+      ReviewSchedulesCompanion(
+        status: drift.Value(ReviewStatus.scheduled.index),
+        updatedAt: drift.Value(nowUtc()),
+      ),
+    );
+  }
+
+  Future<void> rescheduleTo(String scheduleId, DateTime newLocalDate) async {
+    final target = startOfLocalDay(newLocalDate).toUtc();
+    await (_db.update(_db.reviewSchedules)
+          ..where((t) => t.id.equals(scheduleId)))
+        .write(
+      ReviewSchedulesCompanion(
+        nextReviewDate: drift.Value(target),
+        status: drift.Value(ReviewStatus.scheduled.index),
+        updatedAt: drift.Value(nowUtc()),
+      ),
+    );
+  }
+
+  Future<void> resetSchedule(String scheduleId) async {
+    final now = nowUtc();
+    final tomorrow = addCalendarDays(startOfLocalDay(now), 1).toUtc();
+    await (_db.update(_db.reviewSchedules)
+          ..where((t) => t.id.equals(scheduleId)))
+        .write(
+      ReviewSchedulesCompanion(
+        anchorDate: drift.Value(now),
+        currentStage: drift.Value(ReviewStage.oneDay.index),
+        nextReviewDate: drift.Value(tomorrow),
+        completedStages: const drift.Value('[]'),
+        status: drift.Value(ReviewStatus.scheduled.index),
+        updatedAt: drift.Value(now),
+      ),
+    );
   }
 
   Future<domain.ReviewSchedule?> getScheduleForTopic(String topicId) async {
@@ -139,8 +224,6 @@ class ReviewScheduleRepository {
     return _mapToDomain(row);
   }
 
-  /// Records a [ReviewAttempts] row and advances/completes the schedule
-  /// atomically inside a transaction.
   Future<void> completeReview({
     required domain.ReviewSchedule schedule,
     required DateTime completedAt,
@@ -149,6 +232,9 @@ class ReviewScheduleRepository {
     required DateTime nextReviewDate,
     required bool markCompleted,
   }) async {
+    final completedUtc = completedAt.toUtc();
+    final nextUtc = nextReviewDate.toUtc();
+
     await _db.transaction(() async {
       await _db.into(_db.reviewAttempts).insert(
             ReviewAttemptsCompanion.insert(
@@ -156,7 +242,7 @@ class ReviewScheduleRepository {
               reviewScheduleId: schedule.id,
               topicId: schedule.topicId,
               stage: schedule.currentStage.index,
-              completedAt: completedAt,
+              completedAt: completedUtc,
               durationSeconds: durationSeconds < 0 ? 0 : durationSeconds,
             ),
           );
@@ -172,14 +258,14 @@ class ReviewScheduleRepository {
           .write(
         ReviewSchedulesCompanion(
           currentStage: drift.Value(nextStage.index),
-          nextReviewDate: drift.Value(nextReviewDate),
+          nextReviewDate: drift.Value(nextUtc),
           completedStages: drift.Value(jsonEncode(completed)),
           status: drift.Value(
             markCompleted
                 ? ReviewStatus.completed.index
                 : ReviewStatus.scheduled.index,
           ),
-          updatedAt: drift.Value(completedAt),
+          updatedAt: drift.Value(completedUtc),
         ),
       );
     });
@@ -200,7 +286,7 @@ class ReviewScheduleRepository {
     final schedule = _mapToDomain(row);
     await completeReview(
       schedule: schedule.copyWith(currentStage: oldStage),
-      completedAt: DateTime.now(),
+      completedAt: nowUtc(),
       durationSeconds: 0,
       nextStage: newStage,
       nextReviewDate: nextReviewDate,

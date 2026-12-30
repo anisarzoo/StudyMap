@@ -10,9 +10,11 @@ import '../../../data/models/study_session.dart';
 import '../../../data/models/subject.dart';
 import '../../../data/repositories/daily_summary_repository.dart';
 import '../../../data/repositories/section_repository.dart';
+import '../../../data/repositories/study_session_repository.dart';
 import '../../../data/repositories/subject_repository.dart';
 import '../../../data/repositories/topic_repository.dart';
 import '../../auth/services/auth_service.dart';
+import '../../focus/providers/timer_provider.dart';
 import '../../focus/screens/start_focus_dialog.dart';
 import '../../settings/providers/settings_provider.dart';
 import '../providers/home_providers.dart';
@@ -21,6 +23,50 @@ import '../providers/todays_plan_provider.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
+
+  StudyActivityType _resolveActivity(String? name) {
+    for (final value in StudyActivityType.values) {
+      if (value.name == name) return value;
+    }
+    return StudyActivityType.reading;
+  }
+
+  Future<void> _quickStart(
+    BuildContext context,
+    WidgetRef ref,
+    String topicId,
+    StudyActivityType activity,
+    int? durationSeconds,
+  ) async {
+    final timer = ref.read(timerProvider);
+    if (timer.hasSession) {
+      context.push('/focus');
+      return;
+    }
+
+    final topic = await ref.read(topicRepositoryProvider).getTopic(topicId);
+    if (topic == null) return;
+    final section =
+        await ref.read(sectionRepositoryProvider).getSection(topic.sectionId);
+    if (section == null) return;
+
+    final session = await ref.read(studySessionRepositoryProvider).createSession(
+          subjectId: section.subjectId,
+          sectionId: section.id,
+          topicId: topic.id,
+          activityType: activity,
+          targetDurationSeconds: durationSeconds,
+        );
+    await ref.read(timerProvider.notifier).startSession(
+          session,
+          isPomodoro: ref.read(settingsProvider).pomodoroMode &&
+              durationSeconds != null,
+          pomodoroRound: 1,
+        );
+    if (context.mounted) {
+      context.push('/focus');
+    }
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -39,6 +85,7 @@ class HomeScreen extends ConsumerWidget {
     }
 
     final colorScheme = Theme.of(context).colorScheme;
+    final settings = ref.watch(settingsProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -103,7 +150,11 @@ class HomeScreen extends ConsumerWidget {
                   fontSize: 14,
                 ),
               ),
-              const SizedBox(height: 24),
+              if (settings.lastTopicId != null) ...[
+                const SizedBox(height: 16),
+                _buildQuickStartBanner(context, ref, settings.lastTopicId!),
+              ],
+              const SizedBox(height: 20),
               _buildProgressCard(context, ref),
               const SizedBox(height: 16),
               _buildNextUpCard(context, ref),
@@ -179,6 +230,68 @@ class HomeScreen extends ConsumerWidget {
               const SizedBox(height: 16),
               _buildRecentList(context, ref),
               const SizedBox(height: 32),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildQuickStartBanner(
+    BuildContext context,
+    WidgetRef ref,
+    String lastTopicId,
+  ) {
+    final topic = ref.watch(topicFutureProvider(lastTopicId)).valueOrNull;
+    if (topic == null) return const SizedBox.shrink();
+    final settings = ref.watch(settingsProvider);
+    final activity = _resolveActivity(settings.lastActivityName);
+    final durationLabel = settings.lastDurationSeconds != null
+        ? '${settings.lastDurationSeconds! ~/ 60}m'
+        : 'Stopwatch';
+
+    return Material(
+      color: AppColors.primary.withValues(alpha: 0.08),
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () => _quickStart(
+          context,
+          ref,
+          lastTopicId,
+          activity,
+          settings.lastDurationSeconds,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Row(
+            children: [
+              const Icon(Icons.bolt_rounded, color: AppColors.primary),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Quick Start',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                    Text(
+                      '${topic.name} • ${activity.displayName} • $durationLabel',
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.play_circle_fill_rounded, color: AppColors.primary),
             ],
           ),
         ),
@@ -360,7 +473,8 @@ class HomeScreen extends ConsumerWidget {
     Color color, {
     bool isToday = false,
   }) {
-    final visibleHeight = heightFactor > 0 ? (60 * heightFactor).clamp(4.0, 60.0) : 4.0;
+    final visibleHeight =
+        heightFactor > 0 ? (60 * heightFactor).clamp(4.0, 60.0) : 4.0;
     return Column(
       children: [
         Container(
@@ -487,8 +601,8 @@ class HomeScreen extends ConsumerWidget {
     final sessionsAsync = ref.watch(todaySessionsProvider);
     final colorScheme = Theme.of(context).colorScheme;
     return sessionsAsync.when(
-      data: (sessions) {
-        if (sessions.isEmpty) {
+      data: (items) {
+        if (items.isEmpty) {
           return Center(
             child: Padding(
               padding: const EdgeInsets.all(16.0),
@@ -500,91 +614,76 @@ class HomeScreen extends ConsumerWidget {
           );
         }
         return Column(
-          children: sessions.take(3).map((session) {
+          children: items.take(3).map((item) {
             final durationStr = formatStudyDuration(
-              session.effectiveDurationSeconds(),
+              item.session.effectiveDurationSeconds(),
             );
-            return Consumer(
-              builder: (context, ref, _) {
-                final topic =
-                    ref.watch(topicFutureProvider(session.topicId)).valueOrNull;
-                if (topic == null) return const SizedBox.shrink();
-                final section = ref
-                    .watch(sectionFutureProvider(topic.sectionId))
-                    .valueOrNull;
-                if (section == null) return const SizedBox.shrink();
-                final subject = ref
-                    .watch(subjectFutureProvider(section.subjectId))
-                    .valueOrNull;
-                if (subject == null) return const SizedBox.shrink();
-
-                return InkWell(
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: () =>
-                      context.push('/subjects/${subject.id}/topics/${topic.id}'),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 8.0,
-                      horizontal: 4.0,
+            return InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () => context.push(
+                '/subjects/${item.subject.id}/topics/${item.topic.id}',
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  vertical: 8.0,
+                  horizontal: 4.0,
+                ),
+                child: Row(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: Icon(
+                        item.subject.displayIcon,
+                        color: item.subject.displayColor,
+                        size: 24,
+                      ),
                     ),
-                    child: Row(
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.all(8),
-                          child: Icon(
-                            subject.displayIcon,
-                            color: subject.displayColor,
-                            size: 24,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item.section.name,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13,
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                section.name,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 13,
-                                ),
-                              ),
-                              Text(
-                                topic.name,
-                                style: TextStyle(
-                                  color: colorScheme.onSurfaceVariant,
-                                  fontSize: 11,
-                                ),
-                              ),
-                            ],
+                          Text(
+                            item.topic.name,
+                            style: TextStyle(
+                              color: colorScheme.onSurfaceVariant,
+                              fontSize: 11,
+                            ),
                           ),
-                        ),
-                        Text(
-                          session.activityType.displayName,
-                          style: TextStyle(
-                            color: colorScheme.onSurfaceVariant,
-                            fontSize: 11,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Text(
-                          durationStr,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 13,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        const Icon(
-                          Icons.check_circle,
-                          color: AppColors.success,
-                          size: 16,
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                );
-              },
+                    Text(
+                      item.session.activityType.displayName,
+                      style: TextStyle(
+                        color: colorScheme.onSurfaceVariant,
+                        fontSize: 11,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Text(
+                      durationStr,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 13,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    const Icon(
+                      Icons.check_circle,
+                      color: AppColors.success,
+                      size: 16,
+                    ),
+                  ],
+                ),
+              ),
             );
           }).toList(),
         );

@@ -9,6 +9,7 @@ import '../../../app/theme/app_colors.dart';
 import '../../../core/enums/flashcard_status.dart';
 import '../../../core/utils/error_utils.dart';
 import '../../../data/repositories/flashcard_repository.dart';
+import '../../../shared/widgets/app_ui.dart';
 import '../../../shared/widgets/custom_dropdown.dart';
 import '../../subjects/providers/subject_provider.dart';
 import '../providers/flashcards_provider.dart';
@@ -61,7 +62,6 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
             content: Text(
               'Imported $count ${count == 1 ? 'flashcard' : 'flashcards'}.',
             ),
-            backgroundColor: AppColors.success,
           ),
         );
       }
@@ -89,16 +89,11 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
     final masteredCardsAsync = ref.watch(masteredFlashcardsProvider);
     final allCardsAsync = ref.watch(allActiveFlashcardsWithContextProvider);
     final subjectsAsync = ref.watch(subjectsProvider);
-    final colorScheme = Theme.of(context).colorScheme;
+    final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
       appBar: AppBar(
-        elevation: 0,
-        title: const Text(
-          'Flashcards',
-          style: TextStyle(fontWeight: FontWeight.w600),
-        ),
-        centerTitle: false,
+        title: const Text('Flashcards'),
         actions: [
           IconButton(
             tooltip: 'Import CSV / TSV',
@@ -107,43 +102,35 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
           ),
           IconButton(
             tooltip: 'Create flashcard',
-            icon: const Icon(
-              Icons.add_circle,
-              color: AppColors.primary,
-              size: 28,
-            ),
+            icon: const Icon(Icons.add_rounded),
             onPressed: () => context.push('/flashcards/create'),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 4),
         ],
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20.0),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
                 Expanded(
-                  child: _buildStatCard(
-                    context,
+                  child: _QueueStatTile(
                     title: 'Due Today',
-                    value: dueCardsAsync.value?.length.toString() ?? '-',
-                    icon: Icons.calendar_today_rounded,
-                    color: Colors.purple.shade400,
+                    value: dueCardsAsync.value?.length.toString() ?? '–',
+                    accent: scheme.primary,
                     onTap: (dueCardsAsync.value?.isNotEmpty == true)
                         ? () => context.push('/flashcards/review')
                         : null,
                   ),
                 ),
-                const SizedBox(width: 16),
+                const SizedBox(width: 10),
                 Expanded(
-                  child: _buildStatCard(
-                    context,
+                  child: _QueueStatTile(
                     title: 'New',
-                    value: newCardsAsync.value?.length.toString() ?? '-',
-                    icon: Icons.star_rounded,
-                    color: AppColors.info,
+                    value: newCardsAsync.value?.length.toString() ?? '–',
+                    accent: AppColors.info,
                     onTap: (newCardsAsync.value?.isNotEmpty == true)
                         ? () => context.push('/flashcards/review?status=newCard')
                         : null,
@@ -151,30 +138,26 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 10),
             Row(
               children: [
                 Expanded(
-                  child: _buildStatCard(
-                    context,
+                  child: _QueueStatTile(
                     title: 'Learning',
-                    value: learningCardsAsync.value?.length.toString() ?? '-',
-                    icon: Icons.sync_rounded,
-                    color: AppColors.warning,
+                    value: learningCardsAsync.value?.length.toString() ?? '–',
+                    accent: AppColors.warning,
                     onTap: (learningCardsAsync.value?.isNotEmpty == true)
                         ? () =>
                             context.push('/flashcards/review?status=learning')
                         : null,
                   ),
                 ),
-                const SizedBox(width: 16),
+                const SizedBox(width: 10),
                 Expanded(
-                  child: _buildStatCard(
-                    context,
+                  child: _QueueStatTile(
                     title: 'Mastered',
-                    value: masteredCardsAsync.value?.length.toString() ?? '-',
-                    icon: Icons.verified_rounded,
-                    color: AppColors.success,
+                    value: masteredCardsAsync.value?.length.toString() ?? '–',
+                    accent: AppColors.success,
                     onTap: (masteredCardsAsync.value?.isNotEmpty == true)
                         ? () =>
                             context.push('/flashcards/review?status=mastered')
@@ -184,31 +167,23 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
               ],
             ),
             const SizedBox(height: 28),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'Browse Cards',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                ),
-                if (_selectedSubjectId != null ||
-                    _selectedSectionId != null ||
-                    _selectedTopicId != null ||
-                    _selectedStatus != null)
-                  TextButton(
-                    onPressed: () {
-                      setState(() {
-                        _selectedSubjectId = null;
-                        _selectedSectionId = null;
-                        _selectedTopicId = null;
-                        _selectedStatus = null;
-                      });
-                    },
-                    child: const Text('Clear Filters'),
-                  ),
-              ],
+            AppSectionLabel(
+              'Browse Cards',
+              actionLabel: (_selectedSubjectId != null ||
+                      _selectedSectionId != null ||
+                      _selectedTopicId != null ||
+                      _selectedStatus != null)
+                  ? 'Clear'
+                  : null,
+              onAction: () {
+                setState(() {
+                  _selectedSubjectId = null;
+                  _selectedSectionId = null;
+                  _selectedTopicId = null;
+                  _selectedStatus = null;
+                });
+              },
             ),
-            const SizedBox(height: 8),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
@@ -216,6 +191,7 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
                   FilterChip(
                     label: const Text('All'),
                     selected: _selectedStatus == null,
+                    showCheckmark: false,
                     onSelected: (_) => setState(() => _selectedStatus = null),
                   ),
                   const SizedBox(width: 8),
@@ -223,6 +199,7 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
                     FilterChip(
                       label: Text(_statusLabel(status)),
                       selected: _selectedStatus == status,
+                      showCheckmark: false,
                       onSelected: (sel) => setState(
                         () => _selectedStatus = sel ? status : null,
                       ),
@@ -232,27 +209,30 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
                 ],
               ),
             ),
-            const SizedBox(height: 8),
             subjectsAsync.when(
               data: (subjects) {
                 if (subjects.isEmpty) return const SizedBox.shrink();
-                return Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: subjects.map((s) {
-                    final selected = _selectedSubjectId == s.id;
-                    return ChoiceChip(
-                      label: Text(s.name),
-                      selected: selected,
-                      onSelected: (sel) {
-                        setState(() {
-                          _selectedSubjectId = sel ? s.id : null;
-                          _selectedSectionId = null;
-                          _selectedTopicId = null;
-                        });
-                      },
-                    );
-                  }).toList(),
+                return Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: subjects.map((s) {
+                      final selected = _selectedSubjectId == s.id;
+                      return ChoiceChip(
+                        label: Text(s.name),
+                        selected: selected,
+                        showCheckmark: false,
+                        onSelected: (sel) {
+                          setState(() {
+                            _selectedSubjectId = sel ? s.id : null;
+                            _selectedSectionId = null;
+                            _selectedTopicId = null;
+                          });
+                        },
+                      );
+                    }).toList(),
+                  ),
                 );
               },
               loading: () => const SizedBox.shrink(),
@@ -271,6 +251,7 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
                             return ChoiceChip(
                               label: Text(sec.name),
                               selected: _selectedSectionId == sec.id,
+                              showCheckmark: false,
                               onSelected: (sel) {
                                 setState(() {
                                   _selectedSectionId = sel ? sec.id : null;
@@ -298,6 +279,7 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
                             return ChoiceChip(
                               label: Text(t.name),
                               selected: _selectedTopicId == t.id,
+                              showCheckmark: false,
                               onSelected: (sel) {
                                 setState(() {
                                   _selectedTopicId = sel ? t.id : null;
@@ -311,7 +293,7 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
                     loading: () => const SizedBox.shrink(),
                     error: (_, _) => const SizedBox.shrink(),
                   ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             allCardsAsync.when(
               data: (items) {
                 final filtered = items.where((item) {
@@ -335,14 +317,8 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
                 }).toList();
 
                 if (filtered.isEmpty) {
-                  return Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(24),
-                    decoration: BoxDecoration(
-                      color: colorScheme.surfaceContainerHighest
-                          .withValues(alpha: 0.35),
-                      borderRadius: BorderRadius.circular(16),
-                    ),
+                  return AppCard(
+                    padding: const EdgeInsets.all(20),
                     child: Column(
                       children: [
                         Text(
@@ -350,14 +326,13 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
                               ? 'No flashcards yet. Create one or import a CSV/TSV file.'
                               : 'No flashcards match the selected filters.',
                           textAlign: TextAlign.center,
-                          style:
-                              TextStyle(color: colorScheme.onSurfaceVariant),
+                          style: TextStyle(color: scheme.onSurfaceVariant),
                         ),
                         if (items.isEmpty) ...[
                           const SizedBox(height: 12),
                           OutlinedButton.icon(
                             onPressed: _importCsv,
-                            icon: const Icon(Icons.upload_file_rounded),
+                            icon: const Icon(Icons.upload_file_rounded, size: 18),
                             label: const Text('Import CSV / TSV'),
                           ),
                         ],
@@ -366,66 +341,53 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
                   );
                 }
 
-                return Column(
+                return AppListGroup(
+                  dividerIndent: 16,
                   children: filtered.take(30).map((item) {
                     final badgeColor = _statusColor(item.card.status);
-                    return Container(
-                      margin: const EdgeInsets.only(bottom: 10),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).cardTheme.color,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: Theme.of(context)
-                              .dividerColor
-                              .withValues(alpha: 0.25),
-                        ),
+                    return InkWell(
+                      onTap: () => context.push(
+                        '/flashcards/review?topicId=${item.topicId}',
                       ),
-                      child: ListTile(
-                        contentPadding: const EdgeInsets.symmetric(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
                           horizontal: 16,
-                          vertical: 6,
+                          vertical: 13,
                         ),
-                        title: Text(
-                          item.card.front,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 14,
-                          ),
-                        ),
-                        subtitle: Padding(
-                          padding: const EdgeInsets.only(top: 4),
-                          child: Text(
-                            '${item.subjectName} → ${item.topicName}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: colorScheme.onSurfaceVariant,
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    item.card.front,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 14,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    '${item.subjectName} · ${item.topicName}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                        ),
-                        trailing: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: badgeColor.withValues(alpha: 0.14),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            _statusLabel(item.card.status),
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
+                            const SizedBox(width: 10),
+                            AppStatusPill(
+                              label: _statusLabel(item.card.status),
                               color: badgeColor,
                             ),
-                          ),
-                        ),
-                        onTap: () => context.push(
-                          '/flashcards/review?topicId=${item.topicId}',
+                          ],
                         ),
                       ),
                     );
@@ -438,79 +400,32 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
               ),
             ),
             const SizedBox(height: 28),
-            const Text(
-              'Subjects',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 12),
+            const AppSectionLabel('By Subject'),
             subjectsAsync.when(
               data: (subjects) {
                 if (subjects.isEmpty) {
-                  return Center(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 24.0),
-                      child: Column(
-                        children: [
-                          Text(
-                            'No subjects yet. Create one to add flashcards.',
-                            style:
-                                TextStyle(color: colorScheme.onSurfaceVariant),
-                            textAlign: TextAlign.center,
-                          ),
-                          const SizedBox(height: 12),
-                          OutlinedButton(
-                            onPressed: () => context.go('/subjects'),
-                            child: const Text('Go to Subjects'),
-                          ),
-                        ],
+                  return AppCard(
+                    padding: const EdgeInsets.all(20),
+                    child: Center(
+                      child: TextButton(
+                        onPressed: () => context.go('/subjects'),
+                        child: const Text('Go to Subjects'),
                       ),
                     ),
                   );
                 }
-                return ListView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: subjects.length,
-                  itemBuilder: (context, index) {
-                    final subject = subjects[index];
-                    return Container(
-                      margin: const EdgeInsets.only(bottom: 12),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: Theme.of(context)
-                              .dividerColor
-                              .withValues(alpha: 0.25),
-                        ),
-                      ),
-                      child: Material(
-                        color: colorScheme.surface,
-                        borderRadius: BorderRadius.circular(16),
-                        clipBehavior: Clip.hardEdge,
-                        child: ListTile(
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 20,
-                            vertical: 8,
-                          ),
-                          title: Text(
-                            subject.name,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16,
-                            ),
-                          ),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () => context.push('/subjects/${subject.id}'),
-                        ),
-                      ),
+                return AppListGroup(
+                  dividerIndent: 16,
+                  children: subjects.map((subject) {
+                    return AppListRow(
+                      title: subject.name,
+                      onTap: () => context.push('/subjects/${subject.id}'),
                     );
-                  },
+                  }).toList(),
                 );
               },
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (_, _) => const Center(
-                child: Text('Could not load subjects. Please try again.'),
-              ),
+              error: (_, _) => const Text('Could not load subjects.'),
             ),
           ],
         ),
@@ -543,75 +458,67 @@ class _FlashcardsScreenState extends ConsumerState<FlashcardsScreen> {
         return AppColors.success;
     }
   }
+}
 
-  Widget _buildStatCard(
-    BuildContext context, {
-    required String title,
-    required String value,
-    required IconData icon,
-    required Color color,
-    VoidCallback? onTap,
-  }) {
-    return Material(
-      color: color.withValues(alpha: 0.12),
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
-        child: Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: color.withValues(alpha: 0.25)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+class _QueueStatTile extends StatelessWidget {
+  final String title;
+  final String value;
+  final Color accent;
+  final VoidCallback? onTap;
+
+  const _QueueStatTile({
+    required this.title,
+    required this.value,
+    required this.accent,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return AppCard(
+      onTap: onTap,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Icon(icon, color: color, size: 28),
-                  if (onTap != null)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: color,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Text(
-                        'START',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                ],
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
               ),
-              const SizedBox(height: 16),
-              Text(
-                value,
-                style: const TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
               ),
-              const SizedBox(height: 4),
-              Text(
-                title,
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
+              if (onTap != null)
+                Icon(
+                  Icons.arrow_forward_ios_rounded,
+                  size: 11,
+                  color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
                 ),
-              ),
             ],
           ),
-        ),
+          const SizedBox(height: 10),
+          Text(
+            value,
+            style: const TextStyle(
+              fontSize: 26,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.5,
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -642,11 +549,14 @@ class _PickTopicForImportDialogState
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Choose the topic to import cards into (CSV/TSV: front,back[,hint]):',
-              style: TextStyle(fontSize: 13),
+              style: TextStyle(
+                fontSize: 13,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
             subjectsAsync.when(
               data: (subjects) => CustomDropdownFormField<String>(
                 value: _subjectId,
@@ -666,7 +576,7 @@ class _PickTopicForImportDialogState
               error: (_, _) => const Text('Could not load subjects.'),
             ),
             if (_subjectId != null) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               ref.watch(sectionsForSubjectProvider(_subjectId!)).when(
                     data: (sections) => CustomDropdownFormField<String>(
                       value: _sectionId,
@@ -688,7 +598,7 @@ class _PickTopicForImportDialogState
                   ),
             ],
             if (_sectionId != null) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               ref.watch(topicsForSectionProvider(_sectionId!)).when(
                     data: (topics) => CustomDropdownFormField<String>(
                       value: _topicId,
@@ -714,14 +624,10 @@ class _PickTopicForImportDialogState
           onPressed: () => Navigator.pop(context),
           child: const Text('Cancel'),
         ),
-        ElevatedButton(
+        FilledButton(
           onPressed: _topicId == null
               ? null
               : () => Navigator.pop(context, _topicId),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.primary,
-            foregroundColor: Colors.white,
-          ),
           child: const Text('Choose File'),
         ),
       ],

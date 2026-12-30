@@ -6,9 +6,11 @@ import '../../../app/theme/app_colors.dart';
 import '../../../core/enums/study_activity_type.dart';
 import '../../../core/utils/duration_utils.dart';
 import '../../../core/utils/error_utils.dart';
+import '../../../data/models/subject.dart';
 import '../../../data/repositories/section_repository.dart';
 import '../../../data/repositories/subject_repository.dart';
 import '../../../data/repositories/topic_repository.dart';
+import '../../../shared/widgets/app_ui.dart';
 import '../../focus/screens/start_focus_dialog.dart';
 import '../widgets/create_topic_dialog.dart';
 import '../widgets/topic_flashcards_tab.dart';
@@ -124,41 +126,42 @@ class _TopicDetailScreenState extends ConsumerState<TopicDetailScreen>
   @override
   Widget build(BuildContext context) {
     final topicAsync = ref.watch(topicFutureProvider(widget.topicId));
-    final colorScheme = Theme.of(context).colorScheme;
+    final topic = topicAsync.valueOrNull;
+    final section = topic != null
+        ? ref.watch(sectionFutureProvider(topic.sectionId)).valueOrNull
+        : null;
+    final subject = section != null
+        ? ref.watch(subjectFutureProvider(section.subjectId)).valueOrNull
+        : null;
+    final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      backgroundColor: AppColors.primary,
       appBar: AppBar(
-        backgroundColor: AppColors.primary,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: Colors.white,
-            size: 20,
-          ),
-          onPressed: () => context.pop(),
-        ),
-        title: topicAsync.when(
-          data: (t) => Text(
-            t?.name ?? 'Topic Details',
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w600,
-              fontSize: 18,
+        titleSpacing: 0,
+        title: Row(
+          children: [
+            if (subject != null) ...[
+              Container(
+                width: 9,
+                height: 9,
+                decoration: BoxDecoration(
+                  color: subject.displayColor,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 10),
+            ],
+            Expanded(
+              child: Text(
+                topic?.name ?? 'Topic',
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
-          ),
-          loading: () =>
-              const Text('Loading...', style: TextStyle(color: Colors.white)),
-          error: (_, _) =>
-              const Text('Topic', style: TextStyle(color: Colors.white)),
+          ],
         ),
-        centerTitle: true,
         actions: [
           PopupMenuButton<String>(
-            icon: const Icon(Icons.more_vert, color: Colors.white),
             onSelected: (value) async {
-              final topic = topicAsync.valueOrNull;
               if (value == 'rename' && topic != null) {
                 showDialog(
                   context: context,
@@ -176,7 +179,7 @@ class _TopicDetailScreenState extends ConsumerState<TopicDetailScreen>
                 value: 'rename',
                 child: Row(
                   children: [
-                    Icon(Icons.edit_outlined, size: 20),
+                    Icon(Icons.edit_outlined, size: 19),
                     SizedBox(width: 12),
                     Text('Rename Topic'),
                   ],
@@ -186,7 +189,8 @@ class _TopicDetailScreenState extends ConsumerState<TopicDetailScreen>
                 value: 'delete',
                 child: Row(
                   children: [
-                    Icon(Icons.delete_outline, color: AppColors.error, size: 20),
+                    Icon(Icons.delete_outline_rounded,
+                        color: AppColors.error, size: 19),
                     SizedBox(width: 12),
                     Text('Delete', style: TextStyle(color: AppColors.error)),
                   ],
@@ -196,7 +200,7 @@ class _TopicDetailScreenState extends ConsumerState<TopicDetailScreen>
           ),
         ],
       ),
-      floatingActionButton: topicAsync.valueOrNull != null
+      floatingActionButton: topic != null
           ? FloatingActionButton.extended(
               onPressed: () {
                 StartFocusDialog.show(
@@ -205,166 +209,112 @@ class _TopicDetailScreenState extends ConsumerState<TopicDetailScreen>
                   initialActivityType: StudyActivityType.reading,
                 );
               },
-              backgroundColor: AppColors.primary,
-              elevation: 4,
-              icon: const Icon(
-                Icons.play_arrow_rounded,
-                color: Colors.white,
-                size: 24,
-              ),
-              label: const Text(
-                'Start Focus',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 15,
-                ),
-              ),
+              icon: const Icon(Icons.play_arrow_rounded, size: 22),
+              label: const Text('Start Focus'),
             )
           : null,
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       body: topicAsync.when(
-        data: (topic) {
-          if (topic == null) {
-            return Container(
-              width: double.infinity,
-              height: double.infinity,
-              decoration: BoxDecoration(
-                color: colorScheme.surface,
-                borderRadius:
-                    const BorderRadius.vertical(top: Radius.circular(32)),
-              ),
-              child: const Center(child: Text('Topic not found.')),
+        data: (loadedTopic) {
+          if (loadedTopic == null) {
+            return const AppEmptyState(
+              icon: Icons.article_outlined,
+              title: 'Topic not found',
+              message: 'This topic may have been deleted.',
             );
           }
 
-          final section =
-              ref.watch(sectionFutureProvider(topic.sectionId)).valueOrNull;
-          final subject = section != null
-              ? ref.watch(subjectFutureProvider(section.subjectId)).valueOrNull
-              : null;
           final hierarchyMeta =
-              ref.watch(topicHierarchyMetaProvider(topic.id)).valueOrNull;
+              ref.watch(topicHierarchyMetaProvider(loadedTopic.id)).valueOrNull;
           final breadcrumbParts = <String>[
             if (subject != null) subject.name,
             if (section != null) section.name,
             if (hierarchyMeta != null && hierarchyMeta.ancestorNames.isNotEmpty)
               ...hierarchyMeta.ancestorNames
             else
-              topic.name,
+              loadedTopic.name,
           ];
 
-          return Container(
-            width: double.infinity,
-            height: double.infinity,
-            decoration: BoxDecoration(
-              color: colorScheme.surface,
-              borderRadius:
-                  const BorderRadius.vertical(top: Radius.circular(32)),
-            ),
-            child: Column(
-              children: [
-                if (breadcrumbParts.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(
-                      top: 14,
-                      left: 20,
-                      right: 20,
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        if (hierarchyMeta != null &&
-                            hierarchyMeta.indexLabel.isNotEmpty) ...[
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 7,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.primary.withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              hierarchyMeta.indexLabel,
-                              style: const TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.primary,
-                              ),
-                            ),
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (breadcrumbParts.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                  child: Row(
+                    children: [
+                      if (hierarchyMeta != null &&
+                          hierarchyMeta.indexLabel.isNotEmpty) ...[
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
                           ),
-                          const SizedBox(width: 8),
-                        ],
-                        Flexible(
+                          decoration: BoxDecoration(
+                            color: scheme.surfaceContainerHigh,
+                            borderRadius: BorderRadius.circular(5),
+                            border: Border.all(color: scheme.outlineVariant),
+                          ),
                           child: Text(
-                            breadcrumbParts.join(' → '),
+                            hierarchyMeta.indexLabel,
                             style: TextStyle(
-                              fontSize: 12,
-                              color: colorScheme.onSurfaceVariant,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: scheme.onSurfaceVariant,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
+                        const SizedBox(width: 8),
                       ],
-                    ),
-                  ),
-                const SizedBox(height: 8),
-                TabBar(
-                  controller: _tabController,
-                  isScrollable: true,
-                  tabAlignment: TabAlignment.start,
-                  labelColor: AppColors.primary,
-                  unselectedLabelColor: colorScheme.onSurfaceVariant,
-                  indicatorColor: AppColors.primary,
-                  indicatorWeight: 3,
-                  labelStyle: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
-                  ),
-                  tabs: const [
-                    Tab(text: 'Overview'),
-                    Tab(text: 'Materials'),
-                    Tab(text: 'Notes'),
-                    Tab(text: 'Flashcards'),
-                    Tab(text: 'Stats'),
-                  ],
-                ),
-                Divider(
-                  height: 1,
-                  color: Theme.of(context).dividerColor.withValues(alpha: 0.25),
-                ),
-                Expanded(
-                  child: TabBarView(
-                    controller: _tabController,
-                    children: [
-                      TopicOverviewTab(topicId: topic.id),
-                      TopicMaterialsTab(topic: topic),
-                      TopicNotesTab(topic: topic),
-                      TopicFlashcardsTab(topic: topic),
-                      TopicStatsTab(topic: topic),
+                      Expanded(
+                        child: Text(
+                          breadcrumbParts.join('  /  '),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
                     ],
                   ),
                 ),
-              ],
-            ),
+              TabBar(
+                controller: _tabController,
+                isScrollable: true,
+                tabAlignment: TabAlignment.start,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                tabs: const [
+                  Tab(text: 'Overview'),
+                  Tab(text: 'Materials'),
+                  Tab(text: 'Notes'),
+                  Tab(text: 'Flashcards'),
+                  Tab(text: 'Stats'),
+                ],
+              ),
+              Expanded(
+                child: TabBarView(
+                  controller: _tabController,
+                  children: [
+                    TopicOverviewTab(topicId: loadedTopic.id),
+                    TopicMaterialsTab(topic: loadedTopic),
+                    TopicNotesTab(topic: loadedTopic),
+                    TopicFlashcardsTab(topic: loadedTopic),
+                    TopicStatsTab(topic: loadedTopic),
+                  ],
+                ),
+              ),
+            ],
           );
         },
-        loading: () => const Center(
-          child: CircularProgressIndicator(color: Colors.white),
-        ),
-        error: (_, _) => Container(
-          width: double.infinity,
-          height: double.infinity,
-          decoration: BoxDecoration(
-            color: colorScheme.surface,
-            borderRadius:
-                const BorderRadius.vertical(top: Radius.circular(32)),
-          ),
-          child: const Center(
-            child: Text('Could not load topic. Please try again.'),
-          ),
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (_, _) => const AppEmptyState(
+          icon: Icons.error_outline_rounded,
+          title: 'Unable to load topic',
+          message: 'Please try again in a moment.',
         ),
       ),
     );

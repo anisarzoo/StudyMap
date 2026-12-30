@@ -10,6 +10,7 @@ import '../../../core/utils/duration_utils.dart';
 import '../../../data/models/daily_study_summary.dart';
 import '../../../data/models/subject.dart';
 import '../../../data/repositories/topic_repository.dart';
+import '../../../shared/widgets/app_ui.dart';
 import '../../subjects/providers/subject_provider.dart';
 import '../providers/analytics_providers.dart';
 import '../providers/analytics_state.dart';
@@ -31,14 +32,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
     final subjectsAsync = ref.watch(allSubjectsIncludingArchivedProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        elevation: 0,
-        centerTitle: false,
-        title: const Text(
-          'Analytics',
-          style: TextStyle(fontWeight: FontWeight.w500, fontSize: 24),
-        ),
-      ),
+      appBar: AppBar(title: const Text('Analytics')),
       body: subjectsAsync.when(
         data: (subjects) {
           if (state.isLoading && state.dailySummaries.isEmpty) {
@@ -159,60 +153,66 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Study Time',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            '$selectedTab Total',
-            style: TextStyle(color: colorScheme.onSurfaceVariant, fontSize: 13),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 12,
-            runSpacing: 6,
-            children: [
-              Text(
-                formatStudyDuration(state.totalTimeSeconds),
-                style:
-                    const TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
-              ),
-              ?deltaBadge,
-            ],
-          ),
-          const SizedBox(height: 24),
-          SizedBox(
-            height: 190,
-            child: _buildLineChart(
-              context,
-              state.dailySummaries,
-              selectedTab,
-              state.windowDays,
+      child: AppCard(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  '$selectedTab Total',
+                  style: TextStyle(
+                    color: colorScheme.onSurfaceVariant,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                ?deltaBadge,
+              ],
             ),
-          ),
-          const SizedBox(height: 24),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              _buildStatMetric(
-                context,
-                'Daily Average',
-                formatStudyDuration(state.averageDaySeconds),
+            const SizedBox(height: 4),
+            Text(
+              formatStudyDuration(state.totalTimeSeconds),
+              style: const TextStyle(
+                fontSize: 28,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.5,
+                fontFeatures: [FontFeature.tabularFigures()],
               ),
-              _buildStatMetric(
+            ),
+            const SizedBox(height: 20),
+            SizedBox(
+              height: 185,
+              child: _buildLineChart(
                 context,
-                'Longest Day',
-                formatStudyDuration(state.longestDaySeconds),
+                state.dailySummaries,
+                selectedTab,
+                state.windowDays,
               ),
-              _buildStatMetric(context, 'Sessions', '${state.totalSessions}'),
-            ],
-          ),
-        ],
+            ),
+            const SizedBox(height: 18),
+            Divider(height: 1, color: colorScheme.outlineVariant),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                AppMetricCell(
+                  label: 'Daily Avg',
+                  value: formatStudyDuration(state.averageDaySeconds),
+                ),
+                AppMetricCell(
+                  label: 'Longest Day',
+                  value: formatStudyDuration(state.longestDaySeconds),
+                ),
+                AppMetricCell(
+                  label: 'Sessions',
+                  value: '${state.totalSessions}',
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -243,26 +243,6 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildStatMetric(BuildContext context, String label, String value) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-            fontSize: 12,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          value,
-          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-        ),
-      ],
     );
   }
 
@@ -417,7 +397,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
 
     Color cellColor(int seconds) {
       if (seconds <= 0) {
-        return colorScheme.surfaceContainerHighest.withValues(alpha: 0.55);
+        return colorScheme.surfaceContainerHigh;
       }
       final ratio = maxSec > 0 ? seconds / maxSec : 0.0;
       if (ratio < 0.25) return AppColors.primary.withValues(alpha: 0.28);
@@ -431,78 +411,77 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                '12-Week Consistency',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-              ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'Less',
-                    style: TextStyle(
-                      fontSize: 10,
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  for (final alpha in [0.0, 0.28, 0.52, 0.76, 1.0])
-                    Container(
-                      width: 10,
-                      height: 10,
-                      margin: const EdgeInsets.symmetric(horizontal: 1.5),
-                      decoration: BoxDecoration(
-                        color: alpha == 0.0
-                            ? colorScheme.surfaceContainerHighest
-                                .withValues(alpha: 0.55)
-                            : AppColors.primary.withValues(alpha: alpha),
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  const SizedBox(width: 4),
-                  Text(
-                    'More',
-                    style: TextStyle(
-                      fontSize: 10,
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: List.generate(12, (weekIdx) {
-                return Padding(
-                  padding: const EdgeInsets.only(right: 4),
-                  child: Column(
-                    children: List.generate(7, (dayIdx) {
-                      final offset = (11 - weekIdx) * 7 + (6 - dayIdx);
-                      final date = addCalendarDays(today, -offset);
-                      final seconds = state.heatmapCounts[date] ?? 0;
-                      return Tooltip(
-                        message:
-                            '${DateFormat('MMM d').format(date)}: ${formatStudyDuration(seconds)}',
-                        child: Container(
-                          width: 18,
-                          height: 18,
-                          margin: const EdgeInsets.only(bottom: 4),
-                          decoration: BoxDecoration(
-                            color: cellColor(seconds),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
+          const AppSectionLabel('12-Week Consistency'),
+          AppCard(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: List.generate(12, (weekIdx) {
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 4),
+                        child: Column(
+                          children: List.generate(7, (dayIdx) {
+                            final offset = (11 - weekIdx) * 7 + (6 - dayIdx);
+                            final date = addCalendarDays(today, -offset);
+                            final seconds = state.heatmapCounts[date] ?? 0;
+                            return Tooltip(
+                              message:
+                                  '${DateFormat('MMM d').format(date)}: ${formatStudyDuration(seconds)}',
+                              child: Container(
+                                width: 17,
+                                height: 17,
+                                margin: const EdgeInsets.only(bottom: 4),
+                                decoration: BoxDecoration(
+                                  color: cellColor(seconds),
+                                  borderRadius: BorderRadius.circular(3.5),
+                                ),
+                              ),
+                            );
+                          }),
                         ),
                       );
                     }),
                   ),
-                );
-              }),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    Text(
+                      'Less',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    for (final alpha in [0.0, 0.28, 0.52, 0.76, 1.0])
+                      Container(
+                        width: 10,
+                        height: 10,
+                        margin: const EdgeInsets.symmetric(horizontal: 1.5),
+                        decoration: BoxDecoration(
+                          color: alpha == 0.0
+                              ? colorScheme.surfaceContainerHigh
+                              : AppColors.primary.withValues(alpha: alpha),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    const SizedBox(width: 4),
+                    Text(
+                      'More',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
         ],
@@ -610,80 +589,80 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Time by Subject',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 24),
-          Row(
-            children: [
-              SizedBox(
-                height: 136,
-                width: 136,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    PieChart(
-                      PieChartData(
-                        pieTouchData: PieTouchData(
-                          touchCallback: (event, response) {
-                            if (!event.isInterestedForInteractions ||
-                                response == null ||
-                                response.touchedSection == null) {
-                              return;
-                            }
-                            final idx =
-                                response.touchedSection!.touchedSectionIndex;
-                            setState(() {
-                              _touchedPieIndex =
-                                  (idx < 0 || idx == _touchedPieIndex)
-                                      ? -1
-                                      : idx;
-                            });
-                          },
+          const AppSectionLabel('Time by Subject'),
+          AppCard(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                SizedBox(
+                  height: 132,
+                  width: 132,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      PieChart(
+                        PieChartData(
+                          pieTouchData: PieTouchData(
+                            touchCallback: (event, response) {
+                              if (!event.isInterestedForInteractions ||
+                                  response == null ||
+                                  response.touchedSection == null) {
+                                return;
+                              }
+                              final idx =
+                                  response.touchedSection!.touchedSectionIndex;
+                              setState(() {
+                                _touchedPieIndex =
+                                    (idx < 0 || idx == _touchedPieIndex)
+                                        ? -1
+                                        : idx;
+                              });
+                            },
+                          ),
+                          sectionsSpace: 2,
+                          centerSpaceRadius: 42,
+                          sections: sections,
                         ),
-                        sectionsSpace: 2,
-                        centerSpaceRadius: 42,
-                        sections: sections,
                       ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            centerPrimary,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              centerPrimary,
+                              style: const TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                                fontFeatures: [FontFeature.tabularFigures()],
+                              ),
                             ),
-                          ),
-                          Text(
-                            centerSecondary,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 10,
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onSurfaceVariant,
+                            Text(
+                              centerSecondary,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 24),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: legendItems,
+                const SizedBox(width: 20),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: legendItems,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),
@@ -740,52 +719,54 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Time by Activity',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 16),
-          ...entries.map((entry) {
-            final fraction = entry.value / total;
-            final color = _activityColor(entry.key);
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          const AppSectionLabel('Time by Activity'),
+          AppCard(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+            child: Column(
+              children: entries.map((entry) {
+                final fraction = entry.value / total;
+                final color = _activityColor(entry.key);
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        entry.key.displayName,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 13,
-                        ),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            entry.key.displayName,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 13.5,
+                            ),
+                          ),
+                          Text(
+                            formatStudyDuration(entry.value),
+                            style: TextStyle(
+                              color: colorScheme.onSurfaceVariant,
+                              fontSize: 13,
+                              fontFeatures: const [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ],
                       ),
-                      Text(
-                        formatStudyDuration(entry.value),
-                        style: TextStyle(
-                          color: colorScheme.onSurfaceVariant,
-                          fontSize: 13,
+                      const SizedBox(height: 6),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(3),
+                        child: LinearProgressIndicator(
+                          value: fraction,
+                          minHeight: 5.5,
+                          backgroundColor: colorScheme.surfaceContainerHigh,
+                          valueColor: AlwaysStoppedAnimation<Color>(color),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 6),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: LinearProgressIndicator(
-                      value: fraction,
-                      minHeight: 8,
-                      backgroundColor: color.withValues(alpha: 0.16),
-                      valueColor: AlwaysStoppedAnimation<Color>(color),
-                    ),
-                  ),
-                ],
-              ),
-            );
-          }),
+                );
+              }).toList(),
+            ),
+          ),
         ],
       ),
     );
@@ -808,53 +789,55 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Productive Time of Day',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 16),
-          ...buckets.map((bucket) {
-            final (name, range, color) = bucket;
-            final seconds = state.timeByTimeOfDay[name] ?? 0;
-            final fraction = seconds / total;
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          const AppSectionLabel('Productive Time of Day'),
+          AppCard(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+            child: Column(
+              children: buckets.map((bucket) {
+                final (name, range, color) = bucket;
+                final seconds = state.timeByTimeOfDay[name] ?? 0;
+                final fraction = seconds / total;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        '$name ($range)',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 13,
-                        ),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            '$name ($range)',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 13.5,
+                            ),
+                          ),
+                          Text(
+                            formatStudyDuration(seconds),
+                            style: TextStyle(
+                              color: colorScheme.onSurfaceVariant,
+                              fontSize: 13,
+                              fontFeatures: const [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ],
                       ),
-                      Text(
-                        formatStudyDuration(seconds),
-                        style: TextStyle(
-                          color: colorScheme.onSurfaceVariant,
-                          fontSize: 13,
+                      const SizedBox(height: 6),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(3),
+                        child: LinearProgressIndicator(
+                          value: fraction,
+                          minHeight: 5.5,
+                          backgroundColor: colorScheme.surfaceContainerHigh,
+                          valueColor: AlwaysStoppedAnimation<Color>(color),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 6),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: LinearProgressIndicator(
-                      value: fraction,
-                      minHeight: 8,
-                      backgroundColor: color.withValues(alpha: 0.16),
-                      valueColor: AlwaysStoppedAnimation<Color>(color),
-                    ),
-                  ),
-                ],
-              ),
-            );
-          }),
+                );
+              }).toList(),
+            ),
+          ),
         ],
       ),
     );
@@ -876,40 +859,43 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Top Topics',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 12),
-          ...topEntries.map((entry) {
-            final topic =
-                ref.watch(topicFutureProvider(entry.key)).valueOrNull;
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      topic?.name ?? 'Topic',
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w500,
-                        fontSize: 14,
+          const AppSectionLabel('Top Topics'),
+          AppListGroup(
+            dividerIndent: 16,
+            children: topEntries.map((entry) {
+              final topic =
+                  ref.watch(topicFutureProvider(entry.key)).valueOrNull;
+              return Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 13,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        topic?.name ?? 'Topic',
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Text(
-                    formatStudyDuration(entry.value),
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13,
+                    const SizedBox(width: 12),
+                    Text(
+                      formatStudyDuration(entry.value),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13.5,
+                        fontFeatures: [FontFeature.tabularFigures()],
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            );
-          }),
+                  ],
+                ),
+              );
+            }).toList(),
+          ),
         ],
       ),
     );

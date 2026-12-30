@@ -3,11 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
-import '../../../app/theme/app_colors.dart';
 import '../../../core/enums/study_activity_type.dart';
 import '../../../core/utils/duration_utils.dart';
 import '../../../data/models/study_session.dart';
 import '../../../data/models/subject.dart';
+import '../../../shared/widgets/app_ui.dart';
 import '../providers/home_providers.dart';
 
 class RecentSessionsScreen extends ConsumerWidget {
@@ -16,141 +16,111 @@ class RecentSessionsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final recentAsync = ref.watch(recentSessionsProvider);
-    final colorScheme = Theme.of(context).colorScheme;
+    final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      backgroundColor: colorScheme.surface,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-          onPressed: () => context.pop(),
-        ),
-        title: const Text('Recently Studied'),
-        centerTitle: true,
-      ),
+      appBar: AppBar(title: const Text('Recently Studied')),
       body: recentAsync.when(
         data: (items) {
           if (items.isEmpty) {
-            return Center(
-              child: Text(
-                'No recent study sessions found.',
-                style: TextStyle(color: colorScheme.onSurfaceVariant),
-              ),
+            return const AppEmptyState(
+              icon: Icons.history_rounded,
+              title: 'No sessions yet',
+              message: 'Completed focus sessions will appear here.',
             );
           }
-          return ListView.builder(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-            itemCount: items.length,
-            itemBuilder: (context, index) {
-              final item = items[index];
-              final durationStr = formatStudyDuration(
-                item.session.effectiveDurationSeconds(),
-              );
-              final dateStr =
-                  DateFormat.yMMMd().format(item.session.startedAt.toLocal());
+          return SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: AppListGroup(
+              dividerIndent: 40,
+              children: items.map((item) {
+                final durationStr = formatStudyDuration(
+                  item.session.effectiveDurationSeconds(),
+                );
+                final dateStr =
+                    DateFormat.yMMMd().format(item.session.startedAt.toLocal());
 
-              return Container(
-                margin: const EdgeInsets.only(bottom: 12),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).cardTheme.color,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color:
-                        Theme.of(context).dividerColor.withValues(alpha: 0.25),
-                  ),
-                ),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(16),
+                return InkWell(
                   onTap: () => context.push(
                     '/subjects/${item.subject.id}/topics/${item.topic.id}',
                   ),
                   child: Padding(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
                     child: Row(
                       children: [
-                        Padding(
-                          padding: const EdgeInsets.all(8),
-                          child: Icon(
-                            item.subject.displayIcon,
+                        Container(
+                          width: 10,
+                          height: 10,
+                          decoration: BoxDecoration(
                             color: item.subject.displayColor,
-                            size: 24,
+                            shape: BoxShape.circle,
                           ),
                         ),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: 14),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                item.section.name,
+                                item.topic.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 14.5,
                                 ),
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                item.topic.name,
+                                '${item.subject.name} · ${item.section.name}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  color: colorScheme.onSurfaceVariant,
+                                  color: scheme.onSurfaceVariant,
                                   fontSize: 12,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                dateStr,
-                                style: TextStyle(
-                                  color: colorScheme.onSurfaceVariant
-                                      .withValues(alpha: 0.8),
-                                  fontSize: 10,
                                 ),
                               ),
                             ],
                           ),
                         ),
+                        const SizedBox(width: 12),
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
                             Text(
-                              item.session.activityType.displayName,
-                              style: TextStyle(
-                                color: colorScheme.onSurfaceVariant,
-                                fontSize: 12,
+                              durationStr,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 13.5,
+                                fontFeatures: [FontFeature.tabularFigures()],
                               ),
                             ),
-                            const SizedBox(height: 4),
-                            Row(
-                              children: [
-                                Text(
-                                  durationStr,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 13,
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                const Icon(
-                                  Icons.check_circle,
-                                  color: AppColors.success,
-                                  size: 16,
-                                ),
-                              ],
+                            const SizedBox(height: 2),
+                            Text(
+                              '${item.session.activityType.displayName} · $dateStr',
+                              style: TextStyle(
+                                color: scheme.onSurfaceVariant,
+                                fontSize: 11,
+                              ),
                             ),
                           ],
                         ),
                       ],
                     ),
                   ),
-                ),
-              );
-            },
+                );
+              }).toList(),
+            ),
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, _) => const Center(
-          child: Text('Could not load recent sessions. Please try again.'),
+        error: (_, _) => const AppEmptyState(
+          icon: Icons.error_outline_rounded,
+          title: 'Unable to load history',
+          message: 'Please try again in a moment.',
         ),
       ),
     );

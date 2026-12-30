@@ -6,9 +6,11 @@ import '../../../app/theme/app_colors.dart';
 import '../../../core/enums/topic_status.dart';
 import '../../../core/utils/duration_utils.dart';
 import '../../../data/models/section.dart';
+import '../../../data/models/subject.dart';
 import '../../../data/models/topic.dart';
 import '../../../data/repositories/section_repository.dart';
 import '../../../data/repositories/subject_repository.dart';
+import '../../../shared/widgets/app_ui.dart';
 import '../../topics/providers/topic_stats_provider.dart';
 import '../../topics/widgets/create_topic_dialog.dart';
 import '../providers/section_provider.dart';
@@ -27,41 +29,36 @@ class SubjectDetailScreen extends ConsumerWidget {
     final sectionsAsync = ref.watch(sectionsProvider(subjectId));
     final subjectAsync = ref.watch(subjectFutureProvider(subjectId));
     final subjectStatsAsync = ref.watch(subjectStatsProvider(subjectId));
-    final colorScheme = Theme.of(context).colorScheme;
+    final scheme = Theme.of(context).colorScheme;
+    final subject = subjectAsync.valueOrNull;
 
     return Scaffold(
-      backgroundColor: AppColors.primary,
       appBar: AppBar(
-        backgroundColor: AppColors.primary,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: Colors.white,
-            size: 20,
-          ),
-          onPressed: () => context.pop(),
-        ),
-        title: subjectAsync.when(
-          data: (s) => Text(
-            s?.name ?? 'Subject',
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w600,
-              fontSize: 18,
+        titleSpacing: 0,
+        title: Row(
+          children: [
+            if (subject != null) ...[
+              Container(
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(
+                  color: subject.displayColor,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 10),
+            ],
+            Expanded(
+              child: Text(
+                subject?.name ?? 'Subject',
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
-          ),
-          loading: () =>
-              const Text('Loading...', style: TextStyle(color: Colors.white)),
-          error: (_, _) =>
-              const Text('Subject', style: TextStyle(color: Colors.white)),
+          ],
         ),
-        centerTitle: true,
         actions: [
           PopupMenuButton<String>(
-            icon: const Icon(Icons.more_vert, color: Colors.white),
             onSelected: (value) async {
-              final subject = subjectAsync.valueOrNull;
               if (value == 'edit' && subject != null) {
                 showDialog(
                   context: context,
@@ -74,7 +71,7 @@ class SubjectDetailScreen extends ConsumerWidget {
                   builder: (dialogCtx) => AlertDialog(
                     title: const Text('Archive Subject?'),
                     content: const Text(
-                      'This will hide the subject and its reviews, flashcards, and search entries from active views. Your study history is preserved.',
+                      'This hides the subject and its reviews, flashcards, and search entries from active views. Study history is preserved.',
                     ),
                     actions: [
                       TextButton(
@@ -104,7 +101,7 @@ class SubjectDetailScreen extends ConsumerWidget {
                 value: 'edit',
                 child: Row(
                   children: [
-                    Icon(Icons.edit_outlined, size: 20),
+                    Icon(Icons.edit_outlined, size: 19),
                     SizedBox(width: 12),
                     Text('Edit Subject'),
                   ],
@@ -114,7 +111,8 @@ class SubjectDetailScreen extends ConsumerWidget {
                 value: 'archive',
                 child: Row(
                   children: [
-                    Icon(Icons.archive_outlined, color: AppColors.error, size: 20),
+                    Icon(Icons.archive_outlined,
+                        color: AppColors.error, size: 19),
                     SizedBox(width: 12),
                     Text('Archive', style: TextStyle(color: AppColors.error)),
                   ],
@@ -123,6 +121,10 @@ class SubjectDetailScreen extends ConsumerWidget {
             ],
           ),
         ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(height: 1, color: scheme.outlineVariant),
+        ),
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () {
@@ -131,174 +133,142 @@ class SubjectDetailScreen extends ConsumerWidget {
             builder: (_) => CreateSectionDialog(subjectId: subjectId),
           );
         },
-        backgroundColor: AppColors.primary,
-        icon: const Icon(Icons.add, color: Colors.white),
-        label: const Text(
-          'Add Section',
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-        ),
+        icon: const Icon(Icons.add_rounded, size: 20),
+        label: const Text('Add Section'),
       ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-      body: Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: BoxDecoration(
-          color: colorScheme.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-        ),
-        child: sectionsAsync.when(
-          data: (sections) {
-            final header = Column(
+      body: sectionsAsync.when(
+        data: (sections) {
+          final accentColor = subject?.displayColor ?? scheme.primary;
+          final header = Padding(
+            padding: const EdgeInsets.fromLTRB(0, 16, 0, 12),
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SizedBox(height: 24),
                 subjectStatsAsync.when(
-                  data: (stats) => _buildProgressCard(context, stats),
+                  data: (stats) =>
+                      _buildProgressCard(context, stats, accentColor),
                   loading: () => const Padding(
                     padding: EdgeInsets.all(24),
                     child: Center(child: CircularProgressIndicator()),
                   ),
-                  error: (_, _) => const Padding(
-                    padding: EdgeInsets.all(24),
-                    child: Center(
-                      child: Text('Could not load subject statistics.'),
-                    ),
-                  ),
+                  error: (_, _) => const SizedBox.shrink(),
                 ),
-                const SizedBox(height: 32),
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 24.0),
-                  child: Text(
-                    'Sections',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                  ),
+                const SizedBox(height: 24),
+                const AppSectionLabel('Sections', padding: EdgeInsets.zero),
+              ],
+            ),
+          );
+
+          if (sections.isEmpty) {
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 100),
+              children: [
+                header,
+                const SizedBox(height: 12),
+                const AppEmptyState(
+                  icon: Icons.folder_outlined,
+                  title: 'No sections yet',
+                  message:
+                      'Add a section or chapter to start structuring this subject.',
                 ),
-                const SizedBox(height: 16),
               ],
             );
+          }
 
-            if (sections.isEmpty) {
-              return ListView(
-                padding: const EdgeInsets.only(bottom: 100),
-                children: [
-                  header,
-                  Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Center(
-                      child: Text(
-                        'No sections yet. Tap + Add Section to get started.',
-                        style: TextStyle(color: colorScheme.onSurfaceVariant),
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                  ),
-                ],
+          return ReorderableListView.builder(
+            header: header,
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 100),
+            itemCount: sections.length,
+            onReorderItem: (oldIndex, newIndex) {
+              final list = List<Section>.from(sections);
+              final item = list.removeAt(oldIndex);
+              list.insert(newIndex, item);
+              ref.read(sectionRepositoryProvider).updateSectionOrders(list);
+            },
+            itemBuilder: (context, index) {
+              final section = sections[index];
+              return _ExpandableSectionCard(
+                key: ValueKey(section.id),
+                subjectId: subjectId,
+                section: section,
+                index: index,
+                accentColor: accentColor,
               );
-            }
-
-            return ReorderableListView.builder(
-              header: header,
-              padding: const EdgeInsets.only(left: 20, right: 20, bottom: 100),
-              itemCount: sections.length,
-              onReorderItem: (oldIndex, newIndex) {
-                final list = List<Section>.from(sections);
-                final item = list.removeAt(oldIndex);
-                list.insert(newIndex, item);
-                ref.read(sectionRepositoryProvider).updateSectionOrders(list);
-              },
-              itemBuilder: (context, index) {
-                final section = sections[index];
-                return _ExpandableSectionCard(
-                  key: ValueKey(section.id),
-                  subjectId: subjectId,
-                  section: section,
-                  index: index,
-                );
-              },
-            );
-          },
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (_, _) => const Center(
-            child: Text(
-              'Could not load sections. Please try again.',
-              style: TextStyle(color: AppColors.error),
-            ),
-          ),
+            },
+          );
+        },
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (_, _) => const AppEmptyState(
+          icon: Icons.error_outline_rounded,
+          title: 'Unable to load sections',
+          message: 'Please try again in a moment.',
         ),
       ),
     );
   }
 
-  Widget _buildProgressCard(BuildContext context, SubjectStats stats) {
+  Widget _buildProgressCard(
+    BuildContext context,
+    SubjectStats stats,
+    Color accentColor,
+  ) {
     final progressPct = (stats.progress * 100).toInt();
-    final dividerColor = Theme.of(context).dividerColor.withValues(alpha: 0.35);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24.0),
+    final scheme = Theme.of(context).colorScheme;
+    return AppCard(
+      padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'Progress',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+              Text(
+                'Overall Progress',
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
+                  color: scheme.onSurfaceVariant,
+                ),
               ),
               Text(
                 '$progressPct%',
                 style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 14,
+                  fontFeatures: [FontFeature.tabularFigures()],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           ClipRRect(
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: BorderRadius.circular(3),
             child: LinearProgressIndicator(
               value: stats.progress,
-              backgroundColor: AppColors.success.withValues(alpha: 0.16),
-              valueColor:
-                  const AlwaysStoppedAnimation<Color>(AppColors.success),
-              minHeight: 8,
+              backgroundColor: scheme.surfaceContainerHigh,
+              valueColor: AlwaysStoppedAnimation<Color>(accentColor),
+              minHeight: 5.5,
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 18),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _buildStatMetric(
-                'Study Time',
-                formatStudyDuration(stats.totalStudyTimeSeconds),
+              AppMetricCell(
+                label: 'Study Time',
+                value: formatStudyDuration(stats.totalStudyTimeSeconds),
               ),
-              Container(width: 1, height: 32, color: dividerColor),
-              _buildStatMetric(
-                'Completed',
-                '${stats.completedTopics}/${stats.totalTopics}',
+              AppMetricCell(
+                label: 'Completed',
+                value: '${stats.completedTopics}/${stats.totalTopics}',
               ),
-              Container(width: 1, height: 32, color: dividerColor),
-              _buildStatMetric('Reviews Due', '${stats.reviewsDue}'),
+              AppMetricCell(
+                label: 'Reviews Due',
+                value: '${stats.reviewsDue}',
+              ),
             ],
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildStatMetric(String label, String value) {
-    return Column(
-      children: [
-        Text(
-          label,
-          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          value,
-          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-        ),
-      ],
     );
   }
 }
@@ -307,12 +277,14 @@ class _ExpandableSectionCard extends ConsumerStatefulWidget {
   final String subjectId;
   final Section section;
   final int index;
+  final Color accentColor;
 
   const _ExpandableSectionCard({
     super.key,
     required this.subjectId,
     required this.section,
     required this.index,
+    required this.accentColor,
   });
 
   @override
@@ -329,12 +301,12 @@ class _ExpandableSectionCardState
     final numberStr = (widget.index + 1).toString().padLeft(2, '0');
     final statsAsync = ref.watch(sectionStatsProvider(widget.section.id));
     final topicsAsync = ref.watch(topicsProvider(widget.section.id));
-    final colorScheme = Theme.of(context).colorScheme;
+    final scheme = Theme.of(context).colorScheme;
 
     final progressText = statsAsync.when(
       data: (stats) => '${(stats.progress * 100).toInt()}%',
       loading: () => '...',
-      error: (_, _) => '!',
+      error: (_, _) => '—',
     );
 
     final topicsCountText = topicsAsync.when(
@@ -343,59 +315,43 @@ class _ExpandableSectionCardState
       error: (_, _) => '',
     );
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardTheme.color,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: _isExpanded
-              ? AppColors.primary.withValues(alpha: 0.35)
-              : Theme.of(context).dividerColor.withValues(alpha: 0.25),
-          width: _isExpanded ? 1.5 : 1.0,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
+    return AppCard(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: EdgeInsets.zero,
+      borderColor: _isExpanded
+          ? scheme.primary.withValues(alpha: 0.4)
+          : scheme.outlineVariant,
       child: Column(
         children: [
           InkWell(
-            borderRadius: BorderRadius.vertical(
-              top: const Radius.circular(16),
-              bottom: Radius.circular(_isExpanded ? 0 : 16),
-            ),
             onTap: () => setState(() => _isExpanded = !_isExpanded),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
               child: Row(
                 children: [
                   Container(
-                    width: 34,
-                    height: 34,
+                    width: 32,
+                    height: 32,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: _isExpanded
-                          ? AppColors.primary
-                          : colorScheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(10),
+                          ? widget.accentColor
+                          : scheme.surfaceContainerHigh,
+                      borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
                       numberStr,
                       style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 12,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                         color: _isExpanded
                             ? Colors.white
-                            : colorScheme.onSurfaceVariant,
+                            : scheme.onSurfaceVariant,
                       ),
                     ),
                   ),
-                  const SizedBox(width: 14),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -403,39 +359,40 @@ class _ExpandableSectionCardState
                         Text(
                           widget.section.name,
                           style: const TextStyle(
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w700,
                             fontSize: 15,
                           ),
                         ),
-                        const SizedBox(height: 2),
+                        const SizedBox(height: 1),
                         Text(
-                          '$topicsCountText • $progressText',
+                          '$topicsCountText · $progressText',
                           style: TextStyle(
                             fontSize: 12,
-                            color: colorScheme.onSurfaceVariant,
+                            color: scheme.onSurfaceVariant,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                       ],
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                    icon: const Icon(Icons.open_in_new_rounded, size: 17),
                     tooltip: 'Open section details',
                     visualDensity: VisualDensity.compact,
-                    color: colorScheme.onSurfaceVariant,
+                    color: scheme.onSurfaceVariant,
                     onPressed: () {
                       context.push(
                         '/subjects/${widget.subjectId}/sections/${widget.section.id}',
                       );
                     },
                   ),
-                  const SizedBox(width: 4),
                   AnimatedRotation(
                     turns: _isExpanded ? 0.5 : 0.0,
-                    duration: const Duration(milliseconds: 200),
+                    duration: const Duration(milliseconds: 180),
                     child: Icon(
                       Icons.keyboard_arrow_down_rounded,
-                      color: colorScheme.onSurfaceVariant,
+                      size: 20,
+                      color: scheme.onSurfaceVariant,
                     ),
                   ),
                 ],
@@ -443,26 +400,23 @@ class _ExpandableSectionCardState
             ),
           ),
           if (_isExpanded) ...[
-            Divider(
-              height: 1,
-              color: Theme.of(context).dividerColor.withValues(alpha: 0.25),
-            ),
+            Divider(height: 1, color: scheme.outlineVariant),
             topicsAsync.when(
               data: (topics) {
                 if (topics.isEmpty) {
                   return Padding(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 16,
+                      horizontal: 14,
+                      vertical: 12,
                     ),
                     child: Row(
                       children: [
                         Expanded(
                           child: Text(
-                            'No topics in this section yet.',
+                            'No topics yet.',
                             style: TextStyle(
                               fontSize: 13,
-                              color: colorScheme.onSurfaceVariant,
+                              color: scheme.onSurfaceVariant,
                             ),
                           ),
                         ),
@@ -475,11 +429,8 @@ class _ExpandableSectionCardState
                               ),
                             );
                           },
-                          icon: const Icon(Icons.add, size: 16),
-                          label: const Text(
-                            'Add Topic',
-                            style: TextStyle(fontSize: 12),
-                          ),
+                          icon: const Icon(Icons.add_rounded, size: 16),
+                          label: const Text('Add Topic'),
                         ),
                       ],
                     ),
@@ -487,11 +438,15 @@ class _ExpandableSectionCardState
                 }
                 return Column(
                   children: [
-                    ListView.builder(
+                    ListView.separated(
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
-                      padding: const EdgeInsets.symmetric(vertical: 6),
                       itemCount: topics.length,
+                      separatorBuilder: (_, _) => Divider(
+                        height: 1,
+                        indent: 66,
+                        color: scheme.outlineVariant.withValues(alpha: 0.6),
+                      ),
                       itemBuilder: (context, topicIndex) {
                         final topic = topics[topicIndex];
                         final topicIndexStr =
@@ -504,10 +459,9 @@ class _ExpandableSectionCardState
                       },
                     ),
                     Padding(
-                      padding: const EdgeInsets.only(
-                        left: 16,
-                        right: 16,
-                        bottom: 8,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
                       ),
                       child: Align(
                         alignment: Alignment.centerLeft,
@@ -520,13 +474,10 @@ class _ExpandableSectionCardState
                               ),
                             );
                           },
-                          icon: const Icon(Icons.add, size: 16),
+                          icon: const Icon(Icons.add_rounded, size: 16),
                           label: const Text(
                             'Add Topic',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                            ),
+                            style: TextStyle(fontSize: 12.5),
                           ),
                         ),
                       ),
@@ -535,22 +486,20 @@ class _ExpandableSectionCardState
                 );
               },
               loading: () => const Padding(
-                padding: EdgeInsets.all(16.0),
+                padding: EdgeInsets.all(16),
                 child: Center(
                   child: SizedBox(
-                    width: 20,
-                    height: 20,
+                    width: 18,
+                    height: 18,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   ),
                 ),
               ),
-              error: (_, _) => const Padding(
-                padding: EdgeInsets.all(16.0),
-                child: Center(
-                  child: Text(
-                    'Could not load topics.',
-                    style: TextStyle(color: AppColors.error, fontSize: 13),
-                  ),
+              error: (_, _) => Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(
+                  'Could not load topics.',
+                  style: TextStyle(color: scheme.error, fontSize: 13),
                 ),
               ),
             ),
@@ -575,24 +524,24 @@ class _TopicTreeItem extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final statsAsync = ref.watch(topicStatsProvider(topic.id));
-    final colorScheme = Theme.of(context).colorScheme;
+    final scheme = Theme.of(context).colorScheme;
 
     Widget statusIcon = Icon(
-      Icons.radio_button_unchecked,
+      Icons.radio_button_unchecked_rounded,
       size: 16,
-      color: colorScheme.onSurfaceVariant,
+      color: scheme.onSurfaceVariant.withValues(alpha: 0.65),
     );
     statsAsync.whenData((stats) {
       if (stats.status == TopicStatus.completed) {
         statusIcon = const Icon(
           Icons.check_circle_rounded,
-          size: 18,
+          size: 17,
           color: AppColors.success,
         );
       } else if (stats.status == TopicStatus.inProgress) {
         statusIcon = const Icon(
           Icons.timelapse_rounded,
-          size: 18,
+          size: 17,
           color: AppColors.warning,
         );
       }
@@ -601,28 +550,22 @@ class _TopicTreeItem extends ConsumerWidget {
     return InkWell(
       onTap: () => context.push('/subjects/$subjectId/topics/${topic.id}'),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
         child: Row(
           children: [
-            Container(
-              width: 44,
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color:
-                    colorScheme.surfaceContainerHighest.withValues(alpha: 0.7),
-                borderRadius: BorderRadius.circular(6),
-              ),
+            SizedBox(
+              width: 40,
               child: Text(
                 topicIndexStr,
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: 11.5,
                   fontWeight: FontWeight.w600,
-                  color: colorScheme.onSurfaceVariant,
+                  color: scheme.onSurfaceVariant,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 8),
             Expanded(
               child: Text(
                 topic.name,
@@ -634,11 +577,11 @@ class _TopicTreeItem extends ConsumerWidget {
             ),
             const SizedBox(width: 8),
             statusIcon,
-            const SizedBox(width: 6),
+            const SizedBox(width: 4),
             Icon(
               Icons.chevron_right_rounded,
-              size: 18,
-              color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+              size: 17,
+              color: scheme.onSurfaceVariant.withValues(alpha: 0.6),
             ),
           ],
         ),

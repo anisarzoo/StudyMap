@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../app/theme/app_colors.dart';
-import '../../../core/utils/error_utils.dart';
 import '../../../data/models/topic.dart' as domain;
 import '../../../data/repositories/topic_repository.dart';
+import '../../../core/utils/error_utils.dart';
+import '../../../shared/widgets/app_ui.dart';
 import 'markdown_notes_view.dart';
 
 class TopicNotesTab extends ConsumerStatefulWidget {
@@ -50,126 +50,69 @@ class _TopicNotesTabState extends ConsumerState<TopicNotesTab> {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final scheme = Theme.of(context).colorScheme;
     final notes = widget.topic.notes;
     final hasNotes = notes != null && notes.trim().isNotEmpty;
 
+    if (!hasNotes) {
+      return SingleChildScrollView(
+        padding: const EdgeInsets.only(bottom: 100),
+        child: AppEmptyState(
+          icon: Icons.edit_note_rounded,
+          title: 'No notes yet',
+          message: 'Capture summaries, formulas, and checklists in Markdown.',
+          actionLabel: 'Start Writing',
+          actionIcon: Icons.edit_outlined,
+          onAction: () => context.push('/topic-notes/${widget.topic.id}'),
+        ),
+      );
+    }
+
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 100),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'My Notes',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              const Expanded(
+                child: AppSectionLabel('Notes', padding: EdgeInsets.zero),
               ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (hasNotes)
-                    IconButton(
-                      tooltip: _showPreview ? 'View Raw' : 'View Preview',
-                      icon: Icon(
-                        _showPreview
-                            ? Icons.code_rounded
-                            : Icons.visibility_rounded,
-                        size: 20,
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                      onPressed: () =>
-                          setState(() => _showPreview = !_showPreview),
-                    ),
-                  TextButton.icon(
-                    onPressed: () =>
-                        context.push('/topic-notes/${widget.topic.id}'),
-                    icon: const Icon(
-                      Icons.edit,
-                      size: 18,
-                      color: AppColors.primary,
-                    ),
-                    label: const Text(
-                      'Edit',
-                      style: TextStyle(
-                        color: AppColors.primary,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ],
+              IconButton(
+                tooltip: _showPreview ? 'View Raw' : 'View Preview',
+                visualDensity: VisualDensity.compact,
+                icon: Icon(
+                  _showPreview ? Icons.code_rounded : Icons.visibility_outlined,
+                  size: 19,
+                  color: scheme.onSurfaceVariant,
+                ),
+                onPressed: () => setState(() => _showPreview = !_showPreview),
+              ),
+              TextButton.icon(
+                onPressed: () =>
+                    context.push('/topic-notes/${widget.topic.id}'),
+                icon: const Icon(Icons.edit_outlined, size: 17),
+                label: const Text('Edit'),
               ),
             ],
           ),
-          const SizedBox(height: 16),
-          if (!hasNotes)
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                color:
-                    colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: Theme.of(context).dividerColor.withValues(alpha: 0.25),
-                ),
-              ),
-              child: Column(
-                children: [
-                  Icon(
-                    Icons.edit_document,
-                    size: 48,
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'No notes yet.',
-                    style: TextStyle(
-                      color: colorScheme.onSurfaceVariant,
-                      fontSize: 16,
+          const SizedBox(height: 8),
+          AppCard(
+            padding: const EdgeInsets.all(18),
+            child: _showPreview
+                ? MarkdownNotesView(
+                    markdown: notes,
+                    onToggleChecklist: _toggleChecklist,
+                  )
+                : Text(
+                    notes,
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      height: 1.55,
+                      fontFamily: 'monospace',
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  ElevatedButton(
-                    onPressed: () =>
-                        context.push('/topic-notes/${widget.topic.id}'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
-                    child: const Text('Start Writing'),
-                  ),
-                ],
-              ),
-            )
-          else if (_showPreview)
-            MarkdownNotesView(
-              markdown: notes,
-              onToggleChecklist: _toggleChecklist,
-            )
-          else
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color:
-                    colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Text(
-                notes,
-                style: const TextStyle(
-                  fontSize: 14,
-                  height: 1.55,
-                  fontFamily: 'monospace',
-                ),
-              ),
-            ),
+          ),
         ],
       ),
     );

@@ -13,6 +13,7 @@ import '../../../data/models/review_schedule.dart';
 import '../../../data/models/topic.dart' as domain;
 import '../../../data/repositories/review_schedule_repository.dart';
 import '../../../data/repositories/topic_repository.dart';
+import '../../../shared/widgets/app_ui.dart';
 import '../providers/topic_stats_provider.dart';
 import 'topic_shared_widgets.dart';
 
@@ -77,15 +78,14 @@ class TopicStatsTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final statsAsync = ref.watch(topicStatsProvider(topic.id));
     final attemptsAsync = ref.watch(topicReviewAttemptsProvider(topic.id));
-    final colorScheme = Theme.of(context).colorScheme;
+    final scheme = Theme.of(context).colorScheme;
 
     return statsAsync.when(
       data: (stats) {
         final schedule = stats.reviewSchedule;
         final String reviewSubtitle;
         if (schedule == null) {
-          reviewSubtitle =
-              'No review scheduled yet. Complete a session to schedule.';
+          reviewSubtitle = 'Complete a focus session to start spaced reviews.';
         } else if (schedule.status == ReviewStatus.completed) {
           reviewSubtitle = 'All spaced-repetition stages completed.';
         } else if (schedule.status == ReviewStatus.paused) {
@@ -93,63 +93,66 @@ class TopicStatsTab extends ConsumerWidget {
               'Paused at ${schedule.currentStage.displayName} stage.';
         } else {
           reviewSubtitle =
-              'Stage: ${schedule.currentStage.displayName} • Due ${formatReviewRelativeDate(schedule.nextReviewDate)}';
+              '${schedule.currentStage.displayName} stage · Due ${formatReviewRelativeDate(schedule.nextReviewDate)}';
         }
 
         return SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 100),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
+              AppCard(
                 padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).cardTheme.color,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color:
-                        Theme.of(context).dividerColor.withValues(alpha: 0.25),
-                  ),
-                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Topic Status',
+                    Text(
+                      'Status',
                       style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 12.5,
+                        color: scheme.onSurfaceVariant,
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 10),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
                       children: TopicStatus.values.map((status) {
                         final isSelected = topic.status == status;
-                        String label = 'Not Started';
-                        Color activeColor = Colors.blueGrey;
-                        if (status == TopicStatus.inProgress) {
-                          label = 'In Progress';
-                          activeColor = AppColors.warning;
-                        } else if (status == TopicStatus.completed) {
-                          label = 'Completed';
-                          activeColor = AppColors.success;
-                        }
+                        final (label, activeColor) = switch (status) {
+                          TopicStatus.notStarted => (
+                              'Not Started',
+                              scheme.onSurface,
+                            ),
+                          TopicStatus.inProgress => (
+                              'In Progress',
+                              AppColors.warning,
+                            ),
+                          TopicStatus.completed => (
+                              'Completed',
+                              AppColors.success,
+                            ),
+                        };
 
                         return ChoiceChip(
                           label: Text(
                             label,
                             style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
                               color: isSelected
-                                  ? Colors.white
-                                  : colorScheme.onSurface,
+                                  ? activeColor
+                                  : scheme.onSurfaceVariant,
                             ),
                           ),
                           selected: isSelected,
-                          selectedColor: activeColor,
+                          selectedColor: activeColor.withValues(alpha: 0.14),
+                          side: BorderSide(
+                            color: isSelected
+                                ? activeColor.withValues(alpha: 0.45)
+                                : scheme.outlineVariant,
+                          ),
                           showCheckmark: false,
                           onSelected: (selected) async {
                             if (selected && topic.status != status) {
@@ -180,80 +183,46 @@ class TopicStatsTab extends ConsumerWidget {
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: TopicInfoBox(
-                      title: 'Total Study Time',
-                      value: formatStudyDuration(stats.totalStudyTimeSeconds),
-                      icon: Icons.timer_rounded,
-                      color: AppColors.warning,
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: TopicInfoBox(
-                      title: 'Flashcards',
-                      value: pluralize(stats.flashcardCount, 'card'),
-                      icon: Icons.style_rounded,
-                      color: AppColors.success,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Container(
+              const SizedBox(height: 12),
+              AppCard(
                 padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).cardTheme.color,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color:
-                        Theme.of(context).dividerColor.withValues(alpha: 0.25),
-                  ),
+                child: Row(
+                  children: [
+                    AppMetricCell(
+                      label: 'Study Time',
+                      value: formatStudyDuration(stats.totalStudyTimeSeconds),
+                    ),
+                    AppMetricCell(
+                      label: 'Flashcards',
+                      value: '${stats.flashcardCount}',
+                    ),
+                    AppMetricCell(
+                      label: 'Reviews',
+                      value: '${attemptsAsync.valueOrNull?.length ?? 0}',
+                    ),
+                  ],
                 ),
+              ),
+              const SizedBox(height: 12),
+              AppCard(
+                padding: const EdgeInsets.all(16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            color: Colors.purple.withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Icon(
-                            Icons.calendar_month_rounded,
-                            color: Colors.purple.shade400,
-                            size: 24,
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Review Schedule',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 14,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                reviewSubtitle,
-                                style: TextStyle(
-                                  color: colorScheme.onSurfaceVariant,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+                    const Text(
+                      'Review Schedule',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14.5,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      reviewSubtitle,
+                      style: TextStyle(
+                        color: scheme.onSurfaceVariant,
+                        fontSize: 13,
+                      ),
                     ),
                     if (schedule != null) ...[
                       const SizedBox(height: 12),
@@ -288,7 +257,7 @@ class TopicStatsTab extends ConsumerWidget {
                           OutlinedButton.icon(
                             onPressed: () =>
                                 _reschedule(context, ref, schedule),
-                            icon: const Icon(Icons.event_rounded, size: 16),
+                            icon: const Icon(Icons.event_outlined, size: 16),
                             label: const Text('Reschedule'),
                           ),
                           OutlinedButton.icon(
@@ -309,56 +278,60 @@ class TopicStatsTab extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 24),
-              const Text(
-                'Time by Study Activity',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              const AppSectionLabel('Time by Activity'),
+              AppCard(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                child: Column(
+                  children: StudyActivityType.values.map((type) {
+                    final duration = stats.activityDurations[type] ?? 0;
+                    final fraction = stats.totalStudyTimeSeconds > 0
+                        ? duration / stats.totalStudyTimeSeconds
+                        : 0.0;
+                    return TopicActivityBar(
+                      label: type.displayName,
+                      time: formatStudyDuration(duration),
+                      fraction: fraction,
+                      color: colorForActivity(type.name),
+                    );
+                  }).toList(),
+                ),
               ),
-              const SizedBox(height: 16),
-              ...StudyActivityType.values.map((type) {
-                final duration = stats.activityDurations[type] ?? 0;
-                final fraction = stats.totalStudyTimeSeconds > 0
-                    ? duration / stats.totalStudyTimeSeconds
-                    : 0.0;
-                return TopicActivityBar(
-                  label: type.displayName,
-                  time: formatStudyDuration(duration),
-                  fraction: fraction,
-                  color: colorForActivity(type.name),
-                );
-              }),
               const SizedBox(height: 24),
-              const Text(
-                'Review History',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 12),
+              const AppSectionLabel('Review History'),
               attemptsAsync.when(
                 data: (attempts) {
                   if (attempts.isEmpty) {
-                    return Text(
-                      'No completed reviews yet.',
-                      style: TextStyle(
-                        color: colorScheme.onSurfaceVariant,
-                        fontSize: 13,
+                    return AppCard(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(
+                        'No completed reviews yet.',
+                        style: TextStyle(
+                          color: scheme.onSurfaceVariant,
+                          fontSize: 13,
+                        ),
                       ),
                     );
                   }
-                  return Column(
+                  return AppListGroup(
+                    dividerIndent: 40,
                     children: attempts.map((attempt) {
                       final local = attempt.completedAt.toLocal();
                       return Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
                         child: Row(
                           children: [
                             Container(
-                              width: 10,
-                              height: 10,
+                              width: 8,
+                              height: 8,
                               decoration: const BoxDecoration(
                                 color: AppColors.success,
                                 shape: BoxShape.circle,
                               ),
                             ),
-                            const SizedBox(width: 12),
+                            const SizedBox(width: 16),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -367,15 +340,15 @@ class TopicStatsTab extends ConsumerWidget {
                                     '${attempt.stage.displayName} review',
                                     style: const TextStyle(
                                       fontWeight: FontWeight.w600,
-                                      fontSize: 13,
+                                      fontSize: 13.5,
                                     ),
                                   ),
                                   Text(
-                                    DateFormat('MMM d, y • h:mm a')
+                                    DateFormat('MMM d, y · h:mm a')
                                         .format(local),
                                     style: TextStyle(
                                       fontSize: 12,
-                                      color: colorScheme.onSurfaceVariant,
+                                      color: scheme.onSurfaceVariant,
                                     ),
                                   ),
                                 ],
@@ -385,9 +358,12 @@ class TopicStatsTab extends ConsumerWidget {
                               Text(
                                 formatStudyDuration(attempt.durationSeconds),
                                 style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: colorScheme.onSurfaceVariant,
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: scheme.onSurfaceVariant,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
                                 ),
                               ),
                           ],
@@ -399,7 +375,7 @@ class TopicStatsTab extends ConsumerWidget {
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error: (_, _) => Text(
                   'Could not load review history.',
-                  style: TextStyle(color: colorScheme.onSurfaceVariant),
+                  style: TextStyle(color: scheme.onSurfaceVariant),
                 ),
               ),
             ],
@@ -407,10 +383,11 @@ class TopicStatsTab extends ConsumerWidget {
         );
       },
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (_, _) => const Center(
-        child: Text('Could not load topic statistics. Please try again.'),
+      error: (_, _) => const AppEmptyState(
+        icon: Icons.error_outline_rounded,
+        title: 'Unable to load stats',
+        message: 'Please try again in a moment.',
       ),
     );
   }
 }
-

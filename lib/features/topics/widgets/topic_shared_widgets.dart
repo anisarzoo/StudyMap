@@ -13,50 +13,6 @@ String formatReviewRelativeDate(DateTime? date) {
   return '${diff.abs()} days ago';
 }
 
-class TopicInfoBox extends StatelessWidget {
-  final String title;
-  final String value;
-  final IconData icon;
-  final Color color;
-
-  const TopicInfoBox({
-    super.key,
-    required this.title,
-    required this.value,
-    required this.icon,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.withValues(alpha: 0.2)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: color, size: 24),
-          const SizedBox(height: 12),
-          Text(
-            title,
-            style: TextStyle(color: colorScheme.onSurfaceVariant, fontSize: 12),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            value,
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class TopicActivityBar extends StatelessWidget {
   final String label;
   final String time;
@@ -73,9 +29,9 @@ class TopicActivityBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12.0),
+      padding: const EdgeInsets.only(bottom: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -86,26 +42,27 @@ class TopicActivityBar extends StatelessWidget {
                 label,
                 style: const TextStyle(
                   fontWeight: FontWeight.w600,
-                  fontSize: 13,
+                  fontSize: 13.5,
                 ),
               ),
               Text(
                 time,
                 style: TextStyle(
-                  color: colorScheme.onSurfaceVariant,
+                  color: scheme.onSurfaceVariant,
                   fontSize: 13,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           ClipRRect(
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: BorderRadius.circular(3),
             child: LinearProgressIndicator(
               value: fraction.clamp(0.0, 1.0),
-              backgroundColor: color.withValues(alpha: 0.16),
+              backgroundColor: scheme.surfaceContainerHigh,
               valueColor: AlwaysStoppedAnimation<Color>(color),
-              minHeight: 8,
+              minHeight: 5,
             ),
           ),
         ],
@@ -119,7 +76,7 @@ Color colorForActivity(String name) {
     case 'reading':
       return AppColors.info;
     case 'writing':
-      return Colors.purple.shade400;
+      return AppColors.subjectPhysics;
     case 'problemSolving':
       return AppColors.warning;
     case 'flashcards':
@@ -127,7 +84,6 @@ Color colorForActivity(String name) {
     case 'revision':
       return AppColors.primary;
     default:
-      return Colors.blueGrey;
+      return const Color(0xFF64748B);
   }
 }
-

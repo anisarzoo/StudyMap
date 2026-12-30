@@ -10,6 +10,7 @@ import '../../../core/utils/error_utils.dart';
 import '../../../data/models/flashcard.dart';
 import '../../../data/repositories/flashcard_repository.dart';
 import '../../../data/repositories/topic_repository.dart';
+import '../../../shared/widgets/app_ui.dart';
 import '../providers/flashcards_provider.dart';
 
 class FlashcardReviewScreen extends ConsumerStatefulWidget {
@@ -204,59 +205,12 @@ class _FlashcardReviewScreenState extends ConsumerState<FlashcardReviewScreen>
   }
 
   Widget _buildCompleteState() {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                color: AppColors.success.withValues(alpha: 0.14),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.check_circle_rounded,
-                color: AppColors.success,
-                size: 64,
-              ),
-            ),
-            const SizedBox(height: 24),
-            const Text(
-              "You're all caught up!",
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'No more cards to review right now.',
-              style: TextStyle(
-                fontSize: 16,
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 48),
-            ElevatedButton(
-              onPressed: () => context.pop(),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 48, vertical: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                elevation: 0,
-              ),
-              child: const Text(
-                'Done',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-              ),
-            ),
-          ],
-        ),
-      ),
+    return AppEmptyState(
+      icon: Icons.check_circle_outline_rounded,
+      title: "You're all caught up!",
+      message: 'No more cards to review right now.',
+      actionLabel: 'Done',
+      onAction: () => context.pop(),
     );
   }
 
@@ -447,24 +401,16 @@ class _FlashcardReviewScreenState extends ConsumerState<FlashcardReviewScreen>
   }) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(28.0),
+      padding: const EdgeInsets.all(28),
       decoration: BoxDecoration(
-        color: isBack
-            ? colorScheme.surfaceContainerLow
-            : colorScheme.surface,
-        borderRadius: BorderRadius.circular(32),
+        color: isBack ? colorScheme.surfaceContainerLow : colorScheme.surface,
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: isBack
-              ? AppColors.primary.withValues(alpha: 0.25)
-              : Theme.of(context).dividerColor.withValues(alpha: 0.15),
+              ? colorScheme.primary.withValues(alpha: 0.35)
+              : colorScheme.outlineVariant,
+          width: 1,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
-            blurRadius: 20,
-            offset: const Offset(0, 10),
-          ),
-        ],
       ),
       child: Center(
         child: SingleChildScrollView(child: child),
@@ -480,24 +426,24 @@ class _FlashcardReviewScreenState extends ConsumerState<FlashcardReviewScreen>
   ) {
     return Expanded(
       child: Material(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(16),
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           onTap: _isSubmitting ? null : () => _rateCard(card, rating),
           child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 16),
+            padding: const EdgeInsets.symmetric(vertical: 14),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: color.withValues(alpha: 0.35)),
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              border: Border.all(color: color.withValues(alpha: 0.3)),
             ),
             child: Center(
               child: Text(
                 label,
                 style: TextStyle(
                   color: color,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13.5,
                 ),
               ),
             ),

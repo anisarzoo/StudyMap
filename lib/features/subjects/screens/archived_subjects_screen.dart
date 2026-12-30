@@ -6,6 +6,7 @@ import '../../../core/utils/duration_utils.dart';
 import '../../../core/utils/error_utils.dart';
 import '../../../data/models/subject.dart';
 import '../../../data/repositories/subject_repository.dart';
+import '../../../shared/widgets/app_ui.dart';
 import '../providers/subject_provider.dart';
 
 class ArchivedSubjectsScreen extends ConsumerWidget {
@@ -20,10 +21,7 @@ class ArchivedSubjectsScreen extends ConsumerWidget {
       await ref.read(subjectRepositoryProvider).unarchiveSubject(subject.id);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('${subject.name} restored.'),
-            backgroundColor: AppColors.success,
-          ),
+          SnackBar(content: Text('${subject.name} restored.')),
         );
       }
     } catch (e) {
@@ -114,118 +112,93 @@ class ArchivedSubjectsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final archivedAsync = ref.watch(archivedSubjectsProvider);
-    final colorScheme = Theme.of(context).colorScheme;
+    final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          'Archived Subjects',
-          style: TextStyle(fontWeight: FontWeight.w600),
-        ),
-      ),
+      appBar: AppBar(title: const Text('Archived Subjects')),
       body: archivedAsync.when(
         data: (subjects) {
           if (subjects.isEmpty) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(32),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.inventory_2_outlined,
-                      size: 64,
-                      color: colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'No archived subjects',
-                      style: Theme.of(context)
-                          .textTheme
-                          .titleLarge
-                          ?.copyWith(fontWeight: FontWeight.bold),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Subjects you archive appear here so you can restore or delete them anytime.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: colorScheme.onSurfaceVariant),
-                    ),
-                  ],
-                ),
-              ),
+            return const AppEmptyState(
+              icon: Icons.inventory_2_outlined,
+              title: 'No archived subjects',
+              message:
+                  'Subjects you archive appear here so you can restore or delete them anytime.',
             );
           }
 
-          return ListView.builder(
+          return SingleChildScrollView(
             padding: const EdgeInsets.all(20),
-            itemCount: subjects.length,
-            itemBuilder: (context, index) {
-              final subject = subjects[index];
-              return Container(
-                margin: const EdgeInsets.only(bottom: 12),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).cardTheme.color,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color:
-                        Theme.of(context).dividerColor.withValues(alpha: 0.25),
-                  ),
-                ),
-                child: ListTile(
-                  contentPadding: const EdgeInsets.symmetric(
+            child: AppListGroup(
+              dividerIndent: 56,
+              children: subjects.map((subject) {
+                return Padding(
+                  padding: const EdgeInsets.symmetric(
                     horizontal: 16,
-                    vertical: 8,
+                    vertical: 12,
                   ),
-                  leading: Icon(
-                    subject.displayIcon,
-                    color: subject.displayColor,
-                    size: 28,
-                  ),
-                  title: Text(
-                    subject.name,
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  subtitle: Text(
-                    'Archived',
-                    style: TextStyle(
-                      color: colorScheme.onSurfaceVariant,
-                      fontSize: 12,
-                    ),
-                  ),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
+                  child: Row(
                     children: [
+                      Icon(
+                        subject.displayIcon,
+                        color: subject.displayColor,
+                        size: 22,
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              subject.name,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 15,
+                              ),
+                            ),
+                            Text(
+                              'Archived',
+                              style: TextStyle(
+                                color: scheme.onSurfaceVariant,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                       IconButton(
                         tooltip: 'Restore subject',
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.unarchive_outlined,
-                          color: AppColors.primary,
+                          color: scheme.primary,
+                          size: 20,
                         ),
                         onPressed: () => _restore(context, ref, subject),
                       ),
                       IconButton(
                         tooltip: 'Delete permanently',
                         icon: const Icon(
-                          Icons.delete_forever_outlined,
+                          Icons.delete_outline_rounded,
                           color: AppColors.error,
+                          size: 20,
                         ),
                         onPressed: () =>
                             _confirmDeletePermanently(context, ref, subject),
                       ),
                     ],
                   ),
-                ),
-              );
-            },
+                );
+              }).toList(),
+            ),
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, _) => const Center(
-          child: Text('Could not load archived subjects. Please try again.'),
+        error: (_, _) => const AppEmptyState(
+          icon: Icons.error_outline_rounded,
+          title: 'Unable to load archive',
+          message: 'Please try again in a moment.',
         ),
       ),
     );
   }
 }
-

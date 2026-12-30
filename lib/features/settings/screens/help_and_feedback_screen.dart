@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../shared/widgets/app_ui.dart';
+
 class HelpAndFeedbackScreen extends StatelessWidget {
   const HelpAndFeedbackScreen({super.key});
 
@@ -26,128 +28,71 @@ class HelpAndFeedbackScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: false,
-        title: const Text(
-          'Help & Feedback',
-          style: TextStyle(fontWeight: FontWeight.w500, fontSize: 20),
-        ),
-      ),
+      appBar: AppBar(title: const Text('Help & Feedback')),
       body: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
         children: [
-          _buildSectionTitle('FAQs'),
-          _buildItem(
-            context: context,
-            icon: Icons.article_outlined,
-            title: 'How to use StudyMap',
-            onTap: () => _launchURL(context, 'https://studymap.app/help'),
-          ),
-          _buildItem(
-            context: context,
-            icon: Icons.sync_rounded,
-            title: 'Backup & restoring your data',
-            onTap: () => _launchURL(context, 'https://studymap.app/help/backup'),
-          ),
-          const SizedBox(height: 24),
-          _buildSectionTitle('Contact Us'),
-          _buildItem(
-            context: context,
-            icon: Icons.email_outlined,
-            title: 'Email Support',
-            subtitle: 'support@studymap.app',
-            onTap: () => _launchURL(
-              context,
-              'mailto:support@studymap.app?subject=StudyMap%20Support',
-            ),
-          ),
-          _buildItem(
-            context: context,
-            icon: Icons.chat_bubble_outline_rounded,
-            title: 'Send Feedback',
-            subtitle: 'Tell us what you think',
-            onTap: () => _launchURL(
-              context,
-              'mailto:support@studymap.app?subject=StudyMap%20Feedback',
-            ),
+          const AppSectionLabel('Guides'),
+          AppListGroup(
+            children: [
+              AppListRow(
+                icon: Icons.article_outlined,
+                title: 'How to use StudyMap',
+                onTap: () => _launchURL(context, 'https://studymap.app/help'),
+              ),
+              AppListRow(
+                icon: Icons.sync_rounded,
+                title: 'Backup & restore',
+                onTap: () =>
+                    _launchURL(context, 'https://studymap.app/help/backup'),
+              ),
+            ],
           ),
           const SizedBox(height: 24),
-          _buildSectionTitle('Community'),
-          _buildItem(
-            context: context,
-            icon: Icons.forum_outlined,
-            title: 'Join our Discord',
-            onTap: () => _launchURL(context, 'https://discord.gg/studymap'),
+          const AppSectionLabel('Contact'),
+          AppListGroup(
+            children: [
+              AppListRow(
+                icon: Icons.email_outlined,
+                title: 'Email Support',
+                subtitle: 'support@studymap.app',
+                onTap: () => _launchURL(
+                  context,
+                  'mailto:support@studymap.app?subject=StudyMap%20Support',
+                ),
+              ),
+              AppListRow(
+                icon: Icons.chat_bubble_outline_rounded,
+                title: 'Send Feedback',
+                subtitle: 'Report a bug or suggest a feature',
+                onTap: () => _launchURL(
+                  context,
+                  'mailto:support@studymap.app?subject=StudyMap%20Feedback',
+                ),
+              ),
+            ],
           ),
-          _buildItem(
-            context: context,
-            icon: Icons.star_outline_rounded,
-            title: 'Rate on Google Play',
-            onTap: () => _launchURL(
-              context,
-              'https://play.google.com/store/apps/details?id=com.studymap.studymap',
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSectionTitle(String title) {
-    return Padding(
-      padding: const EdgeInsets.only(left: 8.0, bottom: 8.0, top: 8.0),
-      child: Text(
-        title.toUpperCase(),
-        style: const TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.bold,
-          letterSpacing: 1.2,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildItem({
-    required BuildContext context,
-    required IconData icon,
-    required String title,
-    String? subtitle,
-    required VoidCallback onTap,
-  }) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
+          const SizedBox(height: 24),
+          const AppSectionLabel('Community'),
+          AppListGroup(
+            children: [
+              AppListRow(
+                icon: Icons.forum_outlined,
+                title: 'Discord',
+                onTap: () =>
+                    _launchURL(context, 'https://discord.gg/studymap'),
+              ),
+              AppListRow(
+                icon: Icons.star_outline_rounded,
+                title: 'Rate on Google Play',
+                onTap: () => _launchURL(
+                  context,
+                  'https://play.google.com/store/apps/details?id=com.studymap.studymap',
+                ),
+              ),
+            ],
           ),
         ],
-      ),
-      child: ListTile(
-        onTap: onTap,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        leading: Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Icon(icon, size: 20),
-        ),
-        title: Text(
-          title,
-          style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 16),
-        ),
-        subtitle: subtitle != null
-            ? Text(subtitle, style: const TextStyle(fontSize: 13))
-            : null,
-        trailing: const Icon(Icons.chevron_right),
       ),
     );
   }

@@ -13,6 +13,7 @@ import '../../../data/repositories/section_repository.dart';
 import '../../../data/repositories/study_session_repository.dart';
 import '../../../data/repositories/subject_repository.dart';
 import '../../../data/repositories/topic_repository.dart';
+import '../../../shared/widgets/app_ui.dart';
 import '../../auth/services/auth_service.dart';
 import '../../focus/providers/timer_provider.dart';
 import '../../focus/screens/start_focus_dialog.dart';
@@ -84,19 +85,36 @@ class HomeScreen extends ConsumerWidget {
       greeting = 'Good evening, $firstName';
     }
 
-    final colorScheme = Theme.of(context).colorScheme;
+    final scheme = Theme.of(context).colorScheme;
     final settings = ref.watch(settingsProvider);
+    final recommendation = ref.watch(recommendationProvider).valueOrNull;
+    final dueReviewsCount = ref.watch(dueReviewsCountProvider).valueOrNull ?? 0;
+    final dueCardsCount = ref.watch(dueFlashcardsCountProvider).valueOrNull ?? 0;
+    final summary = ref.watch(todaySummaryProvider).valueOrNull;
+    final goalMet = (summary?.totalStudySeconds ?? 0) >=
+        settings.dailyGoalMinutes * 60;
+
+    final subtitle = goalMet
+        ? 'Daily study goal reached.'
+        : (dueReviewsCount > 0
+            ? '${pluralize(dueReviewsCount, 'review')} due today'
+            : (dueCardsCount > 0
+                ? '${pluralize(dueCardsCount, 'flashcard')} ready to recall'
+                : 'Quiet slate — pick a topic to begin.'));
+
+    // Avoid showing the exact same topic twice when Quick Start matches Next Up.
+    final showQuickStart = settings.lastTopicId != null &&
+        settings.lastTopicId != recommendation?.topicId;
 
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.search),
-          tooltip: 'Search',
-          onPressed: () => context.push('/search'),
-        ),
+        title: const Text('Today'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.search_rounded),
+            tooltip: 'Search',
+            onPressed: () => context.push('/search'),
+          ),
           Consumer(
             builder: (context, ref, child) {
               final unreadCount =
@@ -104,15 +122,16 @@ class HomeScreen extends ConsumerWidget {
               return IconButton(
                 tooltip: 'Notifications',
                 icon: Stack(
+                  clipBehavior: Clip.none,
                   children: [
-                    const Icon(Icons.notifications_outlined),
+                    const Icon(Icons.notifications_none_rounded),
                     if (unreadCount > 0)
                       Positioned(
-                        right: 2,
-                        top: 2,
+                        right: 0,
+                        top: 0,
                         child: Container(
-                          width: 8,
-                          height: 8,
+                          width: 7,
+                          height: 7,
                           decoration: const BoxDecoration(
                             color: AppColors.error,
                             shape: BoxShape.circle,
@@ -125,119 +144,86 @@ class HomeScreen extends ConsumerWidget {
               );
             },
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 4),
         ],
       ),
       body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 8),
-              Text(
-                greeting,
-                style: const TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w600,
-                ),
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              greeting,
+              style: Theme.of(context).textTheme.headlineMedium,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              subtitle,
+              style: TextStyle(
+                color: scheme.onSurfaceVariant,
+                fontSize: 14,
               ),
-              const SizedBox(height: 4),
-              Text(
-                'Stay focused. Great things take time.',
-                style: TextStyle(
-                  color: colorScheme.onSurfaceVariant,
-                  fontSize: 14,
-                ),
-              ),
-              if (settings.lastTopicId != null) ...[
-                const SizedBox(height: 16),
-                _buildQuickStartBanner(context, ref, settings.lastTopicId!),
-              ],
-              const SizedBox(height: 20),
-              _buildProgressCard(context, ref),
-              const SizedBox(height: 16),
-              _buildNextUpCard(context, ref),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: Consumer(
-                      builder: (context, ref, _) {
-                        final topicsCount =
-                            ref.watch(dueReviewsCountProvider).value ?? 0;
-                        final cardsCount =
-                            ref.watch(dueFlashcardsCountProvider).value ?? 0;
-                        return _buildInfoCard(
-                          context: context,
-                          title: 'Reviews Due',
-                          subtitle1: pluralize(topicsCount, 'topic'),
-                          subtitle2: pluralize(cardsCount, 'flashcard'),
-                          icon: Icons.checklist_rtl_rounded,
-                          iconColor: Colors.purple.shade400,
-                          onTap: () => context.go('/reviews'),
-                        );
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Consumer(
-                      builder: (context, ref, _) {
-                        final planAsync = ref.watch(todaysPlanProvider);
-                        final count = planAsync.value?.length ?? 0;
-                        return _buildInfoCard(
-                          context: context,
-                          title: "Today's Plan",
-                          subtitle1: count > 0
-                              ? pluralize(count, 'item')
-                              : 'All caught up!',
-                          subtitle2: count > 0 ? 'to study' : 'Nothing queued',
-                          icon: Icons.format_list_bulleted_rounded,
-                          iconColor: AppColors.success,
-                          onTap: () => context.push('/home/todays-plan'),
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'Recently Studied',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                  ),
-                  InkWell(
-                    onTap: () => context.push('/home/recent-sessions'),
-                    borderRadius: BorderRadius.circular(8),
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                      child: Text(
-                        'View all',
-                        style: TextStyle(
-                          color: AppColors.primary,
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              _buildRecentList(context, ref),
-              const SizedBox(height: 32),
+            ),
+            const SizedBox(height: 20),
+            _buildNextUpCard(context, ref),
+            if (showQuickStart) ...[
+              const SizedBox(height: 12),
+              _buildQuickStartRow(context, ref, settings.lastTopicId!),
             ],
-          ),
+            const SizedBox(height: 16),
+            _buildProgressCard(context, ref),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: Consumer(
+                    builder: (context, ref, _) {
+                      final topicsCount =
+                          ref.watch(dueReviewsCountProvider).value ?? 0;
+                      final cardsCount =
+                          ref.watch(dueFlashcardsCountProvider).value ?? 0;
+                      return _buildQueueCard(
+                        context: context,
+                        label: 'Reviews Due',
+                        count: '$topicsCount',
+                        meta: '${pluralize(cardsCount, 'card')} due',
+                        onTap: () => context.go('/reviews'),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Consumer(
+                    builder: (context, ref, _) {
+                      final planAsync = ref.watch(todaysPlanProvider);
+                      final count = planAsync.value?.length ?? 0;
+                      return _buildQueueCard(
+                        context: context,
+                        label: "Today's Plan",
+                        count: '$count',
+                        meta: count > 0 ? 'queued topics' : 'all caught up',
+                        onTap: () => context.push('/home/todays-plan'),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 28),
+            AppSectionLabel(
+              'Recently Studied',
+              actionLabel: 'View all',
+              onAction: () => context.push('/home/recent-sessions'),
+            ),
+            _buildRecentList(context, ref),
+          ],
         ),
       ),
     );
   }
 
-  Widget _buildQuickStartBanner(
+  Widget _buildQuickStartRow(
     BuildContext context,
     WidgetRef ref,
     String lastTopicId,
@@ -249,52 +235,48 @@ class HomeScreen extends ConsumerWidget {
     final durationLabel = settings.lastDurationSeconds != null
         ? '${settings.lastDurationSeconds! ~/ 60}m'
         : 'Stopwatch';
+    final scheme = Theme.of(context).colorScheme;
 
-    return Material(
-      color: AppColors.primary.withValues(alpha: 0.08),
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: () => _quickStart(
-          context,
-          ref,
-          lastTopicId,
-          activity,
-          settings.lastDurationSeconds,
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Row(
-            children: [
-              const Icon(Icons.bolt_rounded, color: AppColors.primary),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Quick Start',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                    Text(
-                      '${topic.name} • ${activity.displayName} • $durationLabel',
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
+    return AppCard(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      onTap: () => _quickStart(
+        context,
+        ref,
+        lastTopicId,
+        activity,
+        settings.lastDurationSeconds,
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.history_rounded, size: 18, color: scheme.onSurfaceVariant),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Resume last setup',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
-              ),
-              const Icon(Icons.play_circle_fill_rounded, color: AppColors.primary),
-            ],
+                Text(
+                  '${topic.name} · ${activity.displayName} · $durationLabel',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
+          const SizedBox(width: 8),
+          Icon(Icons.play_arrow_rounded, color: scheme.primary, size: 22),
+        ],
       ),
     );
   }
@@ -304,27 +286,23 @@ class HomeScreen extends ConsumerWidget {
     final settings = ref.watch(settingsProvider);
     final totalSeconds = summaryAsync.value?.totalStudySeconds ?? 0;
     final goalSeconds = settings.dailyGoalMinutes * 60;
-    final colorScheme = Theme.of(context).colorScheme;
+    final scheme = Theme.of(context).colorScheme;
 
     final progress =
         goalSeconds > 0 ? (totalSeconds / goalSeconds).clamp(0.0, 1.0) : 0.0;
+    final isMet = progress >= 1.0;
+    final ringColor = isMet ? AppColors.success : scheme.primary;
 
     final h = totalSeconds ~/ 3600;
     final m = (totalSeconds % 3600) ~/ 60;
+    final goalH = settings.dailyGoalMinutes ~/ 60;
+    final goalM = settings.dailyGoalMinutes % 60;
+    final goalLabel = goalH > 0
+        ? (goalM > 0 ? '${goalH}h ${goalM}m' : '${goalH}h')
+        : '${goalM}m';
 
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardTheme.color,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+    return AppCard(
+      padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -333,59 +311,61 @@ class HomeScreen extends ConsumerWidget {
             children: [
               const Text(
                 "Today's Progress",
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5),
               ),
               InkWell(
                 onTap: () => context.go('/more/analytics'),
-                borderRadius: BorderRadius.circular(8),
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                borderRadius: BorderRadius.circular(6),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 2,
+                  ),
                   child: Text(
-                    'View all',
+                    'Analytics',
                     style: TextStyle(
-                      color: AppColors.primary,
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
+                      color: scheme.primary,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 18),
           Row(
             children: [
               SizedBox(
-                width: 80,
-                height: 80,
+                width: 78,
+                height: 78,
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
                     CircularProgressIndicator(
                       value: progress,
-                      strokeWidth: 8,
-                      backgroundColor:
-                          AppColors.success.withValues(alpha: 0.16),
-                      valueColor: const AlwaysStoppedAnimation<Color>(
-                        AppColors.success,
-                      ),
+                      strokeWidth: 6.5,
+                      strokeCap: StrokeCap.round,
+                      backgroundColor: scheme.surfaceContainerHigh,
+                      valueColor: AlwaysStoppedAnimation<Color>(ringColor),
                     ),
                     Center(
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
-                            '${h}h ${m}m',
+                            h > 0 ? '${h}h ${m}m' : '${m}m',
                             style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13.5,
+                              fontFeatures: [FontFeature.tabularFigures()],
                             ),
                           ),
                           Text(
-                            '/ ${settings.dailyGoalMinutes ~/ 60}h ${(settings.dailyGoalMinutes % 60).toString().padLeft(2, '0')}m',
+                            'of $goalLabel',
                             style: TextStyle(
-                              color: colorScheme.onSurfaceVariant,
-                              fontSize: 9,
+                              color: scheme.onSurfaceVariant,
+                              fontSize: 10.5,
                             ),
                           ),
                         ],
@@ -394,7 +374,7 @@ class HomeScreen extends ConsumerWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 32),
+              const SizedBox(width: 24),
               Expanded(
                 child: Consumer(
                   builder: (context, ref, _) {
@@ -419,28 +399,22 @@ class HomeScreen extends ConsumerWidget {
                                 : 0.0;
                             final isToday = index == 6;
 
-                            final Color barColor;
-                            if (sec == 0) {
-                              barColor =
-                                  AppColors.success.withValues(alpha: 0.12);
-                            } else if (heightFactor < 0.25) {
-                              barColor =
-                                  AppColors.success.withValues(alpha: 0.35);
-                            } else if (heightFactor < 0.5) {
-                              barColor =
-                                  AppColors.success.withValues(alpha: 0.55);
-                            } else if (heightFactor < 0.75) {
-                              barColor =
-                                  AppColors.success.withValues(alpha: 0.75);
-                            } else {
-                              barColor = AppColors.success;
-                            }
+                            final barColor = sec == 0
+                                ? scheme.surfaceContainerHigh
+                                : (heightFactor >= 1.0
+                                    ? AppColors.success
+                                    : scheme.primary.withValues(
+                                        alpha:
+                                            (0.35 + heightFactor * 0.65).clamp(
+                                          0.35,
+                                          1.0,
+                                        ),
+                                      ));
 
-                            final weekdayIndex = d.weekday - 1;
                             return _buildMiniBar(
                               context,
                               heightFactor,
-                              days[weekdayIndex],
+                              days[d.weekday - 1],
                               barColor,
                               isToday: isToday,
                             );
@@ -449,9 +423,9 @@ class HomeScreen extends ConsumerWidget {
                       },
                       loading: () => const Center(
                         child: SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: CircularProgressIndicator(),
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
                         ),
                       ),
                       error: (_, _) => const SizedBox.shrink(),
@@ -473,32 +447,31 @@ class HomeScreen extends ConsumerWidget {
     Color color, {
     bool isToday = false,
   }) {
+    final scheme = Theme.of(context).colorScheme;
     final visibleHeight =
-        heightFactor > 0 ? (60 * heightFactor).clamp(4.0, 60.0) : 4.0;
+        heightFactor > 0 ? (54 * heightFactor).clamp(5.0, 54.0) : 4.0;
     return Column(
       children: [
         Container(
-          width: 12,
-          height: 60,
+          width: 11,
+          height: 54,
           alignment: Alignment.bottomCenter,
           child: Container(
-            width: 12,
+            width: 11,
             height: visibleHeight,
             decoration: BoxDecoration(
               color: color,
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(3.5),
             ),
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         Text(
           label,
           style: TextStyle(
-            fontSize: 10,
-            fontWeight: isToday ? FontWeight.bold : FontWeight.normal,
-            color: isToday
-                ? Theme.of(context).colorScheme.onSurface
-                : Theme.of(context).colorScheme.onSurfaceVariant,
+            fontSize: 11,
+            fontWeight: isToday ? FontWeight.w700 : FontWeight.w500,
+            color: isToday ? scheme.onSurface : scheme.onSurfaceVariant,
           ),
         ),
       ],
@@ -510,7 +483,40 @@ class HomeScreen extends ConsumerWidget {
     return recommendationAsync.when(
       data: (recommendation) {
         if (recommendation == null) {
-          return const SizedBox.shrink();
+          return AppCard(
+            padding: const EdgeInsets.all(18),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Start studying',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Add a subject and topic to get daily focus suggestions.',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                ElevatedButton(
+                  onPressed: () => context.go('/subjects'),
+                  child: const Text('Subjects'),
+                ),
+              ],
+            ),
+          );
         }
         return _NextUpCard(
           topicId: recommendation.topicId,
@@ -518,168 +524,142 @@ class HomeScreen extends ConsumerWidget {
           reason: recommendation.reason,
         );
       },
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const SizedBox(height: 110),
       error: (_, _) => const SizedBox.shrink(),
     );
   }
 
-  Widget _buildInfoCard({
+  Widget _buildQueueCard({
     required BuildContext context,
-    required String title,
-    required String subtitle1,
-    required String subtitle2,
-    required IconData icon,
-    required Color iconColor,
+    required String label,
+    required String count,
+    required String meta,
     VoidCallback? onTap,
   }) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Material(
-      color: Theme.of(context).cardTheme.color,
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: Theme.of(context).dividerColor.withValues(alpha: 0.25),
-            ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    final scheme = Theme.of(context).colorScheme;
+    return AppCard(
+      onTap: onTap,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                title,
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 14,
+                label,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: scheme.onSurfaceVariant,
                 ),
               ),
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          subtitle1,
-                          style: TextStyle(
-                            color: colorScheme.onSurfaceVariant,
-                            fontSize: 11,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          subtitle2,
-                          style: TextStyle(
-                            color: colorScheme.onSurfaceVariant,
-                            fontSize: 11,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.all(4),
-                    child: Icon(icon, color: iconColor, size: 24),
-                  ),
-                ],
+              Icon(
+                Icons.arrow_forward_ios_rounded,
+                size: 12,
+                color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
               ),
             ],
           ),
-        ),
+          const SizedBox(height: 10),
+          Text(
+            count,
+            style: const TextStyle(
+              fontSize: 26,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.5,
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            meta,
+            style: TextStyle(
+              fontSize: 12,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        ],
       ),
     );
   }
 
   Widget _buildRecentList(BuildContext context, WidgetRef ref) {
     final sessionsAsync = ref.watch(todaySessionsProvider);
-    final colorScheme = Theme.of(context).colorScheme;
+    final scheme = Theme.of(context).colorScheme;
     return sessionsAsync.when(
       data: (items) {
         if (items.isEmpty) {
-          return Center(
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
+          return AppCard(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+            child: Center(
               child: Text(
-                'No sessions recorded today.',
-                style: TextStyle(color: colorScheme.onSurfaceVariant),
+                'No sessions logged yet today.',
+                style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13.5),
               ),
             ),
           );
         }
-        return Column(
+        return AppListGroup(
+          dividerIndent: 44,
           children: items.take(3).map((item) {
             final durationStr = formatStudyDuration(
               item.session.effectiveDurationSeconds(),
             );
             return InkWell(
-              borderRadius: BorderRadius.circular(12),
               onTap: () => context.push(
                 '/subjects/${item.subject.id}/topics/${item.topic.id}',
               ),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
-                  vertical: 8.0,
-                  horizontal: 4.0,
+                  horizontal: 16,
+                  vertical: 13,
                 ),
                 child: Row(
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.all(8),
-                      child: Icon(
-                        item.subject.displayIcon,
+                    Container(
+                      width: 10,
+                      height: 10,
+                      decoration: BoxDecoration(
                         color: item.subject.displayColor,
-                        size: 24,
+                        shape: BoxShape.circle,
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 18),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            item.section.name,
+                            item.topic.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 14,
                             ),
                           ),
+                          const SizedBox(height: 2),
                           Text(
-                            item.topic.name,
+                            '${item.subject.name} · ${item.session.activityType.displayName}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              color: colorScheme.onSurfaceVariant,
-                              fontSize: 11,
+                              color: scheme.onSurfaceVariant,
+                              fontSize: 12,
                             ),
                           ),
                         ],
-                      ),
-                    ),
-                    Text(
-                      item.session.activityType.displayName,
-                      style: TextStyle(
-                        color: colorScheme.onSurfaceVariant,
-                        fontSize: 11,
                       ),
                     ),
                     const SizedBox(width: 12),
                     Text(
                       durationStr,
                       style: const TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13.5,
+                        fontFeatures: [FontFeature.tabularFigures()],
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    const Icon(
-                      Icons.check_circle,
-                      color: AppColors.success,
-                      size: 16,
                     ),
                   ],
                 ),
@@ -724,85 +704,63 @@ class _NextUpCard extends ConsumerWidget {
     if (subject == null) return const SizedBox.shrink();
 
     final activity = _resolveActivity();
+    final scheme = Theme.of(context).colorScheme;
 
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: AppColors.primary,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.3),
-            blurRadius: 16,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
+    return AppCard(
+      padding: const EdgeInsets.all(18),
+      borderColor: scheme.primary.withValues(alpha: 0.3),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            reason,
-            style: const TextStyle(
-              color: Colors.white70,
-              fontSize: 10,
-              letterSpacing: 1.5,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 12),
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      subject.name,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    Text(
-                      topic.name,
-                      style: const TextStyle(color: Colors.white, fontSize: 14),
-                    ),
-                    const SizedBox(height: 12),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.2),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        activity.displayName,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ],
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: subject.displayColor,
+                  shape: BoxShape.circle,
                 ),
               ),
-              Icon(
-                Icons.menu_book_rounded,
-                color: Colors.white.withValues(alpha: 0.5),
-                size: 64,
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  reason.toUpperCase(),
+                  style: TextStyle(
+                    color: scheme.primary,
+                    fontSize: 11,
+                    letterSpacing: 0.8,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              AppStatusPill(
+                label: activity.displayName,
+                color: scheme.primary,
               ),
             ],
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 12),
+          Text(
+            topic.name,
+            style: const TextStyle(
+              fontSize: 19,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.2,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            '${subject.name} · ${section.name}',
+            style: TextStyle(
+              color: scheme.onSurfaceVariant,
+              fontSize: 13,
+            ),
+          ),
+          const SizedBox(height: 16),
           SizedBox(
             width: double.infinity,
-            child: ElevatedButton.icon(
+            child: FilledButton.icon(
               onPressed: () {
                 StartFocusDialog.show(
                   context,
@@ -810,25 +768,8 @@ class _NextUpCard extends ConsumerWidget {
                   initialActivityType: activity,
                 );
               },
-              icon: const Icon(
-                Icons.play_arrow_rounded,
-                color: AppColors.primary,
-              ),
-              label: const Text(
-                'Start Focus',
-                style: TextStyle(
-                  color: AppColors.primary,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                elevation: 0,
-              ),
+              icon: const Icon(Icons.play_arrow_rounded, size: 19),
+              label: const Text('Start Focus'),
             ),
           ),
         ],

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../app/theme/app_colors.dart';
+
+import 'app_ui.dart';
 
 class CustomDropdownFormField<T> extends StatelessWidget {
   final T? value;
@@ -18,33 +19,30 @@ class CustomDropdownFormField<T> extends StatelessWidget {
   });
 
   void _showPicker(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     showModalBottomSheet(
       context: context,
-      backgroundColor: Colors.transparent,
+      backgroundColor: scheme.surface,
       isScrollControlled: true,
       builder: (sheetCtx) {
-        return Container(
+        return ConstrainedBox(
           constraints: BoxConstraints(
             maxHeight: MediaQuery.of(sheetCtx).size.height * 0.6,
-          ),
-          decoration: BoxDecoration(
-            color: Theme.of(sheetCtx).colorScheme.surface,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           ),
           child: SafeArea(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
                 Container(
-                  width: 40,
+                  width: 36,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: Theme.of(sheetCtx).dividerColor,
+                    color: scheme.outlineVariant,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
                 if (items.isEmpty)
                   Padding(
                     padding: const EdgeInsets.symmetric(
@@ -53,16 +51,20 @@ class CustomDropdownFormField<T> extends StatelessWidget {
                     ),
                     child: Text(
                       emptyMessage,
-                      style: TextStyle(
-                        color: Theme.of(sheetCtx).colorScheme.onSurfaceVariant,
-                      ),
+                      style: TextStyle(color: scheme.onSurfaceVariant),
                     ),
                   )
                 else
                   Flexible(
-                    child: ListView.builder(
+                    child: ListView.separated(
                       shrinkWrap: true,
                       itemCount: items.length,
+                      separatorBuilder: (_, _) => Divider(
+                        height: 1,
+                        indent: 20,
+                        endIndent: 20,
+                        color: scheme.outlineVariant.withValues(alpha: 0.6),
+                      ),
                       itemBuilder: (context, index) {
                         final item = items[index];
                         final isSelected = item.value == value;
@@ -73,34 +75,32 @@ class CustomDropdownFormField<T> extends StatelessWidget {
                           },
                           child: Container(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 24,
-                              vertical: 16,
+                              horizontal: 20,
+                              vertical: 14,
                             ),
                             color: isSelected
-                                ? AppColors.primary.withValues(alpha: 0.08)
+                                ? scheme.primary.withValues(alpha: 0.08)
                                 : Colors.transparent,
                             child: Row(
                               children: [
                                 Expanded(
                                   child: DefaultTextStyle(
                                     style: TextStyle(
-                                      fontSize: 16,
+                                      fontSize: 15,
                                       color: isSelected
-                                          ? AppColors.primary
-                                          : Theme.of(sheetCtx)
-                                              .colorScheme
-                                              .onSurface,
+                                          ? scheme.primary
+                                          : scheme.onSurface,
                                       fontWeight: isSelected
-                                          ? FontWeight.bold
+                                          ? FontWeight.w700
                                           : FontWeight.w500,
                                     ),
                                     child: item.child,
                                   ),
                                 ),
                                 if (isSelected)
-                                  const Icon(
-                                    Icons.check_circle_rounded,
-                                    color: AppColors.primary,
+                                  Icon(
+                                    Icons.check_rounded,
+                                    color: scheme.primary,
                                     size: 20,
                                   ),
                               ],
@@ -110,7 +110,7 @@ class CustomDropdownFormField<T> extends StatelessWidget {
                       },
                     ),
                   ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
               ],
             ),
           ),
@@ -121,53 +121,49 @@ class CustomDropdownFormField<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final matching = items.where((item) => item.value == value).firstOrNull;
     final displayChild = matching?.child;
 
-    return InkWell(
-      onTap: () => _showPicker(context),
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-        decoration: BoxDecoration(
-          color: Theme.of(context)
-              .colorScheme
-              .surfaceContainerHighest
-              .withValues(alpha: 0.5),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: Theme.of(context).dividerColor.withValues(alpha: 0.5),
+    return Material(
+      color: scheme.surfaceContainerHigh.withValues(alpha: 0.55),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        side: BorderSide(color: scheme.outlineVariant),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => _showPicker(context),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+          child: Row(
+            children: [
+              Expanded(
+                child: displayChild != null
+                    ? DefaultTextStyle(
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          color: scheme.onSurface,
+                          fontWeight: FontWeight.w500,
+                        ),
+                        child: displayChild,
+                      )
+                    : Text(
+                        hint ?? '',
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          color: scheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+              ),
+              Icon(
+                Icons.expand_more_rounded,
+                size: 20,
+                color: scheme.onSurfaceVariant,
+              ),
+            ],
           ),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: displayChild != null
-                  ? DefaultTextStyle(
-                      style: TextStyle(
-                        fontSize: 16,
-                        color: Theme.of(context).colorScheme.onSurface,
-                        fontWeight: FontWeight.w500,
-                      ),
-                      child: displayChild,
-                    )
-                  : Text(
-                      hint ?? '',
-                      style: TextStyle(
-                        fontSize: 16,
-                        color: Theme.of(context)
-                            .colorScheme
-                            .onSurfaceVariant
-                            .withValues(alpha: 0.7),
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-            ),
-            Icon(
-              Icons.expand_more_rounded,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ],
         ),
       ),
     );

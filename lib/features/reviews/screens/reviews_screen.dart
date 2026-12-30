@@ -13,6 +13,7 @@ import '../../../data/models/review_schedule.dart';
 import '../../../data/repositories/review_schedule_repository.dart';
 import '../../../data/repositories/section_repository.dart';
 import '../../../data/repositories/topic_repository.dart';
+import '../../../shared/widgets/app_ui.dart';
 import '../../focus/screens/start_focus_dialog.dart';
 import '../services/review_service.dart';
 
@@ -32,66 +33,34 @@ class ReviewsScreen extends ConsumerWidget {
     final tomorrowStart = addCalendarDays(todayStart, 1);
 
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: false,
-        title: const Text(
-          'Reviews Queue',
-          style: TextStyle(fontWeight: FontWeight.w500, fontSize: 24),
-        ),
-      ),
+      appBar: AppBar(title: const Text('Reviews')),
       body: reviewsAsync.when(
         data: (reviews) {
           if (reviews.isEmpty) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.celebration_rounded,
-                    size: 64,
-                    color: Colors.amber.shade400,
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    "You're all caught up!",
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleLarge
-                        ?.copyWith(fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'No reviews are due right now.',
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
+            return const AppEmptyState(
+              icon: Icons.layers_outlined,
+              title: "You're all caught up",
+              message: 'No spaced-repetition reviews are due right now.',
             );
           }
 
           final overdue = reviews
               .where((r) => startOfLocalDay(r.nextReviewDate).isBefore(todayStart))
               .toList();
-          final today = reviews
-              .where((r) {
-                final day = startOfLocalDay(r.nextReviewDate);
-                return !day.isBefore(todayStart) && day.isBefore(tomorrowStart);
-              })
-              .toList();
+          final today = reviews.where((r) {
+            final day = startOfLocalDay(r.nextReviewDate);
+            return !day.isBefore(todayStart) && day.isBefore(tomorrowStart);
+          }).toList();
           final upcoming = reviews
               .where((r) =>
                   !startOfLocalDay(r.nextReviewDate).isBefore(tomorrowStart))
               .toList();
 
           return ListView(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
             children: [
               if (overdue.isNotEmpty) ...[
-                _buildSectionHeader('OVERDUE', AppColors.error),
+                AppSectionLabel('Overdue (${overdue.length})'),
                 ...overdue.map(
                   (r) => _ReviewCard(
                     review: r,
@@ -99,10 +68,10 @@ class ReviewsScreen extends ConsumerWidget {
                     today: todayStart,
                   ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 18),
               ],
               if (today.isNotEmpty) ...[
-                _buildSectionHeader('TODAY', AppColors.primary),
+                AppSectionLabel('Today (${today.length})'),
                 ...today.map(
                   (r) => _ReviewCard(
                     review: r,
@@ -110,13 +79,10 @@ class ReviewsScreen extends ConsumerWidget {
                     today: todayStart,
                   ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 18),
               ],
               if (upcoming.isNotEmpty) ...[
-                _buildSectionHeader(
-                  'TOMORROW & LATER',
-                  Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
+                AppSectionLabel('Upcoming (${upcoming.length})'),
                 ...upcoming.map(
                   (r) => _ReviewCard(
                     review: r,
@@ -129,41 +95,11 @@ class ReviewsScreen extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, _) => const Center(
-          child: Text('Could not load reviews. Please try again.'),
+        error: (_, _) => const AppEmptyState(
+          icon: Icons.error_outline_rounded,
+          title: 'Unable to load reviews',
+          message: 'Please try again in a moment.',
         ),
-      ),
-    );
-  }
-
-  Widget _buildSectionHeader(String title, Color color) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 8,
-                height: 8,
-                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                title,
-                style: TextStyle(
-                  letterSpacing: 1.5,
-                  color: color,
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          const Divider(height: 1),
-        ],
       ),
     );
   }
@@ -187,239 +123,186 @@ class _ReviewCard extends ConsumerWidget {
       return '$overdueDays ${overdueDays == 1 ? 'day' : 'days'} overdue';
     }
     if (days == 0) return 'Due today';
-    if (days == 1) return 'Due tomorrow';
-    return 'Due in $days days';
+    if (days == 1) return 'Tomorrow';
+    return 'In $days days';
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final topicAsync = ref.watch(topicFutureProvider(review.topicId));
-    final colorScheme = Theme.of(context).colorScheme;
+    final scheme = Theme.of(context).colorScheme;
+    final badgeColor = isOverdue ? AppColors.error : scheme.primary;
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: colorScheme.surface,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+    return AppCard(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.fromLTRB(16, 12, 8, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: isOverdue
-                      ? AppColors.error.withValues(alpha: 0.12)
-                      : AppColors.primary.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  _formatStatus(),
-                  style: TextStyle(
-                    color: isOverdue ? AppColors.error : AppColors.primary,
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                  ),
+              AppStatusPill(label: _formatStatus(), color: badgeColor),
+              const SizedBox(width: 8),
+              Text(
+                review.currentStage.displayName,
+                style: TextStyle(
+                  color: scheme.onSurfaceVariant,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'Stage: ${review.currentStage.displayName}',
-                    style: TextStyle(
-                      color: colorScheme.onSurfaceVariant,
-                      fontSize: 12,
+              const Spacer(),
+              PopupMenuButton<String>(
+                tooltip: 'Schedule options',
+                icon: Icon(
+                  Icons.more_horiz_rounded,
+                  size: 19,
+                  color: scheme.onSurfaceVariant,
+                ),
+                onSelected: (value) async {
+                  if (value == 'pause') {
+                    await _runScheduleOp(
+                      context,
+                      () => ref
+                          .read(reviewScheduleRepositoryProvider)
+                          .pauseSchedule(review.id),
+                      'Review paused.',
+                    );
+                  } else if (value == 'reschedule') {
+                    await _reschedule(context, ref);
+                  } else if (value == 'reset') {
+                    await _runScheduleOp(
+                      context,
+                      () => ref
+                          .read(reviewScheduleRepositoryProvider)
+                          .resetSchedule(review.id),
+                      'Schedule reset to 1-day review.',
+                    );
+                  }
+                },
+                itemBuilder: (_) => const [
+                  PopupMenuItem(
+                    value: 'reschedule',
+                    child: Row(
+                      children: [
+                        Icon(Icons.event_outlined, size: 18),
+                        SizedBox(width: 10),
+                        Text('Reschedule'),
+                      ],
                     ),
                   ),
-                  PopupMenuButton<String>(
-                    tooltip: 'Schedule options',
-                    padding: EdgeInsets.zero,
-                    icon: Icon(
-                      Icons.more_vert_rounded,
-                      size: 18,
-                      color: colorScheme.onSurfaceVariant,
+                  PopupMenuItem(
+                    value: 'pause',
+                    child: Row(
+                      children: [
+                        Icon(Icons.pause_rounded, size: 18),
+                        SizedBox(width: 10),
+                        Text('Pause'),
+                      ],
                     ),
-                    onSelected: (value) async {
-                      if (value == 'pause') {
-                        await _runScheduleOp(
-                          context,
-                          () => ref
-                              .read(reviewScheduleRepositoryProvider)
-                              .pauseSchedule(review.id),
-                          'Review paused.',
-                        );
-                      } else if (value == 'reschedule') {
-                        await _reschedule(context, ref);
-                      } else if (value == 'reset') {
-                        await _runScheduleOp(
-                          context,
-                          () => ref
-                              .read(reviewScheduleRepositoryProvider)
-                              .resetSchedule(review.id),
-                          'Schedule reset to 1-day review.',
-                        );
-                      }
-                    },
-                    itemBuilder: (_) => const [
-                      PopupMenuItem(
-                        value: 'reschedule',
-                        child: Row(
-                          children: [
-                            Icon(Icons.event_rounded, size: 18),
-                            SizedBox(width: 10),
-                            Text('Reschedule'),
-                          ],
-                        ),
-                      ),
-                      PopupMenuItem(
-                        value: 'pause',
-                        child: Row(
-                          children: [
-                            Icon(Icons.pause_rounded, size: 18),
-                            SizedBox(width: 10),
-                            Text('Pause'),
-                          ],
-                        ),
-                      ),
-                      PopupMenuItem(
-                        value: 'reset',
-                        child: Row(
-                          children: [
-                            Icon(Icons.restart_alt_rounded, size: 18),
-                            SizedBox(width: 10),
-                            Text('Reset Schedule'),
-                          ],
-                        ),
-                      ),
-                    ],
+                  ),
+                  PopupMenuItem(
+                    value: 'reset',
+                    child: Row(
+                      children: [
+                        Icon(Icons.restart_alt_rounded, size: 18),
+                        SizedBox(width: 10),
+                        Text('Reset Schedule'),
+                      ],
+                    ),
                   ),
                 ],
               ),
             ],
           ),
-          const SizedBox(height: 16),
-          topicAsync.when(
-            data: (t) {
-              if (t == null) return const Text('Unknown Topic');
-              final section =
-                  ref.watch(sectionFutureProvider(t.sectionId)).valueOrNull;
-              return InkWell(
-                borderRadius: BorderRadius.circular(12),
-                onTap: () {
-                  if (section != null) {
-                    context
-                        .push('/subjects/${section.subjectId}/topics/${t.id}');
-                  } else {
-                    context.push('/topics/${t.id}');
-                  }
-                },
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4.0),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              t.name,
-                              style: const TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              section?.name ?? 'Section',
-                              style: TextStyle(
-                                color: colorScheme.onSurfaceVariant,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Icon(
-                        Icons.chevron_right_rounded,
-                        size: 20,
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
-            loading: () => const Text(
-              'Loading...',
-              style: TextStyle(fontSize: 18),
-            ),
-            error: (_, _) => const Text('Could not load topic'),
-          ),
-          const SizedBox(height: 20),
-          Row(
-            children: [
-              Expanded(
-                flex: 3,
-                child: ElevatedButton.icon(
-                  onPressed: () {
-                    StartFocusDialog.show(
-                      context,
-                      topicId: review.topicId,
-                      initialActivityType: StudyActivityType.revision,
-                    );
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: topicAsync.when(
+              data: (t) {
+                if (t == null) return const Text('Unknown Topic');
+                final section =
+                    ref.watch(sectionFutureProvider(t.sectionId)).valueOrNull;
+                return InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () {
+                    if (section != null) {
+                      context.push(
+                        '/subjects/${section.subjectId}/topics/${t.id}',
+                      );
+                    } else {
+                      context.push('/topics/${t.id}');
+                    }
                   },
-                  icon: const Icon(Icons.play_arrow_rounded, size: 18),
-                  label: const Text(
-                    'Focus Review',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                t.name,
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                section?.name ?? 'Section',
+                                style: TextStyle(
+                                  color: scheme.onSurfaceVariant,
+                                  fontSize: 12.5,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          size: 19,
+                          color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
+                        ),
+                      ],
                     ),
-                    elevation: 0,
+                  ),
+                );
+              },
+              loading: () => const Text('Loading...'),
+              error: (_, _) => const Text('Could not load topic'),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: Row(
+              children: [
+                Expanded(
+                  flex: 3,
+                  child: FilledButton.icon(
+                    onPressed: () {
+                      StartFocusDialog.show(
+                        context,
+                        topicId: review.topicId,
+                        initialActivityType: StudyActivityType.revision,
+                      );
+                    },
+                    icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                    label: const Text('Start Review'),
                   ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                flex: 2,
-                child: OutlinedButton.icon(
-                  onPressed: () => _markReviewComplete(context, ref),
-                  icon: const Icon(Icons.check_rounded, size: 18),
-                  label: const Text(
-                    'Done',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.success,
-                    side: BorderSide(
-                      color: AppColors.success.withValues(alpha: 0.6),
-                    ),
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+                const SizedBox(width: 10),
+                Expanded(
+                  flex: 2,
+                  child: OutlinedButton.icon(
+                    onPressed: () => _markReviewComplete(context, ref),
+                    icon: const Icon(Icons.check_rounded, size: 17),
+                    label: const Text('Done'),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),
@@ -499,14 +382,10 @@ class _ReviewCard extends ConsumerWidget {
 
       if (context.mounted) {
         final msg = isFinal
-            ? 'Final 90-day review completed!'
-            : 'Review complete! Next stage: ${nextStage.displayName}.';
+            ? 'Final 90-day review completed.'
+            : 'Review complete. Next: ${nextStage.displayName}.';
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(msg),
-            backgroundColor: AppColors.success,
-            behavior: SnackBarBehavior.floating,
-          ),
+          SnackBar(content: Text(msg)),
         );
       }
     } catch (e) {

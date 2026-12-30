@@ -7,6 +7,7 @@ import '../../../core/utils/error_utils.dart';
 import '../../../data/repositories/section_repository.dart';
 import '../../../data/repositories/subject_repository.dart';
 import '../../../data/repositories/topic_repository.dart';
+import '../../../shared/widgets/app_ui.dart';
 import '../../settings/providers/settings_provider.dart';
 
 class _StarterTemplate {
@@ -31,8 +32,8 @@ const _templates = [
   _StarterTemplate(
     id: 'stem',
     title: 'STEM Foundations',
-    subtitle: 'Physics, Mathematics & Chemistry starter map',
-    icon: Icons.science_rounded,
+    subtitle: 'Physics and Mathematics starter sections',
+    icon: Icons.science_outlined,
     color: AppColors.subjectPhysics,
     subjects: [
       (
@@ -57,7 +58,7 @@ const _templates = [
   _StarterTemplate(
     id: 'cs',
     title: 'Computer Science',
-    subtitle: 'Data Structures, Algorithms & Systems',
+    subtitle: 'Algorithms and Operating Systems',
     icon: Icons.computer_rounded,
     color: AppColors.info,
     subjects: [
@@ -83,8 +84,8 @@ const _templates = [
   _StarterTemplate(
     id: 'blank',
     title: 'Start Blank',
-    subtitle: 'Create your own study map from scratch',
-    icon: Icons.add_box_outlined,
+    subtitle: 'Build your own hierarchy from scratch',
+    icon: Icons.add_rounded,
     color: AppColors.primary,
     subjects: [],
   ),
@@ -165,7 +166,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final scheme = Theme.of(context).colorScheme;
     const goalOptions = [30, 60, 120, 180, 240];
 
     return Scaffold(
@@ -181,107 +182,111 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const SizedBox(height: 16),
-                      Image.asset('assets/images/logo.png', width: 56, height: 56),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: Image.asset(
+                          'assets/images/logo.png',
+                          width: 48,
+                          height: 48,
+                        ),
+                      ),
                       const SizedBox(height: 20),
-                      const Text(
-                        'Welcome to StudyMap',
-                        style: TextStyle(
-                          fontSize: 28,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
                       Text(
-                        'Your personal learning operating system — connected subjects, focused timers, flashcards, and spaced reviews.',
+                        'Set up StudyMap',
+                        style: Theme.of(context)
+                            .textTheme
+                            .headlineMedium
+                            ?.copyWith(fontSize: 26),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Pick a daily study target and an optional starting structure.',
                         style: TextStyle(
-                          fontSize: 15,
-                          color: colorScheme.onSurfaceVariant,
-                          height: 1.5,
+                          fontSize: 14.5,
+                          color: scheme.onSurfaceVariant,
+                          height: 1.45,
                         ),
                       ),
-                      const SizedBox(height: 32),
-                      const Text(
-                        '1. Daily Study Goal',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 28),
+                      const AppSectionLabel('Daily Goal'),
                       Wrap(
-                        spacing: 10,
-                        runSpacing: 10,
+                        spacing: 8,
+                        runSpacing: 8,
                         children: goalOptions.map((mins) {
                           final selected = _dailyGoalMinutes == mins;
-                          final label = mins >= 60 ? '${mins ~/ 60}h' : '${mins}m';
+                          final label =
+                              mins >= 60 ? '${mins ~/ 60}h' : '${mins}m';
                           return ChoiceChip(
-                            label: Text(
-                              label,
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                color: selected
-                                    ? Colors.white
-                                    : colorScheme.onSurface,
-                              ),
-                            ),
+                            label: Text(label),
                             selected: selected,
-                            selectedColor: AppColors.primary,
                             showCheckmark: false,
                             onSelected: (_) =>
                                 setState(() => _dailyGoalMinutes = mins),
                           );
                         }).toList(),
                       ),
-                      const SizedBox(height: 32),
-                      const Text(
-                        '2. Choose a Starting Map',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 28),
+                      const AppSectionLabel('Starting Map'),
                       ..._templates.map((t) {
                         final selected = _selectedTemplateId == t.id;
-                        return Container(
-                          margin: const EdgeInsets.only(bottom: 12),
-                          decoration: BoxDecoration(
-                            color: selected
-                                ? AppColors.primary.withValues(alpha: 0.08)
-                                : Theme.of(context).cardTheme.color,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(
-                              color: selected
-                                  ? AppColors.primary
-                                  : Theme.of(context)
-                                      .dividerColor
-                                      .withValues(alpha: 0.3),
-                              width: selected ? 2 : 1,
-                            ),
-                          ),
-                          child: ListTile(
-                            onTap: () =>
-                                setState(() => _selectedTemplateId = t.id),
-                            leading: Container(
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: t.color.withValues(alpha: 0.14),
-                                borderRadius: BorderRadius.circular(12),
+                        return AppCard(
+                          margin: const EdgeInsets.only(bottom: 10),
+                          padding: const EdgeInsets.all(14),
+                          color: selected
+                              ? scheme.primary.withValues(alpha: 0.06)
+                              : scheme.surface,
+                          borderColor: selected
+                              ? scheme.primary
+                              : scheme.outlineVariant,
+                          onTap: () =>
+                              setState(() => _selectedTemplateId = t.id),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 40,
+                                height: 40,
+                                decoration: BoxDecoration(
+                                  color: scheme.surfaceContainerHigh,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Icon(
+                                  t.icon,
+                                  size: 20,
+                                  color: selected
+                                      ? scheme.primary
+                                      : scheme.onSurfaceVariant,
+                                ),
                               ),
-                              child: Icon(t.icon, color: t.color),
-                            ),
-                            title: Text(
-                              t.title,
-                              style:
-                                  const TextStyle(fontWeight: FontWeight.bold),
-                            ),
-                            subtitle: Text(t.subtitle),
-                            trailing: selected
-                                ? const Icon(
-                                    Icons.check_circle_rounded,
-                                    color: AppColors.primary,
-                                  )
-                                : null,
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      t.title,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 15,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      t.subtitle,
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        color: scheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              if (selected)
+                                Icon(
+                                  Icons.check_circle_rounded,
+                                  color: scheme.primary,
+                                  size: 20,
+                                ),
+                            ],
                           ),
                         );
                       }),
@@ -292,32 +297,21 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               const SizedBox(height: 16),
               SizedBox(
                 width: double.infinity,
-                child: ElevatedButton(
+                child: FilledButton(
                   onPressed: _isFinishing ? null : _finish,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
+                  style: FilledButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 15),
                   ),
                   child: _isFinishing
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
+                      ? SizedBox(
+                          width: 18,
+                          height: 18,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Colors.white,
+                            color: scheme.onPrimary,
                           ),
                         )
-                      : const Text(
-                          'Get Started',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
+                      : const Text('Get Started'),
                 ),
               ),
             ],
@@ -327,4 +321,3 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     );
   }
 }
-

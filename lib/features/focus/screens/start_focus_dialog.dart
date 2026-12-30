@@ -232,18 +232,18 @@ class _StartFocusDialogState extends ConsumerState<StartFocusDialog> {
               children: [
                 Center(
                   child: Container(
-                    width: 40,
+                    width: 36,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: Theme.of(context).dividerColor,
+                      color: colorScheme.outlineVariant,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
                 ),
-                const SizedBox(height: 24),
-                const Text(
+                const SizedBox(height: 18),
+                Text(
                   'Start Focus Session',
-                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                  style: Theme.of(context).textTheme.headlineSmall,
                 ),
                 const SizedBox(height: 20),
                 if (needsTopicSelection) ...[
@@ -470,32 +470,15 @@ class _StartFocusDialogState extends ConsumerState<StartFocusDialog> {
   Widget _buildDurationChip(int? duration, String label) {
     final isSelected = _selectedDuration == duration;
     return ChoiceChip(
-      label: Text(
-        label,
-        style: TextStyle(
-          color: isSelected
-              ? Colors.white
-              : Theme.of(context).colorScheme.onSurface,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
+      label: Text(label),
       selected: isSelected,
-      selectedColor: AppColors.primary,
       showCheckmark: false,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(
-          color: isSelected
-              ? AppColors.primary
-              : Theme.of(context).dividerColor.withValues(alpha: 0.5),
-        ),
-      ),
       onSelected: (_) => setState(() => _selectedDuration = duration),
     );
   }
 
   Widget _buildCustomDurationChip() {
+    final scheme = Theme.of(context).colorScheme;
     final isCustomSelected = _selectedDuration != null &&
         _selectedDuration != 15 * 60 &&
         _selectedDuration != 25 * 60 &&
@@ -504,27 +487,12 @@ class _StartFocusDialogState extends ConsumerState<StartFocusDialog> {
 
     final label = isCustomSelected ? '${_selectedDuration! ~/ 60}m' : 'Custom';
 
-    return ActionChip(
-      label: Text(
-        label,
-        style: TextStyle(
-          color: isCustomSelected
-              ? Colors.white
-              : Theme.of(context).colorScheme.onSurface,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
-      backgroundColor: isCustomSelected ? AppColors.primary : null,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(
-          color: isCustomSelected
-              ? AppColors.primary
-              : Theme.of(context).dividerColor.withValues(alpha: 0.5),
-        ),
-      ),
-      onPressed: () async {
+    return ChoiceChip(
+      label: Text(label),
+      selected: isCustomSelected,
+      showCheckmark: false,
+      selectedColor: scheme.primary.withValues(alpha: 0.14),
+      onSelected: (_) async {
         final val = await showDialog<int>(
           context: context,
           builder: (_) => const _CustomDurationDialog(),

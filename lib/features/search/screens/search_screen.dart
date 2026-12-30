@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../app/theme/app_colors.dart';
 import '../../../data/models/search_result.dart';
+import '../../../shared/widgets/app_ui.dart';
 import '../providers/search_providers.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
@@ -36,18 +36,22 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   Widget build(BuildContext context) {
     final query = ref.watch(searchQueryProvider);
     final resultsAsync = ref.watch(searchResultsProvider);
+    final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
       appBar: AppBar(
+        titleSpacing: 0,
         title: TextField(
           controller: _searchController,
           focusNode: _focusNode,
           decoration: InputDecoration(
-            hintText: 'Search subjects, topics, notes, flashcards...',
+            hintText: 'Search subjects, topics, notes, cards...',
+            filled: false,
             border: InputBorder.none,
-            hintStyle: TextStyle(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
+            enabledBorder: InputBorder.none,
+            focusedBorder: InputBorder.none,
+            contentPadding: const EdgeInsets.symmetric(vertical: 12),
+            hintStyle: TextStyle(color: scheme.onSurfaceVariant),
           ),
           style: const TextStyle(fontSize: 16),
           onChanged: (val) {
@@ -57,7 +61,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         actions: [
           if (query.isNotEmpty)
             IconButton(
-              icon: const Icon(Icons.clear),
+              icon: const Icon(Icons.close_rounded),
               tooltip: 'Clear search',
               onPressed: () {
                 _searchController.clear();
@@ -65,98 +69,62 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               },
             ),
         ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(height: 1, color: scheme.outlineVariant),
+        ),
       ),
       body: query.trim().isEmpty
-          ? _buildEmptyState()
+          ? const AppEmptyState(
+              icon: Icons.search_rounded,
+              title: 'Search your study map',
+              message: 'Jump to any subject, section, topic, note, or flashcard.',
+            )
           : resultsAsync.when(
               data: (results) {
                 if (results.isEmpty) {
-                  return _buildNoResultsState(query.trim());
+                  return AppEmptyState(
+                    icon: Icons.search_off_rounded,
+                    title: 'No matches found',
+                    message: 'Nothing matched "${query.trim()}".',
+                  );
                 }
-                return _buildResultsList(results);
+                return _buildResultsList(context, results);
               },
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (_, _) => const Center(
-                child: Text('Search failed. Please try again.'),
+              error: (_, _) => const AppEmptyState(
+                icon: Icons.error_outline_rounded,
+                title: 'Search failed',
+                message: 'Please try again in a moment.',
               ),
             ),
     );
   }
 
-  Widget _buildEmptyState() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.08),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              Icons.search_rounded,
-              size: 48,
-              color: AppColors.primary.withValues(alpha: 0.8),
-            ),
-          ),
-          const SizedBox(height: 24),
-          Text(
-            'What are you looking for?',
-            style: TextStyle(
-              fontSize: 18,
-              color: Theme.of(context).colorScheme.onSurface,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Find subjects, topics, notes, and flashcards.',
-            style: TextStyle(
-              fontSize: 14,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildNoResultsState(String query) {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.sentiment_dissatisfied,
-            size: 64,
-            color: Theme.of(context).disabledColor,
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'No results found for "$query"',
-            style: TextStyle(
-              fontSize: 16,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildResultsList(List<SearchResult> results) {
+  Widget _buildResultsList(BuildContext context, List<SearchResult> results) {
+    final scheme = Theme.of(context).colorScheme;
     return ListView.separated(
       itemCount: results.length,
-      separatorBuilder: (_, _) => const Divider(height: 1),
+      separatorBuilder: (_, _) => Divider(
+        height: 1,
+        indent: 56,
+        color: scheme.outlineVariant,
+      ),
       itemBuilder: (context, index) {
         final result = results[index];
         return ListTile(
-          leading: _buildIcon(result.type),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 20,
+            vertical: 6,
+          ),
+          leading: Icon(
+            _iconForType(result.type),
+            color: scheme.onSurfaceVariant,
+            size: 21,
+          ),
           title: Text(
             result.title,
-            style: const TextStyle(fontWeight: FontWeight.w600),
+            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
           ),
           subtitle: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -166,14 +134,16 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   result.subtitle!,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 2),
               ],
               Text(
                 result.hierarchyPath,
                 style: TextStyle(
-                  fontSize: 12,
-                  color: AppColors.primary.withValues(alpha: 0.85),
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: scheme.primary,
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -203,27 +173,16 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     );
   }
 
-  Widget _buildIcon(SearchResultType type) {
+  IconData _iconForType(SearchResultType type) {
     switch (type) {
       case SearchResultType.subject:
-        return _iconContainer(Icons.book, AppColors.info);
+        return Icons.book_outlined;
       case SearchResultType.section:
-        return _iconContainer(Icons.folder, AppColors.warning);
+        return Icons.folder_outlined;
       case SearchResultType.topic:
-        return _iconContainer(Icons.article, AppColors.success);
+        return Icons.article_outlined;
       case SearchResultType.flashcard:
-        return _iconContainer(Icons.style, Colors.purple.shade400);
+        return Icons.style_outlined;
     }
-  }
-
-  Widget _iconContainer(IconData icon, Color color) {
-    return Container(
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        shape: BoxShape.circle,
-      ),
-      child: Icon(icon, color: color, size: 20),
-    );
   }
 }

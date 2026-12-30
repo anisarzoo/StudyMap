@@ -7,6 +7,7 @@ import '../../../core/enums/study_activity_type.dart';
 import '../../../core/enums/topic_status.dart';
 import '../../../core/utils/duration_utils.dart';
 import '../../../data/repositories/topic_repository.dart';
+import '../../../shared/widgets/app_ui.dart';
 import '../../focus/screens/start_focus_dialog.dart';
 import '../providers/topic_stats_provider.dart';
 import 'create_topic_dialog.dart';
@@ -22,26 +23,15 @@ class TopicOverviewTab extends ConsumerWidget {
     final statsAsync = ref.watch(topicStatsProvider(topicId));
     final topicAsync = ref.watch(topicFutureProvider(topicId));
     final subtopicsAsync = ref.watch(subtopicsProvider(topicId));
-    final colorScheme = Theme.of(context).colorScheme;
+    final scheme = Theme.of(context).colorScheme;
 
     return statsAsync.when(
       data: (stats) {
-        final String statusLabel;
-        final Color statusColor;
-        switch (stats.status) {
-          case TopicStatus.completed:
-            statusLabel = 'Completed';
-            statusColor = AppColors.success;
-            break;
-          case TopicStatus.inProgress:
-            statusLabel = 'In Progress';
-            statusColor = AppColors.warning;
-            break;
-          case TopicStatus.notStarted:
-            statusLabel = 'Not Started';
-            statusColor = AppColors.info;
-            break;
-        }
+        final (statusLabel, statusColor) = switch (stats.status) {
+          TopicStatus.completed => ('Completed', AppColors.success),
+          TopicStatus.inProgress => ('In Progress', AppColors.warning),
+          TopicStatus.notStarted => ('Not Started', scheme.onSurfaceVariant),
+        };
 
         final activitiesToShow = StudyActivityType.values
             .where((t) =>
@@ -50,101 +40,63 @@ class TopicOverviewTab extends ConsumerWidget {
             .toList();
 
         return SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 100),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: TopicInfoBox(
-                      title: 'Status',
-                      value: statusLabel,
-                      icon: Icons.flag_rounded,
-                      color: statusColor,
+              AppCard(
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Summary',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                        AppStatusPill(label: statusLabel, color: statusColor),
+                      ],
                     ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: TopicInfoBox(
-                      title: 'Study Time',
-                      value: formatStudyDuration(stats.totalStudyTimeSeconds),
-                      icon: Icons.timer_rounded,
-                      color: AppColors.warning,
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        AppMetricCell(
+                          label: 'Study Time',
+                          value: formatStudyDuration(stats.totalStudyTimeSeconds),
+                        ),
+                        AppMetricCell(
+                          label: 'Next Review',
+                          value: formatReviewRelativeDate(
+                            stats.reviewSchedule?.nextReviewDate,
+                          ),
+                        ),
+                        AppMetricCell(
+                          label: 'Flashcards',
+                          value: '${stats.flashcardCount}',
+                        ),
+                      ],
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: TopicInfoBox(
-                      title: 'Next Review',
-                      value: formatReviewRelativeDate(
-                        stats.reviewSchedule?.nextReviewDate,
-                      ),
-                      icon: Icons.calendar_month_rounded,
-                      color: Colors.purple.shade400,
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: TopicInfoBox(
-                      title: 'Flashcards',
-                      value: pluralize(stats.flashcardCount, 'Card'),
-                      icon: Icons.style_rounded,
-                      color: AppColors.success,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 32),
-              const Text(
-                'Activities',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 16),
-              ...activitiesToShow.map((type) {
-                final duration = stats.activityDurations[type] ?? 0;
-                final fraction = stats.totalStudyTimeSeconds > 0
-                    ? duration / stats.totalStudyTimeSeconds
-                    : 0.0;
-                return TopicActivityBar(
-                  label: type.displayName,
-                  time: formatStudyDuration(duration),
-                  fraction: fraction,
-                  color: colorForActivity(type.name),
-                );
-              }),
-              const SizedBox(height: 24),
+              const SizedBox(height: 14),
               Row(
                 children: [
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: () =>
                           context.push('/flashcards/review?topicId=$topicId'),
-                      icon: const Icon(
-                        Icons.style,
-                        color: AppColors.primary,
-                        size: 20,
-                      ),
-                      label: const Text(
-                        'Review Cards',
-                        style: TextStyle(color: AppColors.primary),
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        side: BorderSide(
-                          color: colorScheme.outline.withValues(alpha: 0.4),
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                      ),
+                      icon: const Icon(Icons.style_outlined, size: 18),
+                      label: const Text('Review Cards'),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: () => showFlashcardEditorDialog(
@@ -152,29 +104,13 @@ class TopicOverviewTab extends ConsumerWidget {
                         ref,
                         topicId: topicId,
                       ),
-                      icon: const Icon(
-                        Icons.add,
-                        color: AppColors.primary,
-                        size: 20,
-                      ),
-                      label: const Text(
-                        'Add Card',
-                        style: TextStyle(color: AppColors.primary),
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        side: BorderSide(
-                          color: colorScheme.outline.withValues(alpha: 0.4),
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                      ),
+                      icon: const Icon(Icons.add_rounded, size: 18),
+                      label: const Text('Add Card'),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton.icon(
@@ -185,25 +121,33 @@ class TopicOverviewTab extends ConsumerWidget {
                   ),
                   icon: const Icon(Icons.replay_rounded, size: 18),
                   label: const Text('Start Revision Session'),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                  ),
                 ),
               ),
               const SizedBox(height: 28),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'Subtopics',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                  ),
-                  if (topicAsync.valueOrNull != null)
-                    TextButton.icon(
-                      onPressed: () {
+              const AppSectionLabel('Activities'),
+              AppCard(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                child: Column(
+                  children: activitiesToShow.map((type) {
+                    final duration = stats.activityDurations[type] ?? 0;
+                    final fraction = stats.totalStudyTimeSeconds > 0
+                        ? duration / stats.totalStudyTimeSeconds
+                        : 0.0;
+                    return TopicActivityBar(
+                      label: type.displayName,
+                      time: formatStudyDuration(duration),
+                      fraction: fraction,
+                      color: colorForActivity(type.name),
+                    );
+                  }).toList(),
+                ),
+              ),
+              const SizedBox(height: 28),
+              AppSectionLabel(
+                'Subtopics',
+                actionLabel: topicAsync.valueOrNull != null ? '+ Add' : null,
+                onAction: topicAsync.valueOrNull != null
+                    ? () {
                         showDialog(
                           context: context,
                           builder: (_) => CreateTopicDialog(
@@ -211,49 +155,25 @@ class TopicOverviewTab extends ConsumerWidget {
                             parentTopicId: topicId,
                           ),
                         );
-                      },
-                      icon: const Icon(
-                        Icons.add_rounded,
-                        size: 18,
-                        color: AppColors.primary,
-                      ),
-                      label: const Text(
-                        'Add Subtopic',
-                        style: TextStyle(
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                ],
+                      }
+                    : null,
               ),
-              const SizedBox(height: 8),
               subtopicsAsync.when(
                 data: (subtopics) {
                   if (subtopics.isEmpty) {
-                    return Container(
-                      width: double.infinity,
+                    return AppCard(
                       padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: colorScheme.surfaceContainerHighest
-                            .withValues(alpha: 0.35),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: Theme.of(context)
-                              .dividerColor
-                              .withValues(alpha: 0.2),
-                        ),
-                      ),
                       child: Text(
                         'Break this topic into smaller subtopics to track finer progress.',
                         style: TextStyle(
                           fontSize: 13,
-                          color: colorScheme.onSurfaceVariant,
+                          color: scheme.onSurfaceVariant,
                         ),
                       ),
                     );
                   }
-                  return Column(
+                  return AppListGroup(
+                    dividerIndent: 46,
                     children: subtopics.map((sub) {
                       final (dotColor, icon) = switch (sub.status) {
                         TopicStatus.completed => (
@@ -265,35 +185,38 @@ class TopicOverviewTab extends ConsumerWidget {
                             Icons.timelapse_rounded,
                           ),
                         TopicStatus.notStarted => (
-                            colorScheme.onSurfaceVariant,
+                            scheme.onSurfaceVariant.withValues(alpha: 0.65),
                             Icons.radio_button_unchecked_rounded,
                           ),
                       };
-                      return Container(
-                        margin: const EdgeInsets.only(bottom: 8),
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).cardTheme.color,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: Theme.of(context)
-                                .dividerColor
-                                .withValues(alpha: 0.25),
+                      return InkWell(
+                        onTap: () => context.push('/topics/${sub.id}'),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 13,
                           ),
-                        ),
-                        child: ListTile(
-                          leading: Icon(icon, color: dotColor, size: 22),
-                          title: Text(
-                            sub.name,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w600,
-                              fontSize: 14,
-                            ),
+                          child: Row(
+                            children: [
+                              Icon(icon, color: dotColor, size: 18),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Text(
+                                  sub.name,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                              ),
+                              Icon(
+                                Icons.chevron_right_rounded,
+                                size: 18,
+                                color: scheme.onSurfaceVariant
+                                    .withValues(alpha: 0.7),
+                              ),
+                            ],
                           ),
-                          trailing: Icon(
-                            Icons.chevron_right_rounded,
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                          onTap: () => context.push('/topics/${sub.id}'),
                         ),
                       );
                     }).toList(),
@@ -305,7 +228,7 @@ class TopicOverviewTab extends ConsumerWidget {
                 ),
                 error: (_, _) => Text(
                   'Could not load subtopics.',
-                  style: TextStyle(color: colorScheme.onSurfaceVariant),
+                  style: TextStyle(color: scheme.onSurfaceVariant),
                 ),
               ),
             ],
@@ -313,10 +236,11 @@ class TopicOverviewTab extends ConsumerWidget {
         );
       },
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (_, _) => const Center(
-        child: Text('Could not load topic overview. Please try again.'),
+      error: (_, _) => const AppEmptyState(
+        icon: Icons.error_outline_rounded,
+        title: 'Unable to load overview',
+        message: 'Please try again in a moment.',
       ),
     );
   }
 }
-

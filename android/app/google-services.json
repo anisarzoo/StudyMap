@@ -12,7 +12,20 @@
           "package_name": "com.studymap.studymap"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "289703655225-m93m8t2r86hrlnvmss0sqv226a56u95s.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.studymap.studymap",
+            "certificate_hash": "b6183c4d64eec8e80b334b49b040ad34aeaf52f5"
+          }
+        },
+        {
+          "client_id": "289703655225-njsa2kfh103gcl8tqmt0sdpaimqhudgg.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyCBBLk_Y_t7mlaq3S2IwgtSrn_oxiCFNbk"
@@ -20,7 +33,41 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "289703655225-njsa2kfh103gcl8tqmt0sdpaimqhudgg.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:289703655225:android:03c48a2d5614e012599ae8",
+        "android_client_info": {
+          "package_name": "in.zillica.studymap"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "289703655225-njsa2kfh103gcl8tqmt0sdpaimqhudgg.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCBBLk_Y_t7mlaq3S2IwgtSrn_oxiCFNbk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "289703655225-njsa2kfh103gcl8tqmt0sdpaimqhudgg.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

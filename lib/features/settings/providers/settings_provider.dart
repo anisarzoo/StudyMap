@@ -74,6 +74,11 @@ class SettingsNotifier extends Notifier<SettingsState> {
     await _service.saveSettings(state);
   }
 
+  Future<void> updateDisplayName(String name) async {
+    state = state.copyWith(displayName: name.trim());
+    await _service.saveSettings(state);
+  }
+
   Future<void> updateStudentStatus(String status) async {
     state = state.copyWith(studentStatus: status);
     await _service.saveSettings(state);

@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$SettingsState {
 
- ThemeMode get themeMode; bool get dailyRemindersEnabled; String get dailyReminderTime; int get dailyGoalMinutes; String get studentStatus; bool get hasCompletedOnboarding; bool get autoBackupEnabled; String? get lastTopicId; String? get lastActivityName; int? get lastDurationSeconds; bool get pomodoroMode; int get pomodoroWorkMinutes; int get pomodoroBreakMinutes; int get pomodoroLongBreakMinutes;
+ ThemeMode get themeMode; bool get dailyRemindersEnabled; String get dailyReminderTime; int get dailyGoalMinutes; String get displayName; String get studentStatus; bool get hasCompletedOnboarding; bool get autoBackupEnabled; String? get lastTopicId; String? get lastActivityName; int? get lastDurationSeconds; bool get pomodoroMode; int get pomodoroWorkMinutes; int get pomodoroBreakMinutes; int get pomodoroLongBreakMinutes;
 /// Create a copy of SettingsState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -29,16 +29,16 @@ $SettingsStateCopyWith<SettingsState> get copyWith => _$SettingsStateCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SettingsState&&(identical(other.themeMode, themeMode) || other.themeMode == themeMode)&&(identical(other.dailyRemindersEnabled, dailyRemindersEnabled) || other.dailyRemindersEnabled == dailyRemindersEnabled)&&(identical(other.dailyReminderTime, dailyReminderTime) || other.dailyReminderTime == dailyReminderTime)&&(identical(other.dailyGoalMinutes, dailyGoalMinutes) || other.dailyGoalMinutes == dailyGoalMinutes)&&(identical(other.studentStatus, studentStatus) || other.studentStatus == studentStatus)&&(identical(other.hasCompletedOnboarding, hasCompletedOnboarding) || other.hasCompletedOnboarding == hasCompletedOnboarding)&&(identical(other.autoBackupEnabled, autoBackupEnabled) || other.autoBackupEnabled == autoBackupEnabled)&&(identical(other.lastTopicId, lastTopicId) || other.lastTopicId == lastTopicId)&&(identical(other.lastActivityName, lastActivityName) || other.lastActivityName == lastActivityName)&&(identical(other.lastDurationSeconds, lastDurationSeconds) || other.lastDurationSeconds == lastDurationSeconds)&&(identical(other.pomodoroMode, pomodoroMode) || other.pomodoroMode == pomodoroMode)&&(identical(other.pomodoroWorkMinutes, pomodoroWorkMinutes) || other.pomodoroWorkMinutes == pomodoroWorkMinutes)&&(identical(other.pomodoroBreakMinutes, pomodoroBreakMinutes) || other.pomodoroBreakMinutes == pomodoroBreakMinutes)&&(identical(other.pomodoroLongBreakMinutes, pomodoroLongBreakMinutes) || other.pomodoroLongBreakMinutes == pomodoroLongBreakMinutes));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SettingsState&&(identical(other.themeMode, themeMode) || other.themeMode == themeMode)&&(identical(other.dailyRemindersEnabled, dailyRemindersEnabled) || other.dailyRemindersEnabled == dailyRemindersEnabled)&&(identical(other.dailyReminderTime, dailyReminderTime) || other.dailyReminderTime == dailyReminderTime)&&(identical(other.dailyGoalMinutes, dailyGoalMinutes) || other.dailyGoalMinutes == dailyGoalMinutes)&&(identical(other.displayName, displayName) || other.displayName == displayName)&&(identical(other.studentStatus, studentStatus) || other.studentStatus == studentStatus)&&(identical(other.hasCompletedOnboarding, hasCompletedOnboarding) || other.hasCompletedOnboarding == hasCompletedOnboarding)&&(identical(other.autoBackupEnabled, autoBackupEnabled) || other.autoBackupEnabled == autoBackupEnabled)&&(identical(other.lastTopicId, lastTopicId) || other.lastTopicId == lastTopicId)&&(identical(other.lastActivityName, lastActivityName) || other.lastActivityName == lastActivityName)&&(identical(other.lastDurationSeconds, lastDurationSeconds) || other.lastDurationSeconds == lastDurationSeconds)&&(identical(other.pomodoroMode, pomodoroMode) || other.pomodoroMode == pomodoroMode)&&(identical(other.pomodoroWorkMinutes, pomodoroWorkMinutes) || other.pomodoroWorkMinutes == pomodoroWorkMinutes)&&(identical(other.pomodoroBreakMinutes, pomodoroBreakMinutes) || other.pomodoroBreakMinutes == pomodoroBreakMinutes)&&(identical(other.pomodoroLongBreakMinutes, pomodoroLongBreakMinutes) || other.pomodoroLongBreakMinutes == pomodoroLongBreakMinutes));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,themeMode,dailyRemindersEnabled,dailyReminderTime,dailyGoalMinutes,studentStatus,hasCompletedOnboarding,autoBackupEnabled,lastTopicId,lastActivityName,lastDurationSeconds,pomodoroMode,pomodoroWorkMinutes,pomodoroBreakMinutes,pomodoroLongBreakMinutes);
+int get hashCode => Object.hash(runtimeType,themeMode,dailyRemindersEnabled,dailyReminderTime,dailyGoalMinutes,displayName,studentStatus,hasCompletedOnboarding,autoBackupEnabled,lastTopicId,lastActivityName,lastDurationSeconds,pomodoroMode,pomodoroWorkMinutes,pomodoroBreakMinutes,pomodoroLongBreakMinutes);
 
 @override
 String toString() {
-  return 'SettingsState(themeMode: $themeMode, dailyRemindersEnabled: $dailyRemindersEnabled, dailyReminderTime: $dailyReminderTime, dailyGoalMinutes: $dailyGoalMinutes, studentStatus: $studentStatus, hasCompletedOnboarding: $hasCompletedOnboarding, autoBackupEnabled: $autoBackupEnabled, lastTopicId: $lastTopicId, lastActivityName: $lastActivityName, lastDurationSeconds: $lastDurationSeconds, pomodoroMode: $pomodoroMode, pomodoroWorkMinutes: $pomodoroWorkMinutes, pomodoroBreakMinutes: $pomodoroBreakMinutes, pomodoroLongBreakMinutes: $pomodoroLongBreakMinutes)';
+  return 'SettingsState(themeMode: $themeMode, dailyRemindersEnabled: $dailyRemindersEnabled, dailyReminderTime: $dailyReminderTime, dailyGoalMinutes: $dailyGoalMinutes, displayName: $displayName, studentStatus: $studentStatus, hasCompletedOnboarding: $hasCompletedOnboarding, autoBackupEnabled: $autoBackupEnabled, lastTopicId: $lastTopicId, lastActivityName: $lastActivityName, lastDurationSeconds: $lastDurationSeconds, pomodoroMode: $pomodoroMode, pomodoroWorkMinutes: $pomodoroWorkMinutes, pomodoroBreakMinutes: $pomodoroBreakMinutes, pomodoroLongBreakMinutes: $pomodoroLongBreakMinutes)';
 }
 
 
@@ -49,7 +49,7 @@ abstract mixin class $SettingsStateCopyWith<$Res>  {
   factory $SettingsStateCopyWith(SettingsState value, $Res Function(SettingsState) _then) = _$SettingsStateCopyWithImpl;
 @useResult
 $Res call({
- ThemeMode themeMode, bool dailyRemindersEnabled, String dailyReminderTime, int dailyGoalMinutes, String studentStatus, bool hasCompletedOnboarding, bool autoBackupEnabled, String? lastTopicId, String? lastActivityName, int? lastDurationSeconds, bool pomodoroMode, int pomodoroWorkMinutes, int pomodoroBreakMinutes, int pomodoroLongBreakMinutes
+ ThemeMode themeMode, bool dailyRemindersEnabled, String dailyReminderTime, int dailyGoalMinutes, String displayName, String studentStatus, bool hasCompletedOnboarding, bool autoBackupEnabled, String? lastTopicId, String? lastActivityName, int? lastDurationSeconds, bool pomodoroMode, int pomodoroWorkMinutes, int pomodoroBreakMinutes, int pomodoroLongBreakMinutes
 });
 
 
@@ -66,13 +66,14 @@ class _$SettingsStateCopyWithImpl<$Res>
 
 /// Create a copy of SettingsState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? themeMode = null,Object? dailyRemindersEnabled = null,Object? dailyReminderTime = null,Object? dailyGoalMinutes = null,Object? studentStatus = null,Object? hasCompletedOnboarding = null,Object? autoBackupEnabled = null,Object? lastTopicId = freezed,Object? lastActivityName = freezed,Object? lastDurationSeconds = freezed,Object? pomodoroMode = null,Object? pomodoroWorkMinutes = null,Object? pomodoroBreakMinutes = null,Object? pomodoroLongBreakMinutes = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? themeMode = null,Object? dailyRemindersEnabled = null,Object? dailyReminderTime = null,Object? dailyGoalMinutes = null,Object? displayName = null,Object? studentStatus = null,Object? hasCompletedOnboarding = null,Object? autoBackupEnabled = null,Object? lastTopicId = freezed,Object? lastActivityName = freezed,Object? lastDurationSeconds = freezed,Object? pomodoroMode = null,Object? pomodoroWorkMinutes = null,Object? pomodoroBreakMinutes = null,Object? pomodoroLongBreakMinutes = null,}) {
   return _then(SettingsState(
 themeMode: null == themeMode ? _self.themeMode : themeMode // ignore: cast_nullable_to_non_nullable
 as ThemeMode,dailyRemindersEnabled: null == dailyRemindersEnabled ? _self.dailyRemindersEnabled : dailyRemindersEnabled // ignore: cast_nullable_to_non_nullable
 as bool,dailyReminderTime: null == dailyReminderTime ? _self.dailyReminderTime : dailyReminderTime // ignore: cast_nullable_to_non_nullable
 as String,dailyGoalMinutes: null == dailyGoalMinutes ? _self.dailyGoalMinutes : dailyGoalMinutes // ignore: cast_nullable_to_non_nullable
-as int,studentStatus: null == studentStatus ? _self.studentStatus : studentStatus // ignore: cast_nullable_to_non_nullable
+as int,displayName: null == displayName ? _self.displayName : displayName // ignore: cast_nullable_to_non_nullable
+as String,studentStatus: null == studentStatus ? _self.studentStatus : studentStatus // ignore: cast_nullable_to_non_nullable
 as String,hasCompletedOnboarding: null == hasCompletedOnboarding ? _self.hasCompletedOnboarding : hasCompletedOnboarding // ignore: cast_nullable_to_non_nullable
 as bool,autoBackupEnabled: null == autoBackupEnabled ? _self.autoBackupEnabled : autoBackupEnabled // ignore: cast_nullable_to_non_nullable
 as bool,lastTopicId: freezed == lastTopicId ? _self.lastTopicId : lastTopicId // ignore: cast_nullable_to_non_nullable
@@ -167,10 +168,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( ThemeMode themeMode,  bool dailyRemindersEnabled,  String dailyReminderTime,  int dailyGoalMinutes,  String studentStatus,  bool hasCompletedOnboarding,  bool autoBackupEnabled,  String? lastTopicId,  String? lastActivityName,  int? lastDurationSeconds,  bool pomodoroMode,  int pomodoroWorkMinutes,  int pomodoroBreakMinutes,  int pomodoroLongBreakMinutes)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( ThemeMode themeMode,  bool dailyRemindersEnabled,  String dailyReminderTime,  int dailyGoalMinutes,  String displayName,  String studentStatus,  bool hasCompletedOnboarding,  bool autoBackupEnabled,  String? lastTopicId,  String? lastActivityName,  int? lastDurationSeconds,  bool pomodoroMode,  int pomodoroWorkMinutes,  int pomodoroBreakMinutes,  int pomodoroLongBreakMinutes)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SettingsState() when $default != null:
-return $default(_that.themeMode,_that.dailyRemindersEnabled,_that.dailyReminderTime,_that.dailyGoalMinutes,_that.studentStatus,_that.hasCompletedOnboarding,_that.autoBackupEnabled,_that.lastTopicId,_that.lastActivityName,_that.lastDurationSeconds,_that.pomodoroMode,_that.pomodoroWorkMinutes,_that.pomodoroBreakMinutes,_that.pomodoroLongBreakMinutes);case _:
+return $default(_that.themeMode,_that.dailyRemindersEnabled,_that.dailyReminderTime,_that.dailyGoalMinutes,_that.displayName,_that.studentStatus,_that.hasCompletedOnboarding,_that.autoBackupEnabled,_that.lastTopicId,_that.lastActivityName,_that.lastDurationSeconds,_that.pomodoroMode,_that.pomodoroWorkMinutes,_that.pomodoroBreakMinutes,_that.pomodoroLongBreakMinutes);case _:
   return orElse();
 
 }
@@ -188,10 +189,10 @@ return $default(_that.themeMode,_that.dailyRemindersEnabled,_that.dailyReminderT
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( ThemeMode themeMode,  bool dailyRemindersEnabled,  String dailyReminderTime,  int dailyGoalMinutes,  String studentStatus,  bool hasCompletedOnboarding,  bool autoBackupEnabled,  String? lastTopicId,  String? lastActivityName,  int? lastDurationSeconds,  bool pomodoroMode,  int pomodoroWorkMinutes,  int pomodoroBreakMinutes,  int pomodoroLongBreakMinutes)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( ThemeMode themeMode,  bool dailyRemindersEnabled,  String dailyReminderTime,  int dailyGoalMinutes,  String displayName,  String studentStatus,  bool hasCompletedOnboarding,  bool autoBackupEnabled,  String? lastTopicId,  String? lastActivityName,  int? lastDurationSeconds,  bool pomodoroMode,  int pomodoroWorkMinutes,  int pomodoroBreakMinutes,  int pomodoroLongBreakMinutes)  $default,) {final _that = this;
 switch (_that) {
 case _SettingsState():
-return $default(_that.themeMode,_that.dailyRemindersEnabled,_that.dailyReminderTime,_that.dailyGoalMinutes,_that.studentStatus,_that.hasCompletedOnboarding,_that.autoBackupEnabled,_that.lastTopicId,_that.lastActivityName,_that.lastDurationSeconds,_that.pomodoroMode,_that.pomodoroWorkMinutes,_that.pomodoroBreakMinutes,_that.pomodoroLongBreakMinutes);case _:
+return $default(_that.themeMode,_that.dailyRemindersEnabled,_that.dailyReminderTime,_that.dailyGoalMinutes,_that.displayName,_that.studentStatus,_that.hasCompletedOnboarding,_that.autoBackupEnabled,_that.lastTopicId,_that.lastActivityName,_that.lastDurationSeconds,_that.pomodoroMode,_that.pomodoroWorkMinutes,_that.pomodoroBreakMinutes,_that.pomodoroLongBreakMinutes);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -208,10 +209,10 @@ return $default(_that.themeMode,_that.dailyRemindersEnabled,_that.dailyReminderT
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( ThemeMode themeMode,  bool dailyRemindersEnabled,  String dailyReminderTime,  int dailyGoalMinutes,  String studentStatus,  bool hasCompletedOnboarding,  bool autoBackupEnabled,  String? lastTopicId,  String? lastActivityName,  int? lastDurationSeconds,  bool pomodoroMode,  int pomodoroWorkMinutes,  int pomodoroBreakMinutes,  int pomodoroLongBreakMinutes)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( ThemeMode themeMode,  bool dailyRemindersEnabled,  String dailyReminderTime,  int dailyGoalMinutes,  String displayName,  String studentStatus,  bool hasCompletedOnboarding,  bool autoBackupEnabled,  String? lastTopicId,  String? lastActivityName,  int? lastDurationSeconds,  bool pomodoroMode,  int pomodoroWorkMinutes,  int pomodoroBreakMinutes,  int pomodoroLongBreakMinutes)?  $default,) {final _that = this;
 switch (_that) {
 case _SettingsState() when $default != null:
-return $default(_that.themeMode,_that.dailyRemindersEnabled,_that.dailyReminderTime,_that.dailyGoalMinutes,_that.studentStatus,_that.hasCompletedOnboarding,_that.autoBackupEnabled,_that.lastTopicId,_that.lastActivityName,_that.lastDurationSeconds,_that.pomodoroMode,_that.pomodoroWorkMinutes,_that.pomodoroBreakMinutes,_that.pomodoroLongBreakMinutes);case _:
+return $default(_that.themeMode,_that.dailyRemindersEnabled,_that.dailyReminderTime,_that.dailyGoalMinutes,_that.displayName,_that.studentStatus,_that.hasCompletedOnboarding,_that.autoBackupEnabled,_that.lastTopicId,_that.lastActivityName,_that.lastDurationSeconds,_that.pomodoroMode,_that.pomodoroWorkMinutes,_that.pomodoroBreakMinutes,_that.pomodoroLongBreakMinutes);case _:
   return null;
 
 }
@@ -223,13 +224,14 @@ return $default(_that.themeMode,_that.dailyRemindersEnabled,_that.dailyReminderT
 @JsonSerializable()
 
 class _SettingsState implements SettingsState {
-  const _SettingsState({this.themeMode = ThemeMode.system, this.dailyRemindersEnabled = true, this.dailyReminderTime = "09:00", this.dailyGoalMinutes = 120, this.studentStatus = "Student", this.hasCompletedOnboarding = false, this.autoBackupEnabled = true, this.lastTopicId, this.lastActivityName, this.lastDurationSeconds, this.pomodoroMode = false, this.pomodoroWorkMinutes = 25, this.pomodoroBreakMinutes = 5, this.pomodoroLongBreakMinutes = 15});
+  const _SettingsState({this.themeMode = ThemeMode.system, this.dailyRemindersEnabled = true, this.dailyReminderTime = "09:00", this.dailyGoalMinutes = 120, this.displayName = '', this.studentStatus = "Student", this.hasCompletedOnboarding = false, this.autoBackupEnabled = true, this.lastTopicId, this.lastActivityName, this.lastDurationSeconds, this.pomodoroMode = false, this.pomodoroWorkMinutes = 25, this.pomodoroBreakMinutes = 5, this.pomodoroLongBreakMinutes = 15});
   factory _SettingsState.fromJson(Map<String, dynamic> json) => _$SettingsStateFromJson(json);
 
 @override@JsonKey() final  ThemeMode themeMode;
 @override@JsonKey() final  bool dailyRemindersEnabled;
 @override@JsonKey() final  String dailyReminderTime;
 @override@JsonKey() final  int dailyGoalMinutes;
+@override@JsonKey() final  String displayName;
 @override@JsonKey() final  String studentStatus;
 @override@JsonKey() final  bool hasCompletedOnboarding;
 @override@JsonKey() final  bool autoBackupEnabled;
@@ -254,16 +256,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SettingsState&&(identical(other.themeMode, themeMode) || other.themeMode == themeMode)&&(identical(other.dailyRemindersEnabled, dailyRemindersEnabled) || other.dailyRemindersEnabled == dailyRemindersEnabled)&&(identical(other.dailyReminderTime, dailyReminderTime) || other.dailyReminderTime == dailyReminderTime)&&(identical(other.dailyGoalMinutes, dailyGoalMinutes) || other.dailyGoalMinutes == dailyGoalMinutes)&&(identical(other.studentStatus, studentStatus) || other.studentStatus == studentStatus)&&(identical(other.hasCompletedOnboarding, hasCompletedOnboarding) || other.hasCompletedOnboarding == hasCompletedOnboarding)&&(identical(other.autoBackupEnabled, autoBackupEnabled) || other.autoBackupEnabled == autoBackupEnabled)&&(identical(other.lastTopicId, lastTopicId) || other.lastTopicId == lastTopicId)&&(identical(other.lastActivityName, lastActivityName) || other.lastActivityName == lastActivityName)&&(identical(other.lastDurationSeconds, lastDurationSeconds) || other.lastDurationSeconds == lastDurationSeconds)&&(identical(other.pomodoroMode, pomodoroMode) || other.pomodoroMode == pomodoroMode)&&(identical(other.pomodoroWorkMinutes, pomodoroWorkMinutes) || other.pomodoroWorkMinutes == pomodoroWorkMinutes)&&(identical(other.pomodoroBreakMinutes, pomodoroBreakMinutes) || other.pomodoroBreakMinutes == pomodoroBreakMinutes)&&(identical(other.pomodoroLongBreakMinutes, pomodoroLongBreakMinutes) || other.pomodoroLongBreakMinutes == pomodoroLongBreakMinutes));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SettingsState&&(identical(other.themeMode, themeMode) || other.themeMode == themeMode)&&(identical(other.dailyRemindersEnabled, dailyRemindersEnabled) || other.dailyRemindersEnabled == dailyRemindersEnabled)&&(identical(other.dailyReminderTime, dailyReminderTime) || other.dailyReminderTime == dailyReminderTime)&&(identical(other.dailyGoalMinutes, dailyGoalMinutes) || other.dailyGoalMinutes == dailyGoalMinutes)&&(identical(other.displayName, displayName) || other.displayName == displayName)&&(identical(other.studentStatus, studentStatus) || other.studentStatus == studentStatus)&&(identical(other.hasCompletedOnboarding, hasCompletedOnboarding) || other.hasCompletedOnboarding == hasCompletedOnboarding)&&(identical(other.autoBackupEnabled, autoBackupEnabled) || other.autoBackupEnabled == autoBackupEnabled)&&(identical(other.lastTopicId, lastTopicId) || other.lastTopicId == lastTopicId)&&(identical(other.lastActivityName, lastActivityName) || other.lastActivityName == lastActivityName)&&(identical(other.lastDurationSeconds, lastDurationSeconds) || other.lastDurationSeconds == lastDurationSeconds)&&(identical(other.pomodoroMode, pomodoroMode) || other.pomodoroMode == pomodoroMode)&&(identical(other.pomodoroWorkMinutes, pomodoroWorkMinutes) || other.pomodoroWorkMinutes == pomodoroWorkMinutes)&&(identical(other.pomodoroBreakMinutes, pomodoroBreakMinutes) || other.pomodoroBreakMinutes == pomodoroBreakMinutes)&&(identical(other.pomodoroLongBreakMinutes, pomodoroLongBreakMinutes) || other.pomodoroLongBreakMinutes == pomodoroLongBreakMinutes));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,themeMode,dailyRemindersEnabled,dailyReminderTime,dailyGoalMinutes,studentStatus,hasCompletedOnboarding,autoBackupEnabled,lastTopicId,lastActivityName,lastDurationSeconds,pomodoroMode,pomodoroWorkMinutes,pomodoroBreakMinutes,pomodoroLongBreakMinutes);
+int get hashCode => Object.hash(runtimeType,themeMode,dailyRemindersEnabled,dailyReminderTime,dailyGoalMinutes,displayName,studentStatus,hasCompletedOnboarding,autoBackupEnabled,lastTopicId,lastActivityName,lastDurationSeconds,pomodoroMode,pomodoroWorkMinutes,pomodoroBreakMinutes,pomodoroLongBreakMinutes);
 
 @override
 String toString() {
-  return 'SettingsState(themeMode: $themeMode, dailyRemindersEnabled: $dailyRemindersEnabled, dailyReminderTime: $dailyReminderTime, dailyGoalMinutes: $dailyGoalMinutes, studentStatus: $studentStatus, hasCompletedOnboarding: $hasCompletedOnboarding, autoBackupEnabled: $autoBackupEnabled, lastTopicId: $lastTopicId, lastActivityName: $lastActivityName, lastDurationSeconds: $lastDurationSeconds, pomodoroMode: $pomodoroMode, pomodoroWorkMinutes: $pomodoroWorkMinutes, pomodoroBreakMinutes: $pomodoroBreakMinutes, pomodoroLongBreakMinutes: $pomodoroLongBreakMinutes)';
+  return 'SettingsState(themeMode: $themeMode, dailyRemindersEnabled: $dailyRemindersEnabled, dailyReminderTime: $dailyReminderTime, dailyGoalMinutes: $dailyGoalMinutes, displayName: $displayName, studentStatus: $studentStatus, hasCompletedOnboarding: $hasCompletedOnboarding, autoBackupEnabled: $autoBackupEnabled, lastTopicId: $lastTopicId, lastActivityName: $lastActivityName, lastDurationSeconds: $lastDurationSeconds, pomodoroMode: $pomodoroMode, pomodoroWorkMinutes: $pomodoroWorkMinutes, pomodoroBreakMinutes: $pomodoroBreakMinutes, pomodoroLongBreakMinutes: $pomodoroLongBreakMinutes)';
 }
 
 
@@ -274,7 +276,7 @@ abstract mixin class _$SettingsStateCopyWith<$Res> implements $SettingsStateCopy
   factory _$SettingsStateCopyWith(_SettingsState value, $Res Function(_SettingsState) _then) = __$SettingsStateCopyWithImpl;
 @override @useResult
 $Res call({
- ThemeMode themeMode, bool dailyRemindersEnabled, String dailyReminderTime, int dailyGoalMinutes, String studentStatus, bool hasCompletedOnboarding, bool autoBackupEnabled, String? lastTopicId, String? lastActivityName, int? lastDurationSeconds, bool pomodoroMode, int pomodoroWorkMinutes, int pomodoroBreakMinutes, int pomodoroLongBreakMinutes
+ ThemeMode themeMode, bool dailyRemindersEnabled, String dailyReminderTime, int dailyGoalMinutes, String displayName, String studentStatus, bool hasCompletedOnboarding, bool autoBackupEnabled, String? lastTopicId, String? lastActivityName, int? lastDurationSeconds, bool pomodoroMode, int pomodoroWorkMinutes, int pomodoroBreakMinutes, int pomodoroLongBreakMinutes
 });
 
 
@@ -291,13 +293,14 @@ class __$SettingsStateCopyWithImpl<$Res>
 
 /// Create a copy of SettingsState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? themeMode = null,Object? dailyRemindersEnabled = null,Object? dailyReminderTime = null,Object? dailyGoalMinutes = null,Object? studentStatus = null,Object? hasCompletedOnboarding = null,Object? autoBackupEnabled = null,Object? lastTopicId = freezed,Object? lastActivityName = freezed,Object? lastDurationSeconds = freezed,Object? pomodoroMode = null,Object? pomodoroWorkMinutes = null,Object? pomodoroBreakMinutes = null,Object? pomodoroLongBreakMinutes = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? themeMode = null,Object? dailyRemindersEnabled = null,Object? dailyReminderTime = null,Object? dailyGoalMinutes = null,Object? displayName = null,Object? studentStatus = null,Object? hasCompletedOnboarding = null,Object? autoBackupEnabled = null,Object? lastTopicId = freezed,Object? lastActivityName = freezed,Object? lastDurationSeconds = freezed,Object? pomodoroMode = null,Object? pomodoroWorkMinutes = null,Object? pomodoroBreakMinutes = null,Object? pomodoroLongBreakMinutes = null,}) {
   return _then(_SettingsState(
 themeMode: null == themeMode ? _self.themeMode : themeMode // ignore: cast_nullable_to_non_nullable
 as ThemeMode,dailyRemindersEnabled: null == dailyRemindersEnabled ? _self.dailyRemindersEnabled : dailyRemindersEnabled // ignore: cast_nullable_to_non_nullable
 as bool,dailyReminderTime: null == dailyReminderTime ? _self.dailyReminderTime : dailyReminderTime // ignore: cast_nullable_to_non_nullable
 as String,dailyGoalMinutes: null == dailyGoalMinutes ? _self.dailyGoalMinutes : dailyGoalMinutes // ignore: cast_nullable_to_non_nullable
-as int,studentStatus: null == studentStatus ? _self.studentStatus : studentStatus // ignore: cast_nullable_to_non_nullable
+as int,displayName: null == displayName ? _self.displayName : displayName // ignore: cast_nullable_to_non_nullable
+as String,studentStatus: null == studentStatus ? _self.studentStatus : studentStatus // ignore: cast_nullable_to_non_nullable
 as String,hasCompletedOnboarding: null == hasCompletedOnboarding ? _self.hasCompletedOnboarding : hasCompletedOnboarding // ignore: cast_nullable_to_non_nullable
 as bool,autoBackupEnabled: null == autoBackupEnabled ? _self.autoBackupEnabled : autoBackupEnabled // ignore: cast_nullable_to_non_nullable
 as bool,lastTopicId: freezed == lastTopicId ? _self.lastTopicId : lastTopicId // ignore: cast_nullable_to_non_nullable

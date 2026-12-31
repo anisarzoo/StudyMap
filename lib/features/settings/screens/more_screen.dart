@@ -1,24 +1,40 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/constants/app_info.dart';
 import '../../../shared/widgets/app_ui.dart';
-import '../../auth/services/auth_service.dart';
 import '../providers/settings_provider.dart';
 
 class MoreScreen extends ConsumerWidget {
   const MoreScreen({super.key});
 
+  Future<void> _openUrl(BuildContext context, String urlString) async {
+    try {
+      final url = Uri.parse(urlString);
+      if (!await launchUrl(url, mode: LaunchMode.externalApplication)) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Could not open link.')),
+          );
+        }
+      }
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Action not supported on this device.')),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final user = ref.watch(authStateProvider).valueOrNull;
-    final rawName = user?.robustDisplayName;
-    final userName =
-        (rawName == null || rawName.trim().isEmpty) ? 'Guest' : rawName;
-    final userInitial = userName.isNotEmpty ? userName[0].toUpperCase() : 'G';
-    final rawPhoto = user?.robustPhotoUrl;
     final settings = ref.watch(settingsProvider);
+    final rawName = settings.displayName.trim();
+    final userName = rawName.isEmpty ? 'Local Profile' : rawName;
+    final userInitial = rawName.isEmpty ? 'S' : rawName[0].toUpperCase();
     final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
@@ -34,19 +50,14 @@ class MoreScreen extends ConsumerWidget {
                 CircleAvatar(
                   radius: 26,
                   backgroundColor: scheme.surfaceContainerHigh,
-                  backgroundImage:
-                      rawPhoto != null ? NetworkImage(rawPhoto) : null,
-                  onBackgroundImageError: rawPhoto != null ? (_, _) {} : null,
-                  child: rawPhoto == null
-                      ? Text(
-                          userInitial,
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
-                            color: scheme.onSurface,
-                          ),
-                        )
-                      : null,
+                  child: Text(
+                    userInitial,
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onSurface,
+                    ),
+                  ),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -122,6 +133,11 @@ class MoreScreen extends ConsumerWidget {
                 onTap: () => context.go('/more/help-feedback'),
               ),
               AppListRow(
+                icon: Icons.privacy_tip_outlined,
+                title: 'Privacy Policy',
+                onTap: () => _openUrl(context, AppInfo.privacyPolicyUrl),
+              ),
+              AppListRow(
                 icon: Icons.info_outline_rounded,
                 title: 'About StudyMap',
                 showChevron: false,
@@ -147,7 +163,7 @@ class MoreScreen extends ConsumerWidget {
                       ),
                     ),
                     children: const [
-                      Text('A calm, local-first learning operating system.'),
+                      Text('A calm, local-first learning operating system by Zillica.'),
                     ],
                   );
                 },

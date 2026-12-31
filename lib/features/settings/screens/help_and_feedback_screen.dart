@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/constants/app_info.dart';
 import '../../../shared/widgets/app_ui.dart';
 
 class HelpAndFeedbackScreen extends StatelessWidget {
@@ -38,13 +39,12 @@ class HelpAndFeedbackScreen extends StatelessWidget {
               AppListRow(
                 icon: Icons.article_outlined,
                 title: 'How to use StudyMap',
-                onTap: () => _launchURL(context, 'https://studymap.app/help'),
+                onTap: () => _launchURL(context, AppInfo.helpUrl),
               ),
               AppListRow(
                 icon: Icons.sync_rounded,
                 title: 'Backup & restore',
-                onTap: () =>
-                    _launchURL(context, 'https://studymap.app/help/backup'),
+                onTap: () => _launchURL(context, AppInfo.backupHelpUrl),
               ),
             ],
           ),
@@ -55,10 +55,10 @@ class HelpAndFeedbackScreen extends StatelessWidget {
               AppListRow(
                 icon: Icons.email_outlined,
                 title: 'Email Support',
-                subtitle: 'support@studymap.app',
+                subtitle: AppInfo.supportEmail,
                 onTap: () => _launchURL(
                   context,
-                  'mailto:support@studymap.app?subject=StudyMap%20Support',
+                  'mailto:${AppInfo.supportEmail}?subject=StudyMap%20Support',
                 ),
               ),
               AppListRow(
@@ -67,28 +67,30 @@ class HelpAndFeedbackScreen extends StatelessWidget {
                 subtitle: 'Report a bug or suggest a feature',
                 onTap: () => _launchURL(
                   context,
-                  'mailto:support@studymap.app?subject=StudyMap%20Feedback',
+                  'mailto:${AppInfo.supportEmail}?subject=StudyMap%20Feedback',
                 ),
               ),
             ],
           ),
           const SizedBox(height: 24),
-          const AppSectionLabel('Community'),
+          const AppSectionLabel('About'),
           AppListGroup(
             children: [
               AppListRow(
-                icon: Icons.forum_outlined,
-                title: 'Discord',
-                onTap: () =>
-                    _launchURL(context, 'https://discord.gg/studymap'),
+                icon: Icons.language_rounded,
+                title: 'Zillica Website',
+                subtitle: 'zillica.in',
+                onTap: () => _launchURL(context, AppInfo.parentWebsiteUrl),
+              ),
+              AppListRow(
+                icon: Icons.privacy_tip_outlined,
+                title: 'Privacy Policy',
+                onTap: () => _launchURL(context, AppInfo.privacyPolicyUrl),
               ),
               AppListRow(
                 icon: Icons.star_outline_rounded,
                 title: 'Rate on Google Play',
-                onTap: () => _launchURL(
-                  context,
-                  'https://play.google.com/store/apps/details?id=com.studymap.studymap',
-                ),
+                onTap: () => _launchURL(context, AppInfo.playStoreUrl),
               ),
             ],
           ),

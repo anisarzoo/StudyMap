@@ -344,10 +344,12 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
               interval: hInterval,
               reservedSize: 36,
               getTitlesWidget: (value, meta) {
-                if (value <= 0.01) return const SizedBox();
-                final label = value >= 1
-                    ? '${value.toStringAsFixed(value % 1 == 0 ? 0 : 1)}h'
-                    : '${(value * 60).round()}m';
+                final totalMinutes = (value * 60).round();
+                if (totalMinutes <= 0) return const SizedBox();
+                final hours = totalMinutes / 60.0;
+                final label = totalMinutes >= 60
+                    ? '${hours.toStringAsFixed((hours - hours.round()).abs() < 0.05 ? 0 : 1)}h'
+                    : '${totalMinutes}m';
                 return Text(
                   label,
                   style: TextStyle(color: labelColor, fontSize: 10),

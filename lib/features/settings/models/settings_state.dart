@@ -11,6 +11,7 @@ abstract class SettingsState with _$SettingsState {
     @Default(true) bool dailyRemindersEnabled,
     @Default("09:00") String dailyReminderTime,
     @Default(120) int dailyGoalMinutes,
+    @Default('') String displayName,
     @Default("Student") String studentStatus,
     @Default(false) bool hasCompletedOnboarding,
     @Default(true) bool autoBackupEnabled,

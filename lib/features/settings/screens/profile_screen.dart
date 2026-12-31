@@ -1,38 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
-import '../../../app/theme/app_colors.dart';
-import '../../../core/utils/error_utils.dart';
 import '../../../shared/widgets/app_ui.dart';
+import '../../../shared/widgets/premium_dialog.dart';
 import '../../analytics/providers/analytics_providers.dart';
-import '../../auth/services/auth_service.dart';
 import '../providers/settings_provider.dart';
 
-class ProfileScreen extends ConsumerStatefulWidget {
+class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
   @override
-  ConsumerState<ProfileScreen> createState() => _ProfileScreenState();
-}
-
-class _ProfileScreenState extends ConsumerState<ProfileScreen> {
-  bool _isLinking = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final user = ref.watch(authStateProvider).valueOrNull;
-    final rawName = user?.robustDisplayName;
-    final userName =
-        (rawName == null || rawName.trim().isEmpty) ? 'Guest' : rawName;
-    final rawEmail = user?.robustEmail;
-    final userEmail =
-        (rawEmail == null || rawEmail.trim().isEmpty) ? 'Not signed in' : rawEmail;
-    final userInitial = userName.isNotEmpty ? userName[0].toUpperCase() : 'G';
-    final rawPhoto = user?.robustPhotoUrl;
-
-    final lifetimeStatsAsync = ref.watch(lifetimeStatsProvider);
+  Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
+    final rawName = settings.displayName.trim();
+    final userName = rawName.isEmpty ? 'Local Profile' : rawName;
+    final userInitial = rawName.isEmpty ? 'S' : rawName[0].toUpperCase();
+    final lifetimeStatsAsync = ref.watch(lifetimeStatsProvider);
     final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
@@ -47,19 +30,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 CircleAvatar(
                   radius: 36,
                   backgroundColor: scheme.surfaceContainerHigh,
-                  backgroundImage:
-                      rawPhoto != null ? NetworkImage(rawPhoto) : null,
-                  onBackgroundImageError: rawPhoto != null ? (_, _) {} : null,
-                  child: rawPhoto == null
-                      ? Text(
-                          userInitial,
-                          style: TextStyle(
-                            fontSize: 28,
-                            fontWeight: FontWeight.w700,
-                            color: scheme.onSurface,
-                          ),
-                        )
-                      : null,
+                  child: Text(
+                    userInitial,
+                    style: TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onSurface,
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 12),
                 Text(
@@ -71,7 +49,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  userEmail,
+                  'Stored locally on this device',
                   style: TextStyle(
                     fontSize: 13.5,
                     color: scheme.onSurfaceVariant,
@@ -115,6 +93,20 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           AppListGroup(
             children: [
               AppListRow(
+                icon: Icons.person_outline_rounded,
+                title: 'Display Name',
+                trailing: Text(
+                  rawName.isEmpty ? 'Set name' : rawName,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    color: rawName.isEmpty
+                        ? scheme.primary
+                        : scheme.onSurfaceVariant,
+                  ),
+                ),
+                onTap: () => _showDisplayNameDialog(context, ref, rawName),
+              ),
+              AppListRow(
                 icon: Icons.flag_outlined,
                 title: 'Daily Goal',
                 trailing: Text(
@@ -151,121 +143,70 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ],
           ),
           const SizedBox(height: 24),
-          const AppSectionLabel('Account'),
-          AppListGroup(
-            children: [
-              AppListRow(
-                icon: (user?.isAnonymous ?? true)
-                    ? Icons.link_rounded
-                    : Icons.logout_rounded,
-                iconColor: (user?.isAnonymous ?? true)
-                    ? scheme.primary
-                    : AppColors.error,
-                title: (user?.isAnonymous ?? true)
-                    ? 'Link Google Account'
-                    : 'Sign Out',
-                titleColor: (user?.isAnonymous ?? true)
-                    ? scheme.primary
-                    : AppColors.error,
-                showChevron: false,
-                trailing: _isLinking
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : null,
-                onTap: _isLinking
-                    ? null
-                    : () async {
-                        if (user?.isAnonymous ?? true) {
-                          final authService = ref.read(authServiceProvider);
-                          setState(() => _isLinking = true);
-                          try {
-                            final linked = await authService.linkWithGoogle();
-                            if (linked && context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Google account linked.'),
-                                ),
-                              );
-                            }
-                          } catch (e) {
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    userFriendlyError(
-                                      e,
-                                      fallback:
-                                          'Could not link Google account. Please try again.',
-                                    ),
-                                  ),
-                                ),
-                              );
-                            }
-                          } finally {
-                            if (mounted) setState(() => _isLinking = false);
-                          }
-                        } else {
-                          final confirm = await showDialog<bool>(
-                            context: context,
-                            builder: (dialogCtx) => AlertDialog(
-                              title: const Text('Sign Out?'),
-                              content: const Text(
-                                'You will return to a local Guest account.',
-                              ),
-                              actions: [
-                                TextButton(
-                                  onPressed: () =>
-                                      Navigator.of(dialogCtx).pop(false),
-                                  child: const Text('Cancel'),
-                                ),
-                                TextButton(
-                                  onPressed: () =>
-                                      Navigator.of(dialogCtx).pop(true),
-                                  style: TextButton.styleFrom(
-                                    foregroundColor: AppColors.error,
-                                  ),
-                                  child: const Text('Sign Out'),
-                                ),
-                              ],
-                            ),
-                          );
-
-                          if (confirm == true && mounted) {
-                            setState(() => _isLinking = true);
-                            try {
-                              await ref.read(authServiceProvider).signOut();
-                              if (context.mounted && context.canPop()) {
-                                context.pop();
-                              }
-                            } catch (e) {
-                              if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      userFriendlyError(
-                                        e,
-                                        fallback:
-                                            'Could not sign out. Please try again.',
-                                      ),
-                                    ),
-                                  ),
-                                );
-                              }
-                            } finally {
-                              if (mounted) setState(() => _isLinking = false);
-                            }
-                          }
-                        }
-                      },
-              ),
-            ],
+          AppCard(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.lock_outline_rounded,
+                  size: 19,
+                  color: scheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'No account required. Your subjects, notes, flashcards, and study history stay private on this device. Use Export Backup in Settings to save or move your data.',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      height: 1.45,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
     );
+  }
+
+  Future<void> _showDisplayNameDialog(
+    BuildContext context,
+    WidgetRef ref,
+    String currentName,
+  ) async {
+    final controller = TextEditingController(text: currentName);
+    final result = await showDialog<String>(
+      context: context,
+      builder: (dialogCtx) => PremiumDialog(
+        title: 'Display Name',
+        content: PremiumDialogTextField(
+          controller: controller,
+          labelText: 'Name',
+          hintText: 'Used for your Home greeting',
+          autofocus: true,
+          onSubmitted: (val) => Navigator.pop(dialogCtx, val),
+        ),
+        actions: [
+          PremiumDialogButton(
+            text: 'Cancel',
+            isPrimary: false,
+            onPressed: () => Navigator.pop(dialogCtx),
+          ),
+          PremiumDialogButton(
+            text: 'Save',
+            isPrimary: true,
+            onPressed: () => Navigator.pop(dialogCtx, controller.text),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (result != null) {
+      await ref.read(settingsProvider.notifier).updateDisplayName(result);
+    }
   }
 
   void _showDailyGoalPicker(

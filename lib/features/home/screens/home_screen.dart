@@ -14,7 +14,6 @@ import '../../../data/repositories/study_session_repository.dart';
 import '../../../data/repositories/subject_repository.dart';
 import '../../../data/repositories/topic_repository.dart';
 import '../../../shared/widgets/app_ui.dart';
-import '../../auth/services/auth_service.dart';
 import '../../focus/providers/timer_provider.dart';
 import '../../focus/screens/start_focus_dialog.dart';
 import '../../settings/providers/settings_provider.dart';
@@ -71,22 +70,22 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final user = ref.watch(authStateProvider).valueOrNull;
-    final rawName = user?.robustDisplayName;
-    final userName =
-        (rawName == null || rawName.trim().isEmpty) ? 'Guest' : rawName;
-    final firstName = userName.split(' ').first;
+    final settings = ref.watch(settingsProvider);
+    final rawName = settings.displayName.trim();
+    final firstName = rawName.isEmpty ? '' : rawName.split(' ').first;
 
     final hour = DateTime.now().hour;
-    String greeting = 'Good morning, $firstName';
+    final String timePrefix;
     if (hour >= 12 && hour < 17) {
-      greeting = 'Good afternoon, $firstName';
+      timePrefix = 'Good afternoon';
     } else if (hour >= 17) {
-      greeting = 'Good evening, $firstName';
+      timePrefix = 'Good evening';
+    } else {
+      timePrefix = 'Good morning';
     }
+    final greeting = firstName.isEmpty ? timePrefix : '$timePrefix, $firstName';
 
     final scheme = Theme.of(context).colorScheme;
-    final settings = ref.watch(settingsProvider);
     final recommendation = ref.watch(recommendationProvider).valueOrNull;
     final dueReviewsCount = ref.watch(dueReviewsCountProvider).valueOrNull ?? 0;
     final dueCardsCount = ref.watch(dueFlashcardsCountProvider).valueOrNull ?? 0;

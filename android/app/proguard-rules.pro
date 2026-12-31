@@ -7,7 +7,6 @@
 # Keep SQLite / Drift native library classes
 -keep class org.sqlite.** { *; }
 
-# Keep Firebase / Google Sign-In classes
+# Keep Firebase Crashlytics classes
 -keep class com.google.firebase.** { *; }
--keep class com.google.android.gms.** { *; }
 

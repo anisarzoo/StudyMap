@@ -3,7 +3,7 @@ class AppInfo {
   static const String version = '1.3.1';
   static const int buildNumber = 7;
   static const String displayVersion = 'v$version+$buildNumber';
-  static const String packageId = 'com.studymap.studymap';
+  static const String packageId = 'in.zillica.studymap';
 
   static const String parentWebsiteUrl = 'https://zillica.in';
   static const String supportEmail = 'support@zillica.in';

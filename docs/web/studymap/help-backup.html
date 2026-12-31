@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Backup &amp; Restore — StudyMap by Zillica</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --border: #e2e5ec;
+      --text: #171a21;
+      --muted: #5f6775;
+      --primary: #3e4cc9;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f1116;
+        --surface: #171a22;
+        --border: #2a2f3d;
+        --text: #eceff4;
+        --muted: #9aa2b2;
+        --primary: #7d89ff;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      padding: 32px 16px 64px;
+    }
+    main {
+      max-width: 720px;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 36px 28px;
+    }
+    h1 { margin: 0 0 6px; font-size: 28px; letter-spacing: -0.02em; }
+    h2 { margin: 28px 0 8px; font-size: 18px; }
+    p, li { font-size: 15px; }
+    .meta { color: var(--muted); font-size: 13px; margin-bottom: 24px; }
+    a { color: var(--primary); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    ol, ul { padding-left: 20px; }
+    footer {
+      margin-top: 32px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Backup &amp; Restore</h1>
+    <p class="meta">StudyMap Guide · Zillica (zillica.in)</p>
+
+    <p>
+      Because StudyMap is local-first, regular backups protect your study history and attached PDFs
+      when switching phones or reinstalling the app.
+    </p>
+
+    <h2>Exporting a Full Backup (.zip)</h2>
+    <ol>
+      <li>Open <strong>More → Settings</strong>.</li>
+      <li>Tap <strong>Export Backup (.zip)</strong>.</li>
+      <li>Choose where to save or share the archive (for example, Google Drive, Downloads, or local storage).</li>
+    </ol>
+    <p>
+      The archive contains your complete SQLite database (<code>studymap.sqlite</code>), a manifest,
+      and all locally attached study materials under <code>materials/</code>.
+    </p>
+
+    <h2>Restoring a Backup (.zip or .sqlite)</h2>
+    <ol>
+      <li>Open <strong>More → Settings</strong>.</li>
+      <li>Tap <strong>Import Backup (.zip / .sqlite)</strong>.</li>
+      <li>Confirm <strong>Import &amp; Replace</strong> and select your backup file.</li>
+    </ol>
+    <p>
+      Legacy <code>.sqlite</code> database-only backups remain supported alongside full <code>.zip</code> archives.
+      Importing replaces your current local database with the selected backup.
+    </p>
+
+    <h2>Daily Automatic Local Backups</h2>
+    <p>
+      When <strong>Daily Auto-Backup</strong> is enabled in Settings, StudyMap keeps the latest
+      <strong>3 daily local ZIP snapshots</strong> inside app storage. You can restore one anytime via
+      <strong>Restore Auto-Backup</strong>. Note that clearing app storage or uninstalling removes
+      these local snapshots — export a <code>.zip</code> externally before switching devices.
+    </p>
+
+    <p>Questions? Email <a href="mailto:support@zillica.in">support@zillica.in</a>.</p>
+
+    <footer>
+      <a href="https://zillica.in">Zillica</a> ·
+      <a href="https://zillica.in/studymap/help">Help Guide</a> ·
+      <a href="https://zillica.in/studymap/privacy">Privacy Policy</a>
+    </footer>
+  </main>
+</body>
+</html>
